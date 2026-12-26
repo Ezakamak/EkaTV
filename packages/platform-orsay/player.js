@@ -4,6 +4,8 @@ EKA.orsay.player = (function () {
   var SOURCE_MEDIA = 43;
   var ERRORS = { 1: 'bağlantı kurulamadı', 2: 'yetki hatası', 3: 'yayın bulunamadı', 4: 'ağ koptu', 6: 'biçim çözülemedi' };
 
+  var current = null;
+
   /* cb({ ok, detail }). Başarı = oynatma süresinin gerçekten ilerlemesi. */
   function probe(url, cb) {
     var finished = false;
@@ -14,13 +16,15 @@ EKA.orsay.player = (function () {
     function finish(ok, detail) {
       if (finished) { return; }
       finished = true;
+      current = null;
       clearTimeout(timer);
       EKA.util.attempt(function () { player.OnEvent = null; player.Execute('Stop'); });
       if (before !== null && before !== SOURCE_MEDIA) {
-        EKA.util.attempt(function () { P.exec('Window', 'SetSource', before); });
+        EKA.util.attempt(function () { EKA.orsay.video.setSource(before); });
       }
       setTimeout(function () { cb({ ok: ok, detail: detail + (seen.length ? ' [olay ' + seen.join(',') + ']' : '') }); }, 800);
     }
+    current = finish;
     timer = setTimeout(function () { finish(false, '15 sn içinde oynatma başlamadı'); }, 15000);
     var r = EKA.util.attempt(function () {
       player = P.sef('Player');
@@ -30,12 +34,14 @@ EKA.orsay.player = (function () {
         if (ERRORS[type]) { finish(false, ERRORS[type]); return; }
         if (type === 14 && parseInt(data, 10) > 500) { finish(true, 'oynadı'); }
       };
-      P.exec('Window', 'SetSource', SOURCE_MEDIA);
+      EKA.orsay.video.setSource(SOURCE_MEDIA);
       var a = player.Execute('InitPlayer', url);
       var b = player.Execute('StartPlayback', 0);
       EKA.log.add('Oynatıcı: init ' + a + ', start ' + b);
     });
     if (!r.ok) { finish(false, r.error); }
   }
-  return { probe: probe };
+  /* Uygulama kapanırken oynatma açık kalmamalı. */
+  function abort() { if (current) { current(false, 'yarıda kesildi'); } }
+  return { probe: probe, abort: abort };
 }());

@@ -6,6 +6,7 @@ EKA.orsay = {};
 
 EKA.orsay.plugins = (function () {
   var sefCache = {};
+  var sefFailed = {};
   var legacyCache = {};
 
   /* Simülatör ve testler bu fonksiyonu değiştirir; televizyonda gerçek <object> üretilir. */
@@ -13,20 +14,28 @@ EKA.orsay.plugins = (function () {
     var holder = document.getElementById('plugins') || document.body;
     var box = document.createElement('div');
     /* 2012+ modellerde display:none eklentiyi yüklemez; sıfır boyut kullanılır. */
+    holder.appendChild(box);
     box.innerHTML = '<object classid="clsid:' + classid + '" style="position:absolute;width:0px;height:0px;"></object>';
-    var node = box.firstChild;
-    box.removeChild(node);
-    holder.appendChild(node);
-    return node;
+    return box.firstChild;
   }
 
   /* SEF eklentisi. Açılamazsa istisna atar; çağıran attempt/guard ile sarar. */
   function sef(name) {
     if (sefCache[name]) { return sefCache[name]; }
+    /* Açılmayan eklenti yeniden denenmez; yoksa her çağrı yeni bir yerel nesne bırakır. */
+    if (sefFailed[name]) { throw new Error(sefFailed[name]); }
     var node = api.createObject('SAMSUNG-INFOLINK-SEF');
-    if (typeof node.Open === 'undefined') { throw new Error('SEF nesnesi yok'); }
-    var opened = node.Open(name, '1.000', name);
-    if (parseInt(opened, 10) !== 1) { throw new Error('SEF ' + name + ' açılamadı: ' + opened); }
+    var r = EKA.util.attempt(function () {
+      if (typeof node.Open === 'undefined') { throw new Error('SEF nesnesi yok'); }
+      EKA.util.attempt(function () { node.Close(); });
+      var opened = node.Open(name, '1.000', name);
+      if (parseInt(opened, 10) !== 1) { throw new Error('SEF ' + name + ' açılamadı: ' + opened); }
+    });
+    if (!r.ok) {
+      sefFailed[name] = r.error;
+      EKA.util.attempt(function () { node.parentNode.parentNode.removeChild(node.parentNode); });
+      throw new Error(r.error);
+    }
     sefCache[name] = node;
     return node;
   }
@@ -61,6 +70,7 @@ EKA.orsay.plugins = (function () {
       if (sefCache.hasOwnProperty(k)) { closeOne(sefCache[k]); }
     }
     sefCache = {};
+    sefFailed = {};
     legacyCache = {};
   }
   function closeOne(p) { EKA.util.attempt(function () { p.OnEvent = null; p.Close(); }); }

@@ -33,6 +33,7 @@ function bundle(files) {
 
 function writeTree(dir, files) {
   for (const name of Object.keys(files)) {
+    if (name.endsWith('/')) continue;
     const dest = path.join(dir, name);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, files[name]);
@@ -51,6 +52,7 @@ function buildApp(name) {
   files['config.xml'] = Buffer.from(fill(read(dir + '/config.xml')));
   files['widget.info'] = Buffer.from(read(dir + '/widget.info'));
   for (const f of fs.readdirSync(path.join(ROOT, dir, 'assets')).sort()) {
+    files['assets/'] = Buffer.alloc(0); // çalıştığı bilinen paketlerde klasör girdisi de var
     files['assets/' + f] = fs.readFileSync(path.join(ROOT, dir, 'assets', f));
   }
   writeTree(path.join(DIST, 'tv', app.id), files);

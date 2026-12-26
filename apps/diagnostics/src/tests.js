@@ -42,17 +42,22 @@ EKA.tests = (function () {
   }
   function readList(done) {
     set('B.liste', 'Kanal listesi', S.INFO, 'okunuyor…');
-    O.channel.load(EKA.journal, function (n, total) { EKA.shell.toast(n + ' / ' + total); }, function (r) {
-      EKA.shell.toast('');
+    var shown = 0;
+    O.channel.load(EKA.journal, function (n, total) {
+      var t = new Date().getTime();
+      if (t - shown > 400) { shown = t; EKA.results.progress('B.liste', 'okunuyor… ' + n + ' / ' + total); }
+    }, function (r) {
       channels = r.channels;
       var modes = [];
+      var any = false;
       for (var i = 0; i < r.probes.length; i += 1) {
-        if (r.probes[i].size) { modes.push(r.probes[i].mode + ':' + r.probes[i].size + (r.probes[i].type !== null ? '(tip ' + r.probes[i].type + ')' : '')); }
+        any = any || r.probes[i].size > 0;
+        modes.push(r.probes[i].mode + ':' + r.probes[i].size + '/' + r.probes[i].found + (r.probes[i].type !== null ? '(tip ' + r.probes[i].type + ')' : ''));
       }
       set('B.liste', 'Kanal listesi', r.ok ? (r.hasCurrent ? S.PASS : S.WARN) : S.FAIL,
         r.ok ? channels.length + ' kanal, ' + r.via + ', ' + r.ms + ' ms' + (r.hasCurrent ? '; izlenen kanal listede' : '; izlenen kanal listede YOK')
           : 'Kanal okunamadı. ' + r.errors.join('; '));
-      set('B.modlar', 'TV modları', modes.length ? S.INFO : S.WARN, modes.length ? modes.join('  ') : 'hiçbir modda kayıt yok');
+      set('B.modlar', 'TV modları', any ? S.INFO : S.WARN, modes.length ? 'mod:kayıt/dönüş  ' + modes.join('  ') : 'FindChannel çağrılamadı');
       if (r.ok) {
         set('B.alanlar', 'Kanal alanları', S.INFO, r.fields.join(', '));
         set('B.ornek', 'İlk kanallar', S.INFO, sample(channels));
@@ -80,9 +85,15 @@ EKA.tests = (function () {
       done();
     });
   }
-  function satellite(done) {
-    var l = O.channel.listen();
+  function listen() {
+    var l = EKA.journal.hasCrashed('yayin.olay') ? { ok: false, error: 'önceki açılışta dondu, atlandı' } : EKA.journal.guard('yayin.olay', function () {
+      var r = O.channel.listen();
+      if (!r.ok) { throw new Error(r.error); }
+    });
     set('B.olay', 'Yayın olayları', l.ok ? S.PASS : S.WARN, l.ok ? 'dinleniyor' : l.error);
+  }
+  function satellite(done) {
+    listen();
     readCurrent();
     EKA.runSteps([
       { name: 'Kanal listesi', timeout: 90000, run: readList, onTimeout: function () { set('B.liste', 'Kanal listesi', S.FAIL, '90 saniyede bitmedi'); } },
@@ -117,12 +128,25 @@ EKA.tests = (function () {
     var http = null;
     var hosts = ['https://example.com/', 'https://httpbin.org/json', 'https://github.com/', 'https://www.google.com/'];
     var works = [];
+    /* Bu çağrılar geçit ve DNS'e ping atar, arayüzü bekletebilir: her biri ayrı adım ve kara kutuda. */
+    var native = {};
+    function nativeStep(method) {
+      return { name: method, run: function (d) {
+        var id = 'ag.' + method;
+        if (EKA.journal.hasCrashed(id)) { native[method] = 'dondu, atlandı'; d(); return; }
+        if (method !== 'GetActiveType' && !(Number(native.GetActiveType) >= 0)) { d(); return; }
+        setTimeout(function () {
+          var r = EKA.journal.guard(id, function () { return method === 'GetActiveType' ? O.system.network(method) : O.system.network(method, native.GetActiveType); });
+          native[method] = r.ok ? r.value : r.error;
+          if (method === 'CheckDNS' || method === 'GetActiveType') {
+            set('F.yerel', 'TV ağ denetimi', String(native.CheckDNS) === '1' ? S.PASS : S.WARN, EKA.util.show(native));
+          }
+          d();
+        }, 50);
+      } };
+    }
     var steps = [
-      { name: 'Yerel ağ denetimi', run: function (d) {
-        var r = EKA.journal.guard('ag.yerel', O.system.network);
-        set('F.yerel', 'TV ağ denetimi', r.ok && String(r.value.http) === '1' ? S.PASS : S.WARN, r.ok ? EKA.util.show(r.value) : r.error);
-        d();
-      } },
+      nativeStep('GetActiveType'), nativeStep('CheckPhysicalConnection'), nativeStep('CheckGateway'), nativeStep('CheckDNS'),
       { name: 'HTTP', run: function (d) {
         get('http://example.com/', 8000, function (r) {
           http = r;
@@ -220,7 +244,7 @@ EKA.tests = (function () {
     };
   }
   return {
-    platform: platform, satellite: satellite, autostart: autostart, network: network, media: media, once: once,
+    platform: platform, satellite: satellite, autostart: autostart, network: network, media: media, once: once, listen: listen,
     describe: describe, channels: function () { return channels; }, busy: function () { return running; }
   };
 }());

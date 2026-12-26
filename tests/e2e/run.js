@@ -35,10 +35,14 @@ async function open(url) {
 }
 const text = (page, sel) => page.evaluate((s) => { const n = document.querySelector(s); return n ? n.textContent : ''; }, sel);
 const result = (page, id) => page.evaluate((i) => { const r = window.EKA.results.get(i); return r && r.status; }, id);
-const waitAsk = (page, part) => page.waitForFunction((p) => {
-  const n = document.getElementById('ask');
-  return n.style.display === 'block' && n.textContent.includes(p);
-}, part, { timeout: 40000 });
+/* Soru açıldıktan sonraki 0,8 sn'de basışlar bilerek yok sayılır; ondan sonrasını bekle. */
+const waitAsk = async (page, part) => {
+  await page.waitForFunction((p) => {
+    const n = document.getElementById('ask');
+    return n.style.display === 'block' && n.textContent.includes(p);
+  }, part, { timeout: 40000 });
+  await page.waitForTimeout(850);
+};
 const shot = (page, name) => page.screenshot({ path: path.join(SHOTS, name + '.png') });
 
 const tests = {
@@ -84,6 +88,33 @@ const tests = {
     for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowUp');
     await shot(page, '07-uydu-sonuclari');
     assert.deepStrictEqual(page.errors, []);
+  },
+  async 'görüntü hiç gelmese de kanal komutu denenir'() {
+    const page = await open(PAGE + '?video=none');
+    await page.evaluate(() => new Promise((done) => window.EKA.tests.satellite(done)));
+    await page.evaluate(() => { window.EKA.live.run(() => { window.liveDone = true; }); });
+    for (let i = 1; i <= 4; i++) { await waitAsk(page, 'Yöntem ' + i); await page.keyboard.press('r'); }
+    await waitAsk(page, 'Kanal değişti mi');
+    await page.keyboard.press('g');
+    await page.waitForFunction(() => window.liveDone);
+    assert.strictEqual(await result(page, 'C.tam'), 'KALDI');
+    assert.strictEqual(await result(page, 'B.degistir'), 'GECTI');
+    assert.strictEqual(await page.evaluate(() => window.EKA_SIM.state.at), 4);
+  },
+  async 'erken basış soruyu cevaplamaz, RETURN testi yarıda kesmez, Exit eski kanala döner'() {
+    const page = await open(PAGE);
+    await page.evaluate(() => new Promise((done) => window.EKA.tests.satellite(done)));
+    await page.evaluate(() => { window.EKA.live.run(() => {}); });
+    await page.keyboard.press('Backspace'); await page.keyboard.press('Backspace');
+    assert.strictEqual(await page.evaluate(() => window.EKA_SIM.state.exited), null);
+    await page.waitForFunction(() => document.getElementById('ask').style.display === 'block');
+    await page.keyboard.press('Enter');
+    assert.strictEqual(await result(page, 'C.tam'), null);
+    for (const q of ['canlı TV', 'sesi', 'yarı saydam', 'çerçevenin', 'yeniden tam ekran']) { await waitAsk(page, q); await page.keyboard.press('Enter'); }
+    await waitAsk(page, 'Kanal değişti mi');
+    await page.keyboard.press('End');
+    await page.waitForFunction(() => window.EKA_SIM.state.at === 4);
+    assert.strictEqual(await page.evaluate(() => window.EKA_SIM.state.exited), 'exit');
   },
   async 'kanal komutu kabul edilip kanal değişmezse başarı sayılmaz'() {
     const page = await open(PAGE + '?tune=none');
@@ -157,6 +188,7 @@ const tests = {
 if (fs.existsSync(path.join(ROOT, 'dist/sim/EkaTVTickerTest'))) {
   tests['ticker test uygulaması'] = async () => {
     const page = await open(TICKER);
+    assert.strictEqual(await page.evaluate(() => window.EKA_SIM.state.source), 0);
     await page.waitForFunction(() => document.getElementById('strip').textContent.includes('açılış'));
     await shot(page, '09-ticker');
     await page.keyboard.press('Backspace');

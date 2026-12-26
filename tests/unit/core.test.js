@@ -55,7 +55,9 @@ test('tuş tekrarı, uzun basış ve bırakma ayrılır', () => {
 test('kanal karşılaştırma: DVB üçlüsü öncelikli, veri yoksa karar verilmez', () => {
   const { channels: c } = load().EKA;
   const n = (o) => c.normalize(o);
-  assert.strictEqual(c.same(n({ major: 1, programNumber: 5, transportStreamID: 9 }), n({ major: 2, programNumber: 5, transportStreamID: 9 })), true);
+  assert.strictEqual(c.same(n({ programNumber: 5, transportStreamID: 9 }), n({ major: 2, programNumber: 5, transportStreamID: 9 })), true);
+  assert.strictEqual(c.same(n({ major: 1, programNumber: 5, transportStreamID: 9 }), n({ major: 2, programNumber: 5, transportStreamID: 9 })), false);
+  assert.strictEqual(c.same(n({ programNumber: -1, transportStreamID: -1 }), n({ programNumber: -1, transportStreamID: -1 })), null);
   assert.strictEqual(c.same(n({ major: 1, minor: 2 }), n({ major: '1', minor: '2' })), true);
   assert.strictEqual(c.same(n({ major: 1, minor: 2 }), n({ major: 1, minor: 3 })), false);
   assert.strictEqual(c.same(n({}), n({})), null);

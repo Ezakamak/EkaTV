@@ -3,7 +3,8 @@ EKA.channels = (function () {
   function pick(raw, names) {
     for (var i = 0; i < names.length; i += 1) {
       var v = raw[names[i]];
-      if (v !== undefined && v !== null && v !== '') { return v; }
+      /* Samsung kodu okuyamadığı alanı -1 ile doldurur; bu bir değer değildir. */
+      if (v !== undefined && v !== null && v !== '' && !(Number(v) < 0)) { return v; }
     }
     return null;
   }
@@ -24,9 +25,10 @@ EKA.channels = (function () {
       raw: raw
     };
   }
-  /* Aynı servis mi? DVB üçlüsü varsa ona, yoksa major/minor'a bakar. null = karar verilemez. */
+  /* Aynı servis mi? Kanal numarası farklıysa hayır; sonra DVB üçlüsü, yoksa major/minor. null = karar verilemez. */
   function same(a, b) {
     if (!a || !b) { return null; }
+    if (a.major !== null && b.major !== null && String(a.major) !== String(b.major)) { return false; }
     if (a.program !== null && b.program !== null && a.tsid !== null && b.tsid !== null) {
       return String(a.program) === String(b.program) && String(a.tsid) === String(b.tsid) &&
         (a.onid === null || b.onid === null || String(a.onid) === String(b.onid));

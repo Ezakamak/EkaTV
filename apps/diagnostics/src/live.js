@@ -5,18 +5,22 @@ EKA.live = (function () {
   var C = EKA.orsay.channel;
   var SMALL = [780, 64, 436, 245];
   var way = null;      // çalışan görüntüleme yöntemi
+  var home = null;     // test sırasında ayrıldığımız kanal
+  /* Test sürerken gizli menü tuş almasın. Exit bu katmana hiç gelmez, her zaman çalışır. */
+  var shield = { onKey: function () { return true; } };
 
   function answer(id, label, v, detail) {
     EKA.results.set(id, label, v === true ? S.PASS : (v === false ? S.FAIL : S.SKIP), detail + (v === null ? ' (cevapsız)' : ''), 'user');
   }
   function finish(done) {
+    EKA.shell.router().remove(shield);
     V.restore();
     EKA.shell.live(false);
     done();
   }
 
   /* 1. Tam ekran yayın: çalışan ilk yöntem bulunana kadar sırayla. */
-  function full(done, next) {
+  function full(blind, next) {
     var i = 0;
     EKA.results.set('C.kaynak', 'Açılış kaynağı', V.isTv(V.original()) ? S.PASS : S.WARN,
       'GetSource ' + V.original() + (V.isTv(V.original()) ? ' (TV)' : ' — TV kaynağı değil; uydu kanalı açıkken başlat') + ', çözünürlük ' + V.resolution());
@@ -24,7 +28,7 @@ EKA.live = (function () {
       var s = V.strategies[i];
       if (!s) {
         EKA.results.set('C.tam', 'Tam ekran yayın', S.FAIL, 'Hiçbir yöntem görüntü getirmedi', 'user');
-        finish(done);
+        blind();
         return;
       }
       i += 1;
@@ -37,7 +41,7 @@ EKA.live = (function () {
         EKA.shell.ask('Arkada canlı TV yayını görüyor musun?', 'Yöntem ' + i + '/' + V.strategies.length + ': ' + s.label, function (v) {
           if (v === false) { attempt(); return; }
           answer('C.tam', 'Tam ekran yayın', v, s.label + ', kaynak ' + V.source());
-          if (v === null) { finish(done); return; }
+          if (v === null) { blind(); return; }
           way = s;
           next();
         });
@@ -113,17 +117,19 @@ EKA.live = (function () {
     var before = C.current();
     var target = before.ok ? neighbour(before.channel) : null;
     if (!target) { seekOnly(next); return; }
+    home = before.channel;
     EKA.shell.toast('Kanal değiştiriliyor: ' + EKA.channels.label(target));
     C.tune(target, EKA.journal, function (r) {
       EKA.shell.toast('');
       var text = r.tries.join('; ') + (r.events.length ? '; olaylar ' + r.events.join(',') : '');
       EKA.results.set('B.degistir', 'Listeden kanal açma', r.ok ? S.PASS : S.FAIL, EKA.channels.label(target) + ': ' + text + (r.ok ? '; ' + r.ms + ' ms' : ''));
       if (!r.ok) { seekOnly(next); return; }
-      EKA.shell.ask('Kanal değişti mi? Şimdi “' + EKA.channels.label(target) + '” açık olmalı.', 'Televizyon kanalın değiştiğini bildiriyor; görüntü de geldiyse Evet.', function (v) {
-        answer('B.goruntu', 'Yeni kanalın görüntüsü', v, r.method);
+      EKA.shell.ask('Kanal değişti mi? Şimdi “' + EKA.channels.label(target) + '” açık olmalı.', 'Şifreli veya görüntüsüz bir kanal çıkmış olabilir; eski kanaldan ayrıldıysa yine Evet de.', function (v) {
+        answer('B.goruntu', 'Kanal gözle değişti', v, r.method);
         EKA.shell.toast('Eski kanala dönülüyor…');
         C.tune(before.channel, EKA.journal, function (b) {
           EKA.shell.toast('');
+          if (b.ok) { home = null; }
           EKA.results.set('B.don', 'Eski kanala dönüş', b.ok ? S.PASS : S.FAIL, EKA.channels.label(before.channel) + (b.ok ? ', ' + b.ms + ' ms' : ': ' + b.tries.join('; ')));
           next();
         });
@@ -132,17 +138,20 @@ EKA.live = (function () {
   }
   function seekOnly(next) {
     EKA.shell.toast('Sıradaki kanala geçiliyor…');
-    C.seek(true, function (r) {
+    C.seek(true, EKA.journal, function (r) {
       EKA.shell.toast('');
       EKA.results.set('B.sonraki', 'Kanal + / − komutu', r.ok ? S.PASS : S.FAIL, r.ok ? EKA.channels.label(r.channel) + ', ' + r.ms + ' ms' : r.error);
       if (!r.ok) { next(); return; }
-      C.seek(false, function () { next(); });
+      C.seek(false, EKA.journal, function () { next(); });
     });
   }
 
   function run(done) {
     EKA.shell.live(true);
-    full(done, function () {
+    EKA.shell.router().push(shield);
+    EKA.tests.listen();
+    /* Görüntü yoksa bile kanal komutu denenir: sonucu API'den doğrulanır. */
+    full(function () { change(function () { finish(done); }); }, function () {
       EKA.runSteps([
         { name: 'ses', timeout: 130000, run: sound },
         { name: 'menü', timeout: 130000, run: menuOver },
@@ -195,5 +204,8 @@ EKA.live = (function () {
     EKA.shell.router().push(handler);
   }
 
-  return { run: run, browse: browse };
+  /* Test ortasında çıkılırsa izlenen kanala dön. */
+  function goHome() { if (home) { C.send(home); home = null; } }
+
+  return { run: run, browse: browse, goHome: goHome };
 }());

@@ -29,19 +29,23 @@ EKA.ticker = (function () {
     store.set('count', (store.get('count') || 0) + 1);
     document.getElementById('anchor').focus();
     document.onkeydown = key;
-    S.start(ready);
+    S.start(ready, registerAll);
   }
   function ready() {
-    for (var k in KEYS) {
-      if (KEYS.hasOwnProperty(k) && k !== 'EXIT') { register(KEYS[k]); }
-    }
+    registerAll();
     if (store.get('muted')) { AUTO_CLOSE = 8; left = 8; }
     draw();
     timer = setInterval(function () {
       left -= 1;
-      if (left <= 0) { close(false); return; }
+      /* Yayına döner; Return gibi Smart Hub'ı açmaz. */
+      if (left <= 0) { close(true); return; }
       draw();
     }, 1000);
+  }
+  function registerAll() {
+    for (var k in KEYS) {
+      if (KEYS.hasOwnProperty(k) && k !== 'EXIT') { register(KEYS[k]); }
+    }
   }
   function register(code) {
     EKA.util.attempt(function () { EKA.orsay.plugins.exec('AppCommon', 'RegisterKey', code); });

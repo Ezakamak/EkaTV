@@ -15,16 +15,20 @@ EKA.orsay.system = (function () {
 
   /*
    * Tuş kaydı onShow'dan sonra yapılmalıdır. onShow hiç gelmezse 2 sn sonra yine
-   * başlarız; böylece uygulama siyah ekranda beklemez.
+   * başlarız; böylece uygulama siyah ekranda beklemez. Sonraki her onShow'da
+   * onReshow çağrılır: erken yapılan veya gizlenince düşen tuş kaydı tazelenir.
    */
-  function start(cb) {
+  function start(cb, onReshow) {
     var started = false;
     function go(via) {
       if (started) { return; }
       started = true;
       cb(via);
     }
-    window.onShow = function () { go('onShow'); };
+    window.onShow = function () {
+      if (started) { if (onReshow) { EKA.util.attempt(onReshow); } return; }
+      go('onShow');
+    };
     window.onshow = window.onShow;
     var r = EKA.util.attempt(function () { widgetAPI().sendReadyEvent(); });
     if (!r.ok) {
@@ -37,6 +41,7 @@ EKA.orsay.system = (function () {
 
   /* 1 = yalnızca ses göstergesi. Ses tuşları kayıtlı olmadığından televizyon işler. */
   function volumeBanner() {
+    EKA.util.attempt(function () { pluginAPI().SetBannerState(1); });
     return EKA.util.attempt(function () { return P.exec('NNavi', 'SetBannerState', 1); });
   }
   /* Varsayılan ayarda televizyon, tuşa basılmayan uygulamayı kendisi kapatır. */
@@ -148,14 +153,9 @@ EKA.orsay.system = (function () {
     return 'var: ' + yes.join(' ') + ' / yok: ' + no.join(' ');
   }
 
-  /* Televizyonun kendi ağ denetimi. type: 0 kablosuz, 1 kablolu. */
-  function network() {
-    function n(method, type) {
-      var r = EKA.util.attempt(function () { return type === undefined ? P.exec('Network', method) : P.exec('Network', method, type); });
-      return r.ok ? r.value : r.error;
-    }
-    var type = n('GetActiveType');
-    return { type: type, cable: n('CheckPhysicalConnection', type), gateway: n('CheckGateway', type), dns: n('CheckDNS', type), http: n('CheckHTTP', type) };
+  /* Televizyonun kendi ağ denetimi. type: 0 kablosuz, 1 kablolu. Her çağrı arayüzü bekletebilir. */
+  function network(method, type) {
+    return type === undefined ? P.exec('Network', method) : P.exec('Network', method, type);
   }
 
   return {

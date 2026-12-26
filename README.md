@@ -16,7 +16,7 @@ First target: **UE46F8000** (2013), firmware T-FXPDEUC-1136.0, built-in DVB-S2.
 
 ## Install
 
-In a-Shell on an iPhone (or any Python 3.8+ allowed to use port 80):
+In a-Shell on an iPhone (or any Python 3.11+ allowed to use port 80):
 
 ```
 python3 -c "import urllib.request as u;exec(u.urlopen('https://github.com/Ezakamak/EkaTV/releases/latest/download/ekatv-install.py').read())"

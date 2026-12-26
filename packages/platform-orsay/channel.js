@@ -19,6 +19,7 @@ EKA.orsay.channel = (function () {
   var TYPES = { 1: 'TV', 2: 'ATV', 3: 'DTV', 4: 'CATV', 5: 'CDTV', 6: 'PATV', 7: 'PDTV', 8: 'SDTV', 9: 'FREESAT' };
   var MAX_MODE = 15;          // uydu değeri belgesiz; bkz. araştırma 2.4
   var MAX_CHANNELS = 5000;
+  var DEADLINE = 70000;
   var BUDGET_MS = 60;         // tek seferde arayüzü en çok bu kadar meşgul et
 
   function sefCurrent() {
@@ -26,7 +27,7 @@ EKA.orsay.channel = (function () {
     var any = false;
     for (var i = 0; i < CURRENT.length; i += 1) {
       raw[CURRENT[i][0]] = read(CURRENT[i][1]);
-      if (raw[CURRENT[i][0]] !== null) { any = true; }
+      if (i !== 1 && i < 3 && raw[CURRENT[i][0]] !== null) { any = true; }
     }
     if (!any) { throw new Error('SEF aktif kanalı bildirmedi'); }
     return raw;
@@ -35,11 +36,12 @@ EKA.orsay.channel = (function () {
     var r = EKA.util.attempt(function () {
       return index === undefined ? P.exec('Window', method) : P.exec('Window', method, index);
     });
-    return r.ok && r.value !== undefined && r.value !== -1 && r.value !== '-1' && r.value !== '' ? r.value : null;
+    return r.ok && r.value !== undefined && r.value !== null && r.value !== '' && !(Number(r.value) < 0) ? r.value : null;
   }
   function webCurrent() {
     var c = P.webapi('tv.channel').getCurrentChannel(0);
-    if (!c) { throw new Error('boş döndü'); }
+    var n = c ? EKA.channels.normalize(c) : null;
+    if (!n || (n.major === null && n.name === null)) { throw new Error('boş veya -1 döndü'); }
     return c;
   }
   /* { ok, channel, via, error } — iki yol da denenir, hangisinin cevap verdiği söylenir. */
@@ -58,13 +60,14 @@ EKA.orsay.channel = (function () {
   /* Kanal haritasında hangi TV modunda kaç kayıt var? */
   function probe(mode) {
     var found = P.exec('Window', 'FindChannel', 0, mode);
-    var size = parseInt(P.exec('Window', 'GetChannel_Size'), 10);
+    /* Hata dönüşünden sonra önceki modun listesi yerinde kalabilir; onu sayma. */
+    var size = Number(found) < 0 ? 0 : parseInt(P.exec('Window', 'GetChannel_Size'), 10);
     return { mode: mode, found: found, size: size > 0 ? Math.min(size, MAX_CHANNELS) : 0,
       first: size > 0 ? read('GetChannel_Name', 0) : null, type: size > 0 ? read('GetChannel_Type', 0) : null };
   }
 
   /* SEF listesini parça parça okur. cb(err, rawList, ms) */
-  function loadSef(mode, progress, cb) {
+  function loadSef(mode, progress, stopped, cb) {
     var list = [];
     var start = new Date().getTime();
     var info = EKA.util.attempt(function () { return probe(mode); });
@@ -78,7 +81,7 @@ EKA.orsay.channel = (function () {
         list.push(raw);
       }
       if (progress) { progress(list.length, size); }
-      if (list.length < size) { setTimeout(chunk, 10); return; }
+      if (list.length < size && !stopped()) { setTimeout(chunk, 10); return; }
       cb(null, list, new Date().getTime() - start);
     }
     chunk();
@@ -111,13 +114,17 @@ EKA.orsay.channel = (function () {
 
   /*
    * Kanal listesini bulur. Aktif kanalı içeren liste tercih edilir; uydu izlenirken
-   * bu, uydu listesidir. cb({ ok, channels, via, probes, ms, hasCurrent, errors })
+   * bu, uydu listesidir. DEADLINE dolarsa o ana kadar okunan en iyi liste verilir.
+   * cb({ ok, channels, via, probes, ms, hasCurrent, errors })
    */
   function load(journal, progress, cb) {
     var out = { ok: false, channels: [], via: null, probes: [], ms: 0, hasCurrent: false, errors: [] };
     var now = current();
     var tries = [];
     var best = null;
+    var ended = false;
+    var limit = new Date().getTime() + DEADLINE;
+    function stopped() { return ended || new Date().getTime() > limit; }
 
     function consider(err, raw, ms, via) {
       if (err) { out.errors.push(via + ': ' + err); }
@@ -125,10 +132,14 @@ EKA.orsay.channel = (function () {
         var at = now.ok ? contains(raw, now.channel) : -1;
         if (at >= 0 || !best || raw.length > best.raw.length) { best = { raw: raw, ms: ms, via: via, has: at >= 0 }; }
       }
-      if (best && best.has) { finish(); } else { setTimeout(nextTry, 0); }
+      if (ended) { return; }
+      if ((best && best.has) || stopped()) { finish(); } else { setTimeout(nextTry, 0); }
     }
     function finish() {
+      if (ended) { return; }
+      ended = true;
       journal.end();
+      if (stopped() && new Date().getTime() > limit) { out.errors.push('süre sınırına ulaşıldı'); }
       if (best) {
         out.ok = true;
         out.via = best.via;
@@ -141,32 +152,46 @@ EKA.orsay.channel = (function () {
     }
     function nextTry() {
       var t = tries.shift();
-      if (!t) { finish(); return; }
+      if (!t || (t.web && best)) { finish(); return; }
       if (journal.hasCrashed(t.id)) { out.errors.push(t.via + ': önceki açılışta dondu, atlandı'); nextTry(); return; }
       journal.begin(t.id);
       t.run(function (err, raw, ms) { journal.end(); consider(err, raw, ms, t.via); });
     }
     function sefTry(mode) {
-      return { id: 'liste.sef' + mode, via: 'SEF mod ' + mode, run: function (d) { loadSef(mode, progress, d); } };
+      return { id: 'liste.sef' + mode, via: 'SEF mod ' + mode, run: function (d) { loadSef(mode, progress, stopped, d); } };
     }
     function webTry(mode) {
-      return { id: 'liste.web' + mode, via: 'webapis mod ' + mode, run: function (d) { loadWeb(mode, d); } };
+      return { id: 'liste.web' + mode, via: 'webapis mod ' + mode, web: true, run: function (d) { loadWeb(mode, d); } };
     }
 
     var seen = {};
-    for (var m = 0; m <= MAX_MODE; m += 1) {
+    /* Her modu ayrı turda yokla; arayüz arada çizilebilsin. */
+    function probeMode(m) {
+      if (m > MAX_MODE || stopped()) { ready(); return; }
       var id = 'mod.' + m;
-      if (journal.hasCrashed(id)) { out.errors.push('mod ' + m + ': önceki açılışta dondu, atlandı'); continue; }
-      var r = journal.guard(id, probe.bind(null, m));
-      if (!r.ok) { out.errors.push('mod ' + m + ': ' + r.error); if (m === 0) { break; } continue; }
-      out.probes.push(r.value);
-      var key = r.value.size + '|' + r.value.first;
-      if (r.value.size && !seen[key]) { seen[key] = true; tries.push({ size: r.value.size, t: sefTry(m) }); }
+      if (journal.hasCrashed(id)) {
+        out.errors.push('mod ' + m + ': önceki açılışta dondu, atlandı');
+      } else {
+        var r = journal.guard(id, function () { return probe(m); });
+        if (!r.ok) {
+          out.errors.push('mod ' + m + ': ' + r.error);
+          if (m === 0) { ready(); return; }
+        } else {
+          out.probes.push(r.value);
+          var key = r.value.size + '|' + r.value.first;
+          if (r.value.size && !seen[key]) { seen[key] = true; tries.push({ size: r.value.size, t: sefTry(m) }); }
+        }
+      }
+      setTimeout(function () { probeMode(m + 1); }, 10);
     }
-    tries.sort(function (a, b) { return b.size - a.size; });
-    for (var i = 0; i < tries.length; i += 1) { tries[i] = tries[i].t; }
-    for (m = 0; m <= 4; m += 1) { tries.push(webTry(m)); }
-    nextTry();
+    function ready() {
+      var i;
+      tries.sort(function (a, b) { return b.size - a.size; });
+      for (i = 0; i < tries.length; i += 1) { tries[i] = tries[i].t; }
+      for (i = 0; i <= 4; i += 1) { tries.push(webTry(i)); }
+      nextTry();
+    }
+    setTimeout(function () { probeMode(0); }, 50);
   }
 
   /* Televizyon olaylarını numarasıyla kaydeder; sinyal var/yok kanıtı buradan gelir. */
@@ -248,13 +273,20 @@ EKA.orsay.channel = (function () {
     }());
   }
   /* Sıradaki kanala geçer; başarı = aktif kanalın gerçekten farklı olması. */
-  function seek(up, cb) {
+  function seek(up, journal, cb) {
     var before = current();
-    var r = EKA.util.attempt(function () { return P.exec('Window', 'SetChannel_Seek', up ? 3 : 4, 0); });
+    var id = 'kanal.seek';
+    if (journal.hasCrashed(id)) { cb({ ok: false, error: 'önceki açılışta dondu, atlandı' }); return; }
+    var r = journal.guard(id, function () { return P.exec('Window', 'SetChannel_Seek', up ? 3 : 4, 0); });
     if (!r.ok) { cb({ ok: false, error: r.error }); return; }
     waitFor(function (c) { return before.ok && EKA.channels.same(before.channel, c) === false; }, 5000, function (ok, c, ms) {
       cb({ ok: ok, channel: c, ms: ms, error: ok ? '' : 'dönüş ' + r.value + ', kanal değişmedi' });
     });
+  }
+
+  /* Çıkarken, sonucu beklemeden tek komutla kanala dön. */
+  function send(ch) {
+    return EKA.util.attempt(function () { return P.exec('Window', 'SetChannel', parseInt(ch.major, 10), ch.minor === null ? 65534 : parseInt(ch.minor, 10)); });
   }
 
   function program() {
@@ -278,7 +310,7 @@ EKA.orsay.channel = (function () {
   }
 
   return {
-    current: current, currentType: currentType, load: load, tune: tune, seek: seek, program: program, schedule: schedule,
+    current: current, currentType: currentType, load: load, tune: tune, seek: seek, send: send, program: program, schedule: schedule,
     listen: listen, eventsSince: eventsSince, eventName: function (id) { return EVENTS[id] || 'olay'; },
     typeName: function (t) { return TYPES[t] || null; }
   };

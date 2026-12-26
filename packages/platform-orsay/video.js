@@ -15,10 +15,16 @@ EKA.orsay.video = (function () {
   function isTv(s) { return s !== null && s >= 0 && s <= 14; }
   function init() { original = source(); return original; }
 
+  /* Kaynağı değiştiren herkes buradan geçer; restore() böylece geri almayı bilir. */
+  function setSource(id) {
+    sourceTouched = true;
+    return P.exec('Window', 'SetSource', id);
+  }
+
   /* Yayını görünür kılma yolları, en zararsızından başlayarak. */
   var strategies = [
     { id: 'saydam', label: 'Yalnızca saydam sayfa', run: function () { return 'çağrı yok'; } },
-    { id: 'setsource', label: 'SEF SetSource(TV)', run: function () { sourceTouched = true; return P.exec('Window', 'SetSource', isTv(original) ? original : 0); } },
+    { id: 'setsource', label: 'SEF SetSource(TV)', run: function () { return setSource(isTv(original) ? original : 0); } },
     { id: 'previous', label: 'SEF SetPreviousSource', run: function () { sourceTouched = true; return P.exec('Window', 'SetPreviousSource'); } },
     { id: 'webapis', label: 'webapis setSource(TV)', run: function () {
       sourceTouched = true;
@@ -67,7 +73,7 @@ EKA.orsay.video = (function () {
     sourceTouched = false;
   }
   return {
-    init: init, source: source, isTv: isTv, strategies: strategies, rects: rects, setRect: setRect, resetRect: resetRect,
+    init: init, source: source, setSource: setSource, isTv: isTv, strategies: strategies, rects: rects, setRect: setRect, resetRect: resetRect,
     rect: rect, resolution: resolution, restore: restore, original: function () { return original; }
   };
 }());

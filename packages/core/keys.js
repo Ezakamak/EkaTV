@@ -6,6 +6,7 @@ EKA.KeyRouter = function (codeToName) {
   this.codeToName = codeToName;
   this.stack = [];
   this.monitor = null;
+  this.sawUp = false;   // keyup geliyorsa bırakılana kadar her basış tekrardır
   this.last = { code: null, time: 0, start: 0, count: 0 };
 };
 EKA.KeyRouter.REPEAT_GAP = 350;  // keyup gelmeyen motorlarda tekrar aralığı (ms)
@@ -17,12 +18,13 @@ EKA.KeyRouter.prototype.remove = function (handler) {
   }
 };
 EKA.KeyRouter.prototype.up = function (code) {
+  this.sawUp = true;
   if (this.last.code === code) { this.last.code = null; }
 };
 /* true dönerse tuşun varsayılan sistem davranışı engellenmelidir. */
 EKA.KeyRouter.prototype.down = function (code, now) {
   var last = this.last;
-  var repeat = last.code === code && now - last.time < EKA.KeyRouter.REPEAT_GAP;
+  var repeat = last.code === code && (now - last.time < EKA.KeyRouter.REPEAT_GAP || (this.sawUp && now - last.time < 1500));
   if (repeat) { last.count += 1; } else { last.start = now; last.count = 0; }
   last.code = code;
   last.time = now;

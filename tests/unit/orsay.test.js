@@ -70,3 +70,60 @@ test('kaynak kodunda tarama, silme veya düzenleme çağrısı yoktur', () => {
     assert.doesNotMatch(code, bad);
   }
 });
+
+test('webapis -1 döndürürse aktif kanal SEF yolundan okunur', () => {
+  const w = load('?current=minus');
+  const c = w.EKA.orsay.channel.current();
+  assert.strictEqual(c.via, 'SEF');
+  assert.strictEqual(c.channel.major, 5);
+});
+
+test('hiçbir okuma yoksa aktif kanal ve kanal açma başarılı görünmez', async () => {
+  const w = load('?current=minus&nosef=1');
+  assert.strictEqual(w.EKA.orsay.channel.current().ok, false);
+  w.setTimeout = (f) => setTimeout(f, 0);
+  const real = Date.now();
+  w.Date = class extends Date { getTime() { return real + (Date.now() - real) * 200; } };
+  const r = await new Promise((d) => w.EKA.orsay.channel.tune(w.EKA.channels.normalize({ major: 9, minor: 1 }), w.EKA.journal, d));
+  assert.strictEqual(r.ok, false);
+});
+
+test('başarısız mod, önceki modun listesiyle karışmaz', async () => {
+  const w = load('?stale=1&satmode=2');
+  const r = await list(w);
+  assert.strictEqual(r.via, 'SEF mod 2');
+  assert.deepStrictEqual([...r.probes].filter((p) => p.size).map((p) => p.mode), [2]);
+});
+
+test('açılamayan SEF eklentisi her çağrıda yeni nesne üretmez', () => {
+  const w = load('?nosef=1');
+  let made = 0;
+  w.EKA.orsay.plugins.createObject = () => { made += 1; return {}; };
+  for (let i = 0; i < 10; i++) w.EKA.orsay.system.volume();
+  assert.strictEqual(made, 1);
+});
+
+test('ses tuşları iki yoldan da bırakılır; SEF kaydı başarısızsa yedek kullanılır', () => {
+  const w = load('?keys=fail');
+  w.EKA.orsay.keys.init();
+  w.EKA.orsay.keys.registerDefault();
+  for (const c of ['unregistKey 7', 'unregistKey 11', 'unregistKey 27', 'registKey 68']) assert.ok(w.EKA_SIM.calls.includes(c), c);
+});
+
+test('geç gelen onShow tuş kaydını tazeler', () => {
+  const w = load();
+  let ready = 0; let again = 0;
+  w.EKA.orsay.system.start(() => { ready += 1; }, () => { again += 1; });
+  w.onShow(); w.onShow();
+  assert.deepStrictEqual([ready, again], [1, 1]);
+});
+
+test('oynatma sırasında çıkılırsa oynatıcı durur, yayın kaynağı geri gelir', () => {
+  const w = load();
+  w.EKA.orsay.video.init();
+  w.EKA.orsay.player.probe('http://x/a.mp4', () => {});
+  assert.strictEqual(w.EKA_SIM.state.source, 43);
+  w.EKA.orsay.player.abort();
+  assert.strictEqual(w.EKA_SIM.state.source, 0);
+  assert.ok(w.EKA_SIM.calls.includes('Player.Stop'));
+});

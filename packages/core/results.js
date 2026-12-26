@@ -16,6 +16,12 @@ EKA.Results.prototype.set = function (id, label, status, detail, by) {
   EKA.log.add(id + ' ' + status + ' ' + this.items[id].detail);
   if (this.onChange) { this.onChange(this.items[id]); }
 };
+/* Günlüğe yazmadan ilerleme gösterir. */
+EKA.Results.prototype.progress = function (id, text) {
+  if (!this.items[id]) { return; }
+  this.items[id].detail = text;
+  if (this.onChange) { this.onChange(this.items[id]); }
+};
 EKA.Results.prototype.get = function (id) { return this.items[id] || null; };
 EKA.Results.prototype.list = function (prefix) {
   var out = [];

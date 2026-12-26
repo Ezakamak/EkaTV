@@ -3,6 +3,7 @@
  * Gerçek platform-orsay kodu bu sahte Orsay katmanıyla konuşur. Burada geçen bir
  * test yalnızca kodun kendi içinde tutarlı olduğunu gösterir.
  *
+ * Hata taklitleri: &current=minus &stale=1 &keys=fail
  * Adres seçenekleri: ?channels=1200 &satmode=4 &tune=sef|none &video=setsource|none &rect=sef960 &ver=1.2.14 &nosef=1
  */
 (function (w) {
@@ -32,7 +33,11 @@
 
   function windowPlugin(method, a, b, c, d) {
     var m;
-    if (method === 'FindChannel') { state.list = b === satMode ? FAKE_CHANNELS : []; return state.list.length ? 1 : 0; }
+    if (method === 'FindChannel') {
+      if (opt.stale && b !== satMode) { return -1; }
+      state.list = b === satMode ? FAKE_CHANNELS : [];
+      return state.list.length ? 1 : 0;
+    }
     if (method === 'GetChannel_Size') { return state.list.length; }
     m = /^GetChannel_(.+)$/.exec(method);
     if (m && PROPS[m[1]]) { return state.list[a] ? state.list[a][PROPS[m[1]]] : -1; }
@@ -53,6 +58,7 @@
     if (name === 'Window') { return windowPlugin(method, a, b, c, d); }
     if (name === 'TV' && method === 'SetEvent') { state.tvEvent = node; return 1; }
     if (name === 'AppCommon') {
+      if (opt.keys === 'fail') { return -1; }
       if (method === 'RegisterKey') { state.keys[a] = true; return 1; }
       if (method === 'UnregisterKey') { delete state.keys[a]; return 1; }
       if (method === 'IsKeyRegister') { return state.keys[a] ? 1 : 0; }
@@ -89,7 +95,10 @@
     tv: {
       info: { getModel: function () { return 'SIMULATOR'; }, getFirmware: function () { return 'SIMULATOR'; }, getEpochTime: function () { return Math.floor(new Date().getTime() / 1000); } },
       channel: {
-        getCurrentChannel: function () { return info(now()); },
+        getCurrentChannel: function () {
+          if (opt.current !== 'minus') { return info(now()); }
+          return { ptc: -1, major: -1, minor: -1, programNumber: -1, transportStreamID: -1, originalNetworkID: -1, channelName: '-1', serviceName: '-1' };
+        },
         /* Gerçek dosyadaki davranış: bitiş indeksi verilmezse boş liste. */
         getChannelList: function (ok, err, mode, start, end) {
           setTimeout(function () { ok(mode === satMode ? FAKE_CHANNELS.slice(start || 0, end || 0).map(info) : []); }, 30);
@@ -119,7 +128,7 @@
     blockNavigation: function (e) { if (e.preventDefault) { e.preventDefault(); } }
   };
   function Plugin() {}
-  Plugin.prototype = { registKey: function () {}, unregistKey: function () {}, setOffIdleEvent: function () { calls.push('setOffIdleEvent'); }, SetBannerState: function () {} };
+  Plugin.prototype = { registKey: function (c) { calls.push('registKey ' + c); }, unregistKey: function (c) { calls.push('unregistKey ' + c); }, setOffIdleEvent: function () { calls.push('setOffIdleEvent'); }, SetBannerState: function () {} };
   w.Common = { API: { Widget: Widget, Plugin: Plugin, TVKeyValue: function () { this.KEY_UP = 29460; } } };
   w.curWidget = { id: 'SIMULATOR', width: 1280, height: 720, setPreference: function () {} };
   w.EKA_SIM = { state: state, calls: calls, channels: FAKE_CHANNELS, plugin: plugin, options: opt };

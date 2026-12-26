@@ -28,7 +28,7 @@ EKA.main = (function () {
     var steps = [];
     function step(i) {
       return { name: part[i][0], timeout: part[i][2],
-        run: function (d) { progress(i + 1, part[i][0]); part[i][1](function () { progress(i + 1, part[i][0], EKA.STATUS.PASS); d(); }); },
+        run: function (d) { progress(i + 1, part[i][0]); part[i][1](function () { progress(i + 1, part[i][0] + ': tamamlandı'); d(); }); },
         onTimeout: function () { progress(i + 1, part[i][0] + ': süre doldu', EKA.STATUS.WARN); },
         onError: function (e) { progress(i + 1, part[i][0] + ': ' + e, EKA.STATUS.FAIL); } };
     }
@@ -60,7 +60,29 @@ EKA.main = (function () {
     EKA.report.section
   ];
 
+  /* Yakalanmamış hata boş ekran bırakmasın: fotoğrafı çekilebilecek yere yazılır. */
+  function onError(message, file, line) {
+    var text = 'HATA: ' + message + ' (' + String(file).split('/').pop() + ':' + line + ')';
+    EKA.log.add(text);
+    EKA.util.attempt(function () { EKA.ui.setText(document.getElementById('hint'), text); });
+    return false;
+  }
+  function safely(id, fn) {
+    if (EKA.journal.hasCrashed(id)) { EKA.log.add(id + ' atlandı: önceki açılışta dondu'); return; }
+    var r = EKA.journal.guard(id, fn);
+    if (!r.ok) { EKA.log.add(id + ': ' + r.error); }
+  }
+  function prepare() {
+    safely('acilis.tuslar', O.keys.registerDefault);
+    safely('acilis.ses', O.system.volumeBanner);
+    safely('acilis.bosta', function () {
+      var idle = O.system.keepAwake();
+      if (!idle.ok) { throw new Error(idle.error); }
+    });
+  }
+
   function boot() {
+    window.onerror = onError;
     EKA.store = O.system.openStore();
     EKA.store.set('boots', (EKA.store.get('boots') || 0) + 1);
     EKA.journal = new EKA.Journal(EKA.store);
@@ -73,15 +95,12 @@ EKA.main = (function () {
       EKA.shell.router().up((e || window.event).keyCode);
       EKA.remote.keyUp();
     };
-    O.system.start(ready);
+    O.system.start(ready, prepare);
   }
   function ready(via) {
     EKA.startedVia = via;
-    O.keys.registerDefault();
-    O.system.volumeBanner();
-    var idle = O.system.keepAwake();
-    if (!idle.ok) { EKA.log.add('Boşta kapanma kapatılamadı: ' + idle.error); }
-    O.video.init();
+    prepare();
+    safely('acilis.kaynak', O.video.init);
     EKA.shell.init(new EKA.KeyRouter(O.keys.codeToName), sections);
     EKA.results.onChange = EKA.shell.refresh;
     crashes();
@@ -114,6 +133,8 @@ EKA.main = (function () {
     leaving = true;
     EKA.journal.end();
     EKA.store.set('askExit', 1);
+    O.player.abort();
+    EKA.live.goHome();
     O.video.restore();
   }
   function exit(toTv) { cleanup(); O.system.leave(toTv); }

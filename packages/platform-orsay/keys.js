@@ -44,13 +44,14 @@ EKA.orsay.keys = (function () {
     return r.ok;
   }
 
-  function call(sefMethod, pluginMethod, code) {
+  /* both: ses tuşlarında iki yol da çağrılır; Common.API onları ayrı bir eklentide tutar. */
+  function call(sefMethod, pluginMethod, code, both) {
     var r = EKA.util.attempt(function () { return EKA.orsay.plugins.exec('AppCommon', sefMethod, code); });
-    if (r.ok) { return r; }
+    if (!both && r.ok && Number(r.value) > 0) { return r; }
     return EKA.util.attempt(function () { return EKA.orsay.system.pluginAPI()[pluginMethod](code); });
   }
   function register(name) { return call('RegisterKey', 'registKey', byName[name].code); }
-  function unregister(name) { return call('UnregisterKey', 'unregistKey', byName[name].code); }
+  function unregister(name) { return call('UnregisterKey', 'unregistKey', byName[name].code, has(SYSTEM, name)); }
 
   function registerDefault() {
     for (var i = 0; i < TABLE.length; i += 1) {

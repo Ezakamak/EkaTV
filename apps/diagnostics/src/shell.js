@@ -8,6 +8,8 @@ EKA.shell = (function () {
   var active = null;
   var inContent = false;
 
+  var ASK_DEAF = 800;
+
   function $(id) { return document.getElementById(id); }
 
   function init(keyRouter, list) {
@@ -119,10 +121,12 @@ EKA.shell = (function () {
   function ask(q, d, cb, labels) {
     var opts = labels || ['Evet', 'Hayır'];
     var index = 0;
+    var opened = new Date().getTime();
     var timer = setTimeout(function () { done(null); }, 120000);
     var buttons = [];
     var handler = { onKey: function (ev) {
-      if (ev.repeat) { return true; }
+      /* Önceki sorudan taşan basış bu soruyu cevaplamasın. */
+      if (ev.repeat || new Date().getTime() - opened < ASK_DEAF) { return true; }
       if (ev.name === 'LEFT' || ev.name === 'RIGHT') {
         index = Math.max(0, Math.min(opts.length - 1, index + (ev.name === 'LEFT' ? -1 : 1)));
         draw();
