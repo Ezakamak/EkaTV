@@ -56,8 +56,9 @@ açılışın saatini kaydeder.
 0.2.0, 26.12.2026: kullanıcı uygulamanın çalıştığını bildirdi; tek tek maddeler ayrıca onaylanmadı.
 
 - [ ] Ses (0.2.1): "Diğer Uygulamalar"dan aç, Ayarlar > Ses gelmiyorsa. Hangi yöntem sesi getirdi, "Açılışta" satırı ne yazıyor?
-- [ ] Ticker Test kurulunca Otomatik Altyazı açılabiliyor mu? (kurulu değilken gri ve "Kapalı")
-- [ ] Ticker Test'te mavi tuş EkaTV'yi açıyor mu?
+- [x] Ticker Test 0.2.1: **kurulamadı.** Televizyon paketi indirdi, kurulum hatası verdi, listedeki sonraki uygulamayı
+  istemedi. Aynı liste Ticker Test olmadan kuruldu. Hata kodu görülmedi. Avrupa televizyonunda aynı engeli yaşayanlar var:
+  <https://forum.samygo.tv/viewtopic.php?p=54749>. `ticker` dışında üç ayar daha farklıydı; tek başına sebep olduğu kanıtlanmadı.
 
 - [ ] Açılışta ana ekran geliyor, arkada yayın kesilmeden sürüyor
 - [ ] Kartlar arasında gezinme akıcı

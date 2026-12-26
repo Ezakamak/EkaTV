@@ -9,7 +9,7 @@ no GitHub release yet, so the install command below does not work until one is p
 | Part | Status |
 |---|---|
 | EkaTV Diagnostics | Ran on a UE46F8000 |
-| EkaTV Ticker Test | Code complete, not tested on a TV; unlikely to work in Europe |
+| EkaTV Ticker Test | Failed to install on a European UE46F8000 |
 | iPhone installer | Installed packages on the TV from an iPhone |
 | EkaTV main app | Runs on a UE46F8000; no sound when opened from "More Apps" |
 

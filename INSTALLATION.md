@@ -45,7 +45,7 @@ Satırın sonuna, kapanan tırnaktan sonra eklenir:
 
 | Seçenek | Ne yapar |
 |---|---|
-| `--ticker` | Ticker Test'i de kurar |
+| `--ticker` | Ticker Test'i de kurar. **Avrupa modelinde kullanma:** UE46F8000'de kurulumu yarıda kesti |
 | `--no-keep` | `TV` klasöründeki eski uygulamaları listeye eklemez |
 | `--ip 192.168.1.20` | IP adresini elle verir |
 | `--release v0.2.1` | Belirli bir sürümü kurar |
