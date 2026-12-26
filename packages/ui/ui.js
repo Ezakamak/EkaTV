@@ -43,10 +43,10 @@ EKA.ui.List = function (opts) {
     this.node.appendChild(row);
   }
 };
-EKA.ui.List.prototype.setItems = function (items, index) {
+EKA.ui.List.prototype.setItems = function (items, index, top) {
   this.items = items;
   this.index = Math.max(0, Math.min(index || 0, items.length - 1));
-  this.top = 0;
+  this.top = Math.max(0, Math.min(top || 0, items.length - this.rows));
   this.draw();
 };
 EKA.ui.List.prototype.focus = function (on) { this.focused = on; this.draw(); };

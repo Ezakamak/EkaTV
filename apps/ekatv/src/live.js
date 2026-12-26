@@ -185,6 +185,8 @@ EKA.live = (function () {
 
   return {
     init: init, screen: screen, open: open, sync: sync, toast: toast, digitKey: digitKey, clearDigits: clearDigits, favourite: favourite,
-    programInfo: programInfo, stop: stop, current: function () { return cur; }
+    programInfo: programInfo, stop: stop, current: function () { return cur; },
+    /* Açılmakta olan kanal, yoksa açık olan. */
+    heading: function () { return target || cur; }
   };
 }());

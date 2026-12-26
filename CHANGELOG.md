@@ -9,9 +9,15 @@ Not yet tried on a real TV.
 - "Sent" is shown only after the TV acknowledges the key
 - Manual Azure pipeline: simulator tests against a fake TV, then a signed ad hoc IPA
 
+## 0.4.1 — 2026-12-26
+
+- Channel list: the first OK opens the channel and keeps the list, OK on the open channel closes the list
+- The list keeps its place and focus while a channel opens
+- Logo sources for about 40 more channels
+
 ## 0.4.0 — 2026-12-26
 
-Simulator only so far; not yet run on a TV.
+Runs on a UE46F8000; the owner confirmed that the logos show.
 
 - Home screen has a third row with channel groups; OK opens the group in the channel list
 - New channel banner without a box, with the clock and the channels that Channel + and − will open

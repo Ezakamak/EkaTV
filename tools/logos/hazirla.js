@@ -26,7 +26,7 @@ function mime(b) {
   return /<svg/i.test(t) && !/<html/i.test(t) ? 'image/svg+xml' : null;
 }
 /* Tarayıcıda: boş kenarları kırpar, W x H içine sığdırır. */
-async function fit([url, w, h, plate]) {
+async function fit([url, w, h, plate, badge]) {
   const img = document.createElement('img');
   await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
   const k = 1200 / Math.max(img.naturalWidth || 300, img.naturalHeight || 150);
@@ -47,9 +47,16 @@ async function fit([url, w, h, plate]) {
   g.imageSmoothingQuality = 'high';
   const pad = plate ? 8 : 0;
   if (plate) { g.fillStyle = '#f5f5f7'; g.beginPath(); g.roundRect(0, 0, w, h, 8); g.fill(); }
-  const s = Math.min((w - 2 * pad) / (x1 - x0 + 1), (h - 2 * pad) / (y1 - y0 + 1));
+  const side = badge ? 46 : 0; // aynı markanın ayrı kanalı: logo + bizim yazdığımız etiket
+  const s = Math.min((w - side - 2 * pad) / (x1 - x0 + 1), (h - 2 * pad) / (y1 - y0 + 1));
   const sw = (x1 - x0 + 1) * s, sh = (y1 - y0 + 1) * s;
-  g.drawImage(a, x0, y0, x1 - x0 + 1, y1 - y0 + 1, (w - sw) / 2, (h - sh) / 2, sw, sh);
+  g.drawImage(a, x0, y0, x1 - x0 + 1, y1 - y0 + 1, (w - side - sw) / 2, (h - sh) / 2, sw, sh);
+  if (badge) {
+    g.fillStyle = '#f5f5f7';
+    g.beginPath(); g.roundRect(w - 48, h / 2 - 12, 44, 24, 5); g.fill();
+    g.fillStyle = '#101216'; g.font = 'bold 16px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(badge, w - 26, h / 2 + 1);
+  }
   return o.toDataURL('image/png').split(',')[1];
 }
 
@@ -76,7 +83,7 @@ async function fit([url, w, h, plate]) {
       }
     }
     try {
-      const png = await page.evaluate(fit, [`data:${type};base64,${data.toString('base64')}`, W, H, Boolean(SOURCES[names[i]].plate)]);
+      const png = await page.evaluate(fit, [`data:${type};base64,${data.toString('base64')}`, W, H, Boolean(SOURCES[names[i]].plate), SOURCES[names[i]].badge]);
       fs.writeFileSync(path.join(OUT, names[i] + '.png'), Buffer.from(png, 'base64'));
       done++;
     } catch (e) { console.log('ATLANDI ' + names[i] + ': ' + String(e.message).split('\n')[0]); }
