@@ -3,7 +3,7 @@
  * televizyonun kanal veritabanına hiçbir şey yazılmaz.
  */
 EKA.data = (function () {
-  var DEFAULTS = { start: 'home', banner: 5, nameless: false, sound: 0 };
+  var DEFAULTS = { start: 'home', banner: 5, nameless: false, sound: 0, zap: 'all', city: '' };
   var RECENT_MAX = 12;
   var all = [];
   var byKey = {};
@@ -12,6 +12,7 @@ EKA.data = (function () {
   var recents = [];
   var settings = {};
   var anyNamed = false;
+  var groups = null;
 
   function listOf(v) { return v && typeof v === 'object' && v.length !== undefined ? v : []; }
   function init() {
@@ -30,6 +31,7 @@ EKA.data = (function () {
 
   function setChannels(list) {
     all = list;
+    groups = null;
     byKey = {};
     anyNamed = false;
     for (var i = 0; i < all.length; i += 1) {
@@ -56,6 +58,13 @@ EKA.data = (function () {
   }
   /* Listeden bir sonraki görünür kanal; başa/sona sarar. */
   function step(from, dir) {
+    var mine = setting('zap') === 'favs' ? fromKeys(favs) : [];
+    if (mine.length > 1) {
+      var f = -1;
+      for (var n = 0; from && n < mine.length; n += 1) { if (key(mine[n]) === key(from)) { f = n; } }
+      if (f < 0) { return mine[dir > 0 ? 0 : mine.length - 1]; }
+      return mine[(f + dir + mine.length) % mine.length];
+    }
     var at = indexOf(from);
     if (at < 0 && dir < 0) { at = 0; }
     for (var i = 1; i <= all.length; i += 1) {
@@ -84,6 +93,7 @@ EKA.data = (function () {
   function learn(item, found) {
     if (item.name !== null || !found || found.name === null || names[key(item)] === found.name) { return; }
     names[key(item)] = found.name;
+    groups = null;
     EKA.store.set('names', names);
   }
 
@@ -98,6 +108,20 @@ EKA.data = (function () {
     EKA.store.set('favs', favs);
     return i < 0;
   }
+  /* Favoriyi görünen komşusuyla yer değiştirir. Kayıt taşıma bitince saveFavs ile yapılır. */
+  function moveFav(c, dir) {
+    var shown = fromKeys(favs);
+    for (var i = 0; i < shown.length; i += 1) {
+      if (key(shown[i]) !== key(c)) { continue; }
+      if (!shown[i + dir]) { return false; }
+      var a = find(favs, key(c));
+      var b = find(favs, key(shown[i + dir]));
+      favs[a] = favs[b];
+      favs[b] = key(c);
+      return true;
+    }
+    return false;
+  }
   function watched(c) {
     var i = find(recents, key(c));
     if (i === 0) { return; }
@@ -107,11 +131,13 @@ EKA.data = (function () {
     EKA.store.set('recents', recents);
   }
   function setting(k) { return settings[k] === undefined ? DEFAULTS[k] : settings[k]; }
-  function setSetting(k, v) { settings[k] = v; EKA.store.set('settings', settings); }
+  function setSetting(k, v) { settings[k] = v; if (k === 'nameless') { groups = null; } EKA.store.set('settings', settings); }
 
   return {
     init: init, setChannels: setChannels, indexOf: indexOf, step: step, byNumber: byNumber, search: search, learn: learn,
     name: name, number: number, title: title, isFav: isFav, toggleFav: toggleFav, watched: watched, setting: setting, setSetting: setSetting,
+    moveFav: moveFav, saveFavs: function () { EKA.store.set('favs', favs); },
+    groups: function () { if (!groups) { groups = EKA.groups.build(named(), name); } return groups; },
     all: function () { return all; }, named: named, favs: function () { return fromKeys(favs); }, recents: function () { return fromKeys(recents); },
     clearFavs: function () { favs = []; EKA.store.set('favs', favs); },
     clearRecents: function () { recents = []; EKA.store.set('recents', recents); }

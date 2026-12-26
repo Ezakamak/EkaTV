@@ -7,8 +7,8 @@
 | P2 iPhone kurulumu | iPhone + a-Shell ile paketler televizyona yüklendi |
 | P3 Uydu ve canlı yayın kontrolü | Okuma, kanal açma, yayın üstü menü doğrulandı; EPG boş |
 | P4 Otomatik başlatma | **Kapandı:** `ticker=y` UE46F8000'e kurulamıyor; root'suz yol yok |
-| P5 Ana arayüz | İlk sürüm televizyonda çalışıyor; ses hatası araştırılıyor. Eksik: logo, kategori, özel sıralama, hava durumu |
-| P6 Ek özellikler | M3U, radyo, hava durumu, telefon kumandası |
+| P5 Ana arayüz | İlk sürüm televizyonda çalışıyor; ses hatası araştırılıyor. 0.3.0 tür, favori sıralama ve hava durumu ekledi (televizyonda denenmedi). Eksik: logo |
+| P6 Ek özellikler | M3U, radyo, telefon kumandası |
 
 ## Otomatik başlatma olmazsa
 

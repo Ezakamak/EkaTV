@@ -37,5 +37,6 @@ npm run sim        # http://127.0.0.1:8080/ — always marked SIMULATOR
 The TV output is plain ES5 with no runtime dependencies. See [ARCHITECTURE.md](ARCHITECTURE.md) and
 [CONTRIBUTING.md](CONTRIBUTING.md). A test report from any Orsay TV is the most useful contribution right now.
 
+Weather is off by default; if enabled, the chosen province's coordinates go to [Open-Meteo](https://open-meteo.com) (data: CC BY 4.0).
 The app never scans, edits or deletes channels and needs no root or firmware changes. MIT licensed. Not affiliated with
 Samsung; no Samsung SDK files are included.

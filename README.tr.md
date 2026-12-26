@@ -30,6 +30,7 @@ Adım adım anlatım: [INSTALLATION.md](INSTALLATION.md). **Önce oradaki Emby /
 
 Kanal taraması yapmaz; kanal listesini, frekansları, LNB ve DiSEqC ayarlarını değiştirmez. Root, firmware ya da servis
 menüsü gerektirmez. Telemetri yoktur; rapor yalnızca senin telefonuna gider.
+Hava durumunu açarsan seçtiğin ilin koordinatı [Open-Meteo](https://open-meteo.com)'ya gönderilir (veri: CC BY 4.0); varsayılan kapalıdır.
 
 ## Belgeler
 

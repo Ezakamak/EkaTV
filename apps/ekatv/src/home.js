@@ -21,7 +21,7 @@ EKA.homeScreen = (function () {
   var checked = 0;
 
   function init() {
-    var ids = ['home', 'hclock', 'hdate', 'hname', 'hprogram', 'hactions', 'hfavs', 'hrecents'];
+    var ids = ['home', 'hweather', 'hclock', 'hdate', 'hname', 'hprogram', 'hactions', 'hfavs', 'hrecents'];
     for (var i = 0; i < ids.length; i += 1) { node[ids[i]] = document.getElementById(ids[i]); }
     rows = [
       { box: node.hactions, items: ACTIONS, i: 0, top: 0, actions: true },
@@ -90,6 +90,8 @@ EKA.homeScreen = (function () {
   function tick() {
     var d = new Date();
     ui.setText(node.hclock, EKA.util.clock(d));
+    ui.setText(node.hweather, EKA.weather.text());
+    if (node.home.style.display === 'block') { EKA.weather.update(weather); }
     ui.setText(node.hdate, EKA.text.date(d) + (online === false ? '  ·  Ağ yok' : ''));
   }
   /* Televizyonun kendi ağ denetimi; dakikada en çok bir kez. */
@@ -104,6 +106,7 @@ EKA.homeScreen = (function () {
     online = r.ok ? r.value === 1 : null;
     tick();
   }
+  function weather() { ui.setText(node.hweather, EKA.weather.text()); }
   function wake() { clearTimeout(idle); idle = setTimeout(function () { EKA.app.go('live'); }, IDLE); }
   var netTimer = null;
 
@@ -114,8 +117,8 @@ EKA.homeScreen = (function () {
       for (var r = 0; r < rows.length; r += 1) { rows[r].i = 0; rows[r].top = 0; }
       at = D.favs().length ? 1 : (D.recents().length ? 2 : 0);
       fill();
-      tick();
       node.home.style.display = 'block';
+      tick();
       netTimer = setTimeout(net, 800);
       wake();
     },

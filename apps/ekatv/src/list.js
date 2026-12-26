@@ -1,4 +1,4 @@
-/* Yayın üstünde kanal listesi. Sol/sağ sekme değiştirir. */
+/* Yayın üstünde kanal listesi. Sol/sağ sekme değiştirir; Türler sekmesinde OK türün içine girer. */
 EKA.listScreen = (function () {
   var D = EKA.data;
   var ui = EKA.ui;
@@ -6,39 +6,80 @@ EKA.listScreen = (function () {
   var TABS = [
     { id: 'named', title: 'Kanallar', items: D.named, empty: 'Kanal listesi okunamadı. Kanal tuşları yine çalışır.' },
     { id: 'favs', title: 'Favoriler', items: D.favs, empty: 'Henüz favori yok. Bir kanalın üstünde sarı tuşa bas.' },
-    { id: 'recents', title: 'Son izlenen', items: D.recents, empty: 'İzlediğin kanallar burada birikir.' },
+    { id: 'groups', title: 'Türler', items: function () { return D.groups(); }, empty: 'Adı okunan kanal yok.' },
+    { id: 'recents', title: 'Son', items: D.recents, empty: 'İzlediğin kanallar burada birikir.' },
     { id: 'all', title: 'Tümü', items: D.all, empty: 'Kanal listesi okunamadı.' }
   ];
   var tab = 0;
   var list = null;
   var idle = null;
-  var node, tabs, empty, count;
+  var group = null;          // açık türün kimliği
+  var groupAt = 0;
+  var moving = null;         // sırası değiştirilen favori
+  var node, tabs, empty, count, foot;
 
   function init() {
     node = document.getElementById('panel');
     tabs = document.getElementById('tabs');
     empty = document.getElementById('empty');
     count = document.getElementById('count');
-    list = new ui.List({ rows: 10, render: row, select: function (c) { EKA.app.go('live'); EKA.live.open(c); }, move: counter });
+    foot = document.getElementById('lfoot');
+    list = new ui.List({ rows: 10, render: row, select: select, move: counter });
     document.getElementById('listbox').appendChild(list.node);
   }
+  function select(c) {
+    if (c.items) { groupAt = list.index; group = c.id; draw(); return; }
+    EKA.app.go('live');
+    EKA.live.open(c);
+  }
+  function items() {
+    if (group === null) { return TABS[tab].items(); }
+    var all = D.groups();
+    for (var i = 0; i < all.length; i += 1) { if (all[i].id === group) { return all[i].items; } }
+    return [];
+  }
   function row(cell, c) {
+    if (c.items) { cell.appendChild(ui.el('span', 'side muted', c.items.length)); cell.appendChild(document.createTextNode(c.title)); return; }
+    if (moving && EKA.channels.same(c, moving) === true) { ui.toggle(cell, 'moving', true); }
     var on = EKA.channels.same(c, EKA.live.current()) === true;
     if (D.isFav(c)) { cell.appendChild(ui.el('span', 'side star')); }
     cell.appendChild(ui.el('span', 'no', D.number(c)));
     cell.appendChild(ui.el('span', D.name(c) ? (on ? 'on' : '') : 'muted', D.title(c)));
   }
-  function counter() { ui.setText(count, list.items.length ? (list.index + 1) + ' / ' + list.items.length : ''); }
+  function title() {
+    var all = D.groups();
+    for (var i = 0; i < all.length; i += 1) { if (all[i].id === group) { return all[i].title + ': '; } }
+    return '';
+  }
+  function counter() {
+    ui.setText(count, list.items.length ? (group === null ? '' : title()) + (list.index + 1) + ' / ' + list.items.length : '');
+    ui.setText(foot, hint());
+  }
+  function hint() {
+    if (moving) { return 'Yukarı/aşağı: taşı  ·  OK: bırak'; }
+    if (group !== null) { return 'Return: türlere dön  ·  Sarı: favori'; }
+    if (TABS[tab].id === 'groups') { return 'OK: aç  ·  Türler kanal adından çıkarılır'; }
+    return TABS[tab].id === 'favs' ? 'Sarı: çıkar  ·  Mavi: sırasını değiştir' : 'Sarı: favori  ·  Kırmızı: ara  ·  Sol/sağ: sekme';
+  }
+  /* true: tuş taşımaya aitti. */
+  function moveKey(ev) {
+    if (!moving) { return false; }
+    var dir = ev.name === 'UP' ? -1 : (ev.name === 'DOWN' ? 1 : 0);
+    if (dir) { if (D.moveFav(moving, dir)) { draw(list.index + dir); } return true; }
+    if (!ev.repeat) { drop(); draw(list.index); }
+    return true;
+  }
+  function drop() { if (moving) { moving = null; D.saveFavs(); } }
   function draw(index) {
     ui.clear(tabs);
     for (var i = 0; i < TABS.length; i += 1) { tabs.appendChild(ui.el('span', i === tab ? 'tab on' : 'tab', TABS[i].title)); }
-    var items = TABS[tab].items();
-    var at = index || 0;
     var now = EKA.live.current();
-    for (i = 0; index === undefined && i < items.length; i += 1) { if (EKA.channels.same(items[i], now) === true) { at = i; break; } }
-    list.setItems(items, at);
+    var shown = items();
+    var at = index || 0;
+    for (i = 0; index === undefined && i < shown.length; i += 1) { if (!shown[i].items && EKA.channels.same(shown[i], now) === true) { at = i; break; } }
+    list.setItems(shown, at);
     list.focus(true);
-    ui.setText(empty, items.length ? '' : (EKA.app.loading() ? 'Kanallar okunuyor…' : TABS[tab].empty));
+    ui.setText(empty, shown.length ? '' : (EKA.app.loading() ? 'Kanallar okunuyor…' : TABS[tab].empty));
     counter();
   }
   function wake() { clearTimeout(idle); idle = setTimeout(function () { EKA.app.go('live'); }, IDLE); }
@@ -47,20 +88,24 @@ EKA.listScreen = (function () {
     open: function (id) {
       EKA.live.sync();
       tab = 0;
+      group = null;
       for (var i = 0; i < TABS.length; i += 1) { if (TABS[i].id === id) { tab = i; } }
       node.style.display = 'block';
       draw();
       wake();
     },
-    close: function () { clearTimeout(idle); node.style.display = 'none'; },
-    refresh: function () { draw(); },
+    close: function () { drop(); clearTimeout(idle); node.style.display = 'none'; },
+    /* Taşıma sırasında liste kullanıcının elindedir. */
+    refresh: function () { if (!moving) { draw(list.items[list.index] && list.items[list.index].items ? list.index : undefined); } },
     onKey: function (ev) {
       wake();
-      if (EKA.live.digitKey(ev)) { return; }
+      if (moveKey(ev) || EKA.live.digitKey(ev)) { return; }
       if (list.onKey(ev) || ev.repeat) { return; }
-      if (ev.name === 'LEFT' || ev.name === 'RIGHT') { tab = (tab + (ev.name === 'LEFT' ? TABS.length - 1 : 1)) % TABS.length; draw(); }
+      if (ev.name === 'LEFT' || ev.name === 'RIGHT') { tab = (tab + (ev.name === 'LEFT' ? TABS.length - 1 : 1)) % TABS.length; group = null; draw(); }
+      if (ev.name === 'RETURN' && group !== null) { group = null; draw(groupAt); return; }
       if (ev.name === 'RETURN' || ev.name === 'CHLIST') { EKA.app.go('live'); }
-      if (ev.name === 'YELLOW' && list.items.length) { EKA.live.favourite(list.items[list.index]); draw(list.index); }
+      if (ev.name === 'YELLOW' && list.items.length && !list.items[list.index].items) { EKA.live.favourite(list.items[list.index]); draw(list.index); }
+      if (ev.name === 'BLUE' && TABS[tab].id === 'favs' && list.items.length > 1) { moving = list.items[list.index]; draw(list.index); }
       if (ev.name === 'RED') { EKA.app.go('search'); }
       if (ev.name === 'TOOLS') { EKA.app.go('settings'); }
     }

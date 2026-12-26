@@ -61,6 +61,7 @@ EKA.main = (function () {
     EKA.store = O.system.openStore();
     EKA.journal = new EKA.Journal(EKA.store);
     EKA.data.init();
+    EKA.weather.init();
     O.keys.init();
     window.onHide = function () { EKA.log.add('onHide'); };
     document.getElementById('anchor').focus();

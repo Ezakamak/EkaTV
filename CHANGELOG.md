@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 — 2026-12-26
+
+Simulator only so far; not yet run on a TV.
+
+- Channel groups (news, sport, kids, HD…) guessed from channel names; the TV gives no genre
+- Favourites can be reordered; channel keys can be limited to favourites
+- Optional weather on the home screen for a chosen Turkish province (Open-Meteo, off by default, HTTP fallback)
+
 ## 0.2.1 — 2026-12-26
 
 - Settings entry that tries four ways to bring live sound back when the app is opened from "More Apps"; the chosen one runs at every start. Which one works on the TV is not known yet

@@ -8,10 +8,11 @@
 #scrim { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; background: rgba(12, 13, 16, 0.6);
   background: -webkit-linear-gradient(top, rgba(12, 13, 16, 0.72) 0, rgba(12, 13, 16, 0.2) 150px, rgba(12, 13, 16, 0.3) 230px, rgba(12, 13, 16, 0.9) 400px, rgba(12, 13, 16, 0.96) 720px);
   background: linear-gradient(to bottom, rgba(12, 13, 16, 0.72) 0, rgba(12, 13, 16, 0.2) 150px, rgba(12, 13, 16, 0.3) 230px, rgba(12, 13, 16, 0.9) 400px, rgba(12, 13, 16, 0.96) 720px); }
-#hactions { position: absolute; left: 44px; top: 40px; width: 960px; height: 52px; }
+#hactions { position: absolute; left: 44px; top: 40px; width: 780px; height: 52px; }
 .action { float: left; height: 48px; line-height: 48px; padding: 0 22px; border-radius: 24px; color: #e4e6ea; }
 .action.focus { background: #f5f5f7; color: #101216; }
 #hclock { position: absolute; right: 64px; top: 40px; font-size: 34px; line-height: 48px; font-weight: bold; }
+#hweather { position: absolute; right: 184px; top: 40px; width: 260px; line-height: 48px; text-align: right; color: #d5d9de; white-space: nowrap; overflow: hidden; }
 #hname { position: absolute; left: 64px; top: 246px; width: 1152px; height: 68px; font-size: 56px; line-height: 68px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #hprogram { position: absolute; left: 66px; top: 316px; width: 760px; height: 32px; color: #d5d9de; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #hdate { position: absolute; right: 64px; top: 316px; color: #d5d9de; }
@@ -27,7 +28,7 @@
 
 #panel, #settings { left: 0; top: 0; width: 580px; height: 720px; background: #101216; background: rgba(14, 15, 19, 0.88); }
 #tabs { position: absolute; left: 64px; top: 40px; width: 510px; height: 40px; line-height: 40px; font-size: 22px; white-space: nowrap; }
-.tab { margin-right: 24px; color: #a3abb5; }
+.tab { margin-right: 20px; color: #a3abb5; }
 .tab.on { color: #fff; font-weight: bold; }
 #listbox, #setbox { position: absolute; left: 46px; top: 94px; width: 500px; }
 #empty { position: absolute; left: 64px; top: 108px; width: 460px; }
@@ -37,6 +38,7 @@
 .row.focus .no { color: #4d545d; }
 .on { color: #f2b84b; }
 .row.focus .on { color: #101216; font-weight: bold; }
+.row.moving { background: #f2b84b; }
 .row .star { width: 10px; height: 10px; margin-top: 21px; padding: 0; border-radius: 5px; background: #f2b84b; }
 .ptitle { position: absolute; left: 64px; top: 40px; font-size: 32px; line-height: 40px; font-weight: bold; }
 #sethelp { position: absolute; left: 64px; top: 536px; width: 470px; height: 140px; overflow: hidden; }

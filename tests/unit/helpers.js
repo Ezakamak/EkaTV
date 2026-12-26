@@ -5,7 +5,7 @@ const path = require('path');
 const vm = require('vm');
 const ROOT = path.join(__dirname, '..', '..');
 
-function load(search) {
+function load(search, app0) {
   const store = {};
   const w = {
     location: { search: search || '' }, setTimeout, clearTimeout, setInterval, clearInterval, JSON, Date, Math, parseInt, isNaN, String, Error, RegExp,
@@ -13,7 +13,7 @@ function load(search) {
   };
   w.window = w;
   vm.createContext(w);
-  const app = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps/diagnostics/app.json'), 'utf8'));
+  const app = JSON.parse(fs.readFileSync(path.join(ROOT, (app0 || 'apps/diagnostics/app.json')), 'utf8'));
   const files = ['packages/platform-browser/simulator.js'].concat(app.scripts.filter((f) => /^packages\/(core|platform-orsay)/.test(f)));
   for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), w, { filename: f });
   w.EKA.orsay.plugins.createObject = w.EKA_SIM.plugin;

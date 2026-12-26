@@ -24,6 +24,7 @@ async function open(url) {
     const u = r.request().url();
     const h = { 'Access-Control-Allow-Origin': '*' };
     if (u.startsWith('https:')) return r.abort('failed');
+    if (u.includes('api.open-meteo.com')) { page.weather = u; return r.fulfill({ status: page.weatherDown ? 500 : 200, headers: h, body: '{"current":{"temperature_2m":11.6,"weather_code":61}}' }); }
     if (u.includes('10.255.255.1')) return undefined;
     if (u.endsWith('/ekatv/report')) { reports.push(r.request().postData()); return r.fulfill({ status: 200, headers: h, body: '{"ok":true}' }); }
     if (u.includes('/smp_2_')) return r.fulfill({ headers: h, body: '<root><SCPDURL>/smp_3_</SCPDURL></root>' });
@@ -229,7 +230,7 @@ Object.assign(tests, {
     assert.ok(!(await shown(page, 'panel')));
     await press(page, 'Enter', 'ArrowRight');
     assert.ok((await text(page, '#panel .row.focus')).includes('Deneme Kanalı 7'));
-    await press(page, 'ArrowRight', 'ArrowRight');
+    await press(page, 'ArrowRight', 'ArrowRight', 'ArrowRight');
     assert.ok((await text(page, '#count')).includes('/ 529'));
     assert.strictEqual(await page.evaluate(() => document.querySelectorAll('#panel .row').length), 10);
     await press(page, 'Backspace');
@@ -322,7 +323,7 @@ Object.assign(tests, {
     await press(page, 't', 'Enter');
     assert.ok((await text(page, '#settings .row.focus')).includes('Canlı yayın'));
     await shot(page, '25-ayarlar');
-    await press(page, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter');
+    await press(page, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter');
     assert.strictEqual(await page.evaluate(() => window.EKA.data.favs().length), 1);
     await press(page, 'Enter');
     assert.strictEqual(await page.evaluate(() => window.EKA.data.favs().length), 0);
@@ -330,10 +331,69 @@ Object.assign(tests, {
     await page.waitForFunction(() => window.EKA.app && !window.EKA.app.loading());
     assert.ok(!(await shown(page, 'home')) && await shown(page, 'banner'));
   },
+  async 'ana: türler, tür içinden kanal açma'() {
+    const page = await openMain();
+    /* Adlar simülatörde uydurmadır; gerçek listeden birkaç ad konur. */
+    await page.evaluate(() => { const D = window.EKA.data; const l = D.all(); ['TRT 1', 'TRT HABER HD', 'TRT 3-SPOR', 'A HABER'].forEach((n, i) => { l[i].name = n; }); D.setChannels(l); });
+    await press(page, 'Enter', 'ArrowRight', 'ArrowRight');
+    await shot(page, '27-turler');
+    assert.strictEqual(await text(page, '#panel .row.focus'), '1Ulusal');
+    await press(page, 'y', 'ArrowDown', 'Enter');
+    assert.strictEqual(await page.evaluate(() => window.EKA.data.favs().length), 0, 'tür favori yapılamaz');
+    assert.ok((await text(page, '#count')).includes('Haber: 1 / 2'));
+    await shot(page, '28-tur-ici');
+    await press(page, 'Backspace');
+    assert.strictEqual(await text(page, '#panel .row.focus'), '2Haber');
+    await press(page, 'Enter', 'ArrowDown', 'Enter');
+    await tunedTo(page, 4);
+    assert.deepStrictEqual(page.errors, []);
+  },
+  async 'ana: favori sırası değişir ve kalır, kanal tuşları favorilerde gezer'() {
+    const page = await openMain();
+    await page.evaluate(() => { const D = window.EKA.data; [1, 2, 3].forEach((i) => D.toggleFav(D.all()[i])); });
+    const favs = () => page.evaluate(() => window.EKA.data.favs().map((c) => c.major).join());
+    await press(page, 'g', 'b', 'ArrowDown', 'ArrowDown', 'ArrowDown');
+    await shot(page, '29-tasima');
+    assert.strictEqual(await favs(), '3,4,2');
+    await press(page, 'Enter');
+    assert.ok(await shown(page, 'panel'), 'OK taşımayı bitirir, kanalı açmaz');
+    await press(page, 'ArrowUp', 'b', 'ArrowUp', 'Backspace', 'Backspace');
+    assert.strictEqual(await favs(), '4,3,2');
+    await press(page, 't', 'ArrowDown', 'ArrowDown', 'Enter', 'Backspace', 'PageUp');
+    await tunedTo(page, 4);
+    await press(page, 'PageDown');
+    await tunedTo(page, 2);
+    await page.reload();
+    await page.waitForFunction(() => window.EKA.app && !window.EKA.app.loading());
+    assert.strictEqual(await favs(), '4,3,2');
+    assert.deepStrictEqual(page.errors, []);
+  },
+  async 'ana: hava durumu kapalıyken istek yok, il seçilince HTTP yedeği'() {
+    const page = await openMain();
+    await press(page, 'Backspace');
+    await page.waitForTimeout(300);
+    assert.strictEqual(page.weather, undefined);
+    assert.strictEqual(await text(page, '#hweather'), '');
+    await press(page, 't', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter');
+    assert.strictEqual(await text(page, '#settings .row.focus'), 'Kapalı');
+    await press(page, ...Array(7).fill('ArrowDown'));
+    await shot(page, '30-il');
+    await press(page, 'Enter');
+    assert.strictEqual(await text(page, '#settings .row.focus'), 'AnkaraHava durumu');
+    await press(page, 'Backspace', 'Backspace');
+    await page.waitForFunction(() => document.getElementById('hweather').textContent === '12° Yağmurlu');
+    assert.strictEqual(page.weather, 'http://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code&latitude=39.92&longitude=32.85');
+    await shot(page, '31-hava');
+    page.weatherDown = true;
+    await press(page, 't', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter', 'ArrowDown', 'Enter', 'Backspace', 'Backspace');
+    await page.waitForFunction(() => window.EKA.weather.note().includes('500'));
+    assert.strictEqual(await text(page, '#hweather'), '', 'başka ilin değeri gösterilmez');
+    assert.deepStrictEqual(page.errors, []);
+  },
   async 'ana: ses yöntemleri sırayla denenir, seçilen her açılışta uygulanır'() {
     const page = await openMain(REAL + '&mute=1');
     const st = () => page.evaluate(() => { const s = window.EKA_SIM.state; return [s.mute, s.systemMute, s.at, window.EKA.data.setting('sound')]; });
-    await press(page, 't', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown');
+    await press(page, 't', ...Array(7).fill('ArrowDown'));
     assert.ok((await text(page, '#sethelp')).includes('Açılışta: ses 12, sessiz 1/1, kaynak 0'));
     assert.deepStrictEqual(await st(), [1, 1, 4, 0], 'kendiliğinden ses açılmaz');
     await press(page, 'Enter');

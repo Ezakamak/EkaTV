@@ -55,7 +55,8 @@ açılışın saatini kaydeder.
 
 0.2.0, 26.12.2026: kullanıcı uygulamanın çalıştığını bildirdi; tek tek maddeler ayrıca onaylanmadı.
 
-- [ ] Ses (0.2.1): "Diğer Uygulamalar"dan aç, Ayarlar > Ses gelmiyorsa. Hangi yöntem sesi getirdi, "Açılışta" satırı ne yazıyor?
+- [ ] 0.3.0: Türler sekmesi doğru mu, il seçince ana ekranda derece çıkıyor mu, favori taşıma çalışıyor mu?
+- [ ] Ses (0.2.1 ve sonrası): "Diğer Uygulamalar"dan aç, Ayarlar > Ses gelmiyorsa. Hangi yöntem sesi getirdi, "Açılışta" satırı ne yazıyor?
 - [x] Ticker Test 0.2.1: **kurulamadı.** Televizyon paketi indirdi, kurulum hatası verdi, listedeki sonraki uygulamayı
   istemedi. Aynı liste Ticker Test olmadan kuruldu.
 - [x] **Kesin test:** Çalışan EkaTV paketinin yalnızca `ticker` değeri `y` yapıldı; çözünürlük (1280x720) ve diğer her
