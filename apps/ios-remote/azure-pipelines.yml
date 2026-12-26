@@ -38,7 +38,7 @@ stages:
                   set -euo pipefail
                   mkdir -p build/logs
                   (cd Core && swift test 2>&1 | tail -5)
-                  python3 scripts/sahte_tv.py build/logs/tuslar.txt 55000 6 & TV=$!
+                  python3 scripts/sahte_tv.py build/logs/tuslar.txt 55000 6 8099 > build/logs/liste.txt 2>&1 & TV=$!
                   trap 'kill $TV' EXIT
                   UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; c=[x for r in sorted(d) if "iOS" in r for x in d[r] if x["name"].endswith("Pro Max")]; print(c[-1]["udid"])')
                   xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" >/dev/null
@@ -55,7 +55,8 @@ stages:
                 workingDirectory: $(DIR)
               - script: |
                   set -euo pipefail
-                  cat build/logs/tuslar.txt
+                  cat build/logs/tuslar.txt build/logs/liste.txt
+                  grep -q 'liste yanıtı: {"ok":true}' build/logs/liste.txt
                   diff build/logs/tuslar.txt UITests/beklenen_tuslar.txt
                 displayName: Sahte televizyona ulaşan tuşlar
                 workingDirectory: $(DIR)

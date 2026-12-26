@@ -63,6 +63,42 @@ final class CoreTests: XCTestCase {
         XCTAssertNil(Channel(number: 0, name: "A"))
     }
 
+    func testReport() throws {
+        let text = "EkaTV kanal adları 0.5.0\n\n1\tTRT 1\t1070.40301.10500\tlogo\n2\tTRT HABER HD\ta\t-\n2\tkopya\n\tnumarasız\n8\t(ad yok)\tb\t-\n9\tTV\u{86} 8\tc\t-\n40\tNTV HD\td\t-"
+        let channels = try XCTUnwrap(ChannelReport.parse(text))
+        XCTAssertEqual(channels.map(\.number), [1, 2, 8, 9, 40])
+        XCTAssertEqual(channels.map(\.name), ["TRT 1", "TRT HABER HD", "Adsız kanal", "TV 8", "NTV HD"])
+        XCTAssertNil(ChannelReport.parse("EkaTV Diagnostics 0.5.0\n1\tTRT 1"))
+        XCTAssertNil(ChannelReport.parse("EkaTV kanal adları 0.5.0\n"))
+        XCTAssertNil(ChannelReport.parse(""))
+
+        var list = ChannelList()
+        for (number, name) in [(31, "ntv hd"), (9, "Benim kanalım"), (77, "Yok"), (2, "Haber"), (8, "Yerel TV")] { list.add(try XCTUnwrap(Channel(number: number, name: name))) }
+        list.replace(with: channels)
+        XCTAssertEqual(list.channels.map(\.number), [40, 9, 1, 2, 8])
+        XCTAssertEqual(list.channels.map(\.name), ["NTV HD", "Benim kanalım", "TRT 1", "TRT HABER HD", "Yerel TV"])
+    }
+
+    func testReportRequest() {
+        let body = "EkaTV kanal adları\n1\tTRT 1"
+        let head = "POST /ekatv/report HTTP/1.1\r\nHost: 172.20.10.1\r\ncontent-length: \(body.utf8.count)\r\n\r\n"
+        var whole = ReportRequest()
+        XCTAssertEqual(whole.append(Data((head + body).utf8)), .body(body))
+        var parts = ReportRequest()
+        let bytes = Array((head + body).utf8)
+        for byte in bytes.dropLast() { XCTAssertEqual(parts.append(Data([byte])), .more) }
+        XCTAssertEqual(parts.append(Data([bytes[bytes.count - 1]])), .body(body))
+        func ask(_ text: String) -> ReportRequest.Result { var request = ReportRequest(); return request.append(Data(text.utf8)) }
+        XCTAssertEqual(ask("OPTIONS /ekatv/report HTTP/1.1\r\n\r\n"), .preflight)
+        XCTAssertEqual(ask("GET / HTTP/1.1\r\n\r\n"), .refuse(404))
+        XCTAssertEqual(ask("GET /ekatv/report HTTP/1.1\r\n\r\n"), .refuse(405))
+        XCTAssertEqual(ask("POST /ekatv/report HTTP/1.1\r\n\r\n"), .refuse(411))
+        XCTAssertEqual(ask("POST /ekatv/report HTTP/1.1\r\nContent-Length: 999999999\r\n\r\n"), .refuse(413))
+        XCTAssertEqual(ask("bozuk\r\n\r\n"), .refuse(404))
+        XCTAssertEqual(ask(String(repeating: "a", count: 17000)), .refuse(431))
+        XCTAssertTrue(String(decoding: ReportRequest.response(200), as: UTF8.self).hasSuffix("\r\n\r\n{\"ok\":true}"))
+    }
+
     func testSwipe() {
         var swipe = SwipeTracker()
         XCTAssertNil(swipe.move(x: 10, y: 4))

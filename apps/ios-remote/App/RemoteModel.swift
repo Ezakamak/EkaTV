@@ -23,6 +23,9 @@ final class RemoteModel {
         }
     }
 
+    /// Televizyondan kanal listesi alma.
+    enum Import: Equatable { case off, waiting, received(Int), failed }
+
     private struct Press {
         let key: TVKey, title: String, last: Bool
     }
@@ -35,6 +38,7 @@ final class RemoteModel {
     private(set) var lastChannel: Int?
     private(set) var address: String?
     private(set) var channels = ChannelList()
+    private(set) var importing = Import.off
     private(set) var log: [String] = []
 
     var usesArrows: Bool { didSet { defaults.set(usesArrows, forKey: "oklar") } }
@@ -42,6 +46,9 @@ final class RemoteModel {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var port = LegacyProtocol.port
     @ObservationIgnored private var link: TVLink?
+    @ObservationIgnored private var receiver: ReportReceiver?
+    /// EkaTV listeyi iPhone'un 80 numaralı kapısına gönderir; a-Shell kurulum aracıyla aynı yol.
+    @ObservationIgnored private var reportPort: UInt16 = 80
     @ObservationIgnored private var search: Task<Void, Never>?
     @ObservationIgnored private var queue: [Press] = []
     @ObservationIgnored private var unanswered: [Press] = []
@@ -59,6 +66,7 @@ final class RemoteModel {
             defaults.removePersistentDomain(forName: Bundle.main.bundleIdentifier ?? "")
             defaults.set(host, forKey: "adres")
             port = UInt16(environment["EKATV_TEST_PORT"] ?? "") ?? port
+            reportPort = 8099
         }
         #endif
         usesArrows = defaults.bool(forKey: "oklar")
@@ -73,11 +81,14 @@ final class RemoteModel {
     /// Uygulama öne geldi. İzin penceresi kapanınca da buraya düşülür.
     func wake() {
         active = true
+        if importing == .waiting && receiver == nil { startImport() }
         if status != .connected && status != .waitingForApproval || link == nil { reconnect() }
     }
 
     func sleep() {
         active = false
+        receiver?.close()
+        receiver = nil
         drop()
         if status == .connected || status.busy { status = .connecting }
     }
@@ -245,6 +256,51 @@ final class RemoteModel {
     func add(_ channel: Channel) { change { $0.add(channel) } }
     func remove(_ channel: Channel) { change { $0.remove(channel.number) } }
     func moveToTop(_ channel: Channel) { change { $0.moveToTop(channel.number) } }
+
+    /// Televizyonda "Kanal adlarını gönder"e basılana kadar bekler. Uygulama arkadayken kapı kapalıdır.
+    func startImport() {
+        receiver?.close()
+        receiver = nil
+        guard let address else { importing = .failed; return }
+        importing = .waiting
+        do {
+            receiver = try ReportReceiver(port: reportPort, television: address) { [weak self] event in self?.handle(event) }
+        } catch {
+            note("liste kapısı açılamadı: \(error)")
+            importing = .failed
+        }
+    }
+
+    func stopImport() {
+        receiver?.close()
+        receiver = nil
+        importing = .off
+    }
+
+    private func handle(_ event: ReportReceiver.Event) {
+        switch event {
+        case .ready: note("kanal listesi bekleniyor: \(reportPort)")
+        case .rejected(let reason): note(reason)
+        case .failed(let reason):
+            note("liste kapısı açılamadı: \(reason)")
+            receiver = nil
+            importing = .failed
+        case .received(let list):
+            note("kanal listesi geldi: \(list.count)")
+            change { $0.replace(with: list) }
+            lastChannel = nil
+            lastTitle = "Kanal listesi"
+            lastResult = "geldi: \(list.count) kanal"
+            importing = .received(list.count)
+            // Televizyon yanıtı alabilsin diye kapı hemen değil, biraz sonra kapanır.
+            let old = receiver
+            receiver = nil
+            Task {
+                try? await Task.sleep(for: .seconds(1))
+                old?.close()
+            }
+        }
+    }
 
     private func change(_ edit: (inout ChannelList) -> Void) {
         edit(&channels)

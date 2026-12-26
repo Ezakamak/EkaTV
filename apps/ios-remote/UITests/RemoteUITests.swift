@@ -74,6 +74,24 @@ final class RemoteUITests: XCTestCase {
         wait(pad, contains: "TV8 gönderildi")
         shot("8-kisayollar")
 
+        app.buttons["Kanallar"].tap()
+        app.buttons["Televizyondan al"].tap()
+        let card = app.descendants(matching: .any)["alma"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        shot("12-liste-bekleniyor")
+        wait(card, contains: "504 kanal geldi")
+        XCTAssertTrue(app.staticTexts["Adsız kanal"].exists)
+        XCTAssertTrue(app.staticTexts["45"].exists)
+        shot("13-liste-geldi")
+        app.buttons["Bildirimi kapat"].tap()
+        let search = app.textFields["kanal-ara"]
+        search.tap()
+        search.typeText("Deneme 599\n")
+        app.staticTexts["Deneme 599"].tap()
+        XCTAssertTrue(app.staticTexts["gönderildi"].waitForExistence(timeout: 10))
+        shot("14-listeden-acma")
+        app.buttons["Kumandaya dön"].tap()
+
         app.buttons["Oklar"].tap()
         app.buttons["Aşağı"].tap()
         wait(app.staticTexts["sonuc"], contains: "Aşağı gönderildi")

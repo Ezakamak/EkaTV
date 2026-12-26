@@ -10,7 +10,9 @@ import base64
 import socketserver
 import struct
 import sys
+import threading
 import time
+import urllib.request
 
 KNOWN = set()
 
@@ -67,6 +69,22 @@ class TV(socketserver.BaseRequestHandler):
             pass
 
 
+LIST = 'EkaTV kanal adları 0.5.0\n\n' + '\n'.join(
+    ['1\tTRT 1\ta\tlogo', '7\tTV8 HD\tb\t-', '8\t(ad yok)\tc\t-', '45\tNTV\td\tlogo'] + ['%d\tDeneme %d\te\t-' % (n, n) for n in range(100, 600)])
+
+
+def send_list(port):
+    """EkaTV'deki "Kanal adlarını gönder" yerine: uygulama beklemeye başlayınca listeyi bir kez yollar."""
+    while True:
+        try:
+            request = urllib.request.Request('http://127.0.0.1:%d/ekatv/report' % port, LIST.encode(), {'Content-Type': 'text/plain;charset=UTF-8'})
+            answer = urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=5).read()
+            print('liste yanıtı:', answer.decode(), flush=True)
+            return
+        except OSError:
+            time.sleep(6)
+
+
 class Server(socketserver.ThreadingTCPServer):
     allow_reuse_address = True
     daemon_threads = True
@@ -77,4 +95,6 @@ if __name__ == '__main__':
     server.keys = sys.argv[1]
     server.approval = float(sys.argv[3]) if len(sys.argv) > 3 else 5
     open(server.keys, 'w').close()
+    if len(sys.argv) > 4:
+        threading.Thread(target=send_list, args=(int(sys.argv[4]),), daemon=True).start()
     server.serve_forever()

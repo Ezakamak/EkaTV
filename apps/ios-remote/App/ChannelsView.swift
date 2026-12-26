@@ -21,8 +21,10 @@ struct ChannelsView: View {
                 Image(systemName: "magnifyingglass").foregroundStyle(Color.quiet)
                 TextField("Kanal ara", text: $query, prompt: Text("Ad ya da numara").foregroundStyle(Color(hex: 0xA0A7B1)))
                     .focused($focus, equals: .search).autocorrectionDisabled().submitLabel(.done)
+                    .accessibilityIdentifier("kanal-ara")
             }
             .modifier(FieldLook())
+            if model.importing != .off { importCard }
             if rows.isEmpty { empty } else { list(rows) }
             if adding {
                 HStack(spacing: 10) {
@@ -37,6 +39,8 @@ struct ChannelsView: View {
             HStack(spacing: 10) {
                 if adding {
                     Button { stopAdding() } label: { Text("Vazgeç").font(.system(size: 18, weight: .medium)) }.buttonStyle(PadStyle.plain)
+                } else if model.importing == .off {
+                    Button { model.startImport() } label: { Text("Televizyondan al").font(.system(size: 18, weight: .medium)) }.buttonStyle(PadStyle.plain)
                 }
                 Button { adding ? save() : startAdding() } label: { Text(adding ? "Kaydet" : "Kanal ekle").font(.system(size: 18, weight: .semibold)) }
                     .buttonStyle(PadStyle.amber)
@@ -60,13 +64,47 @@ struct ChannelsView: View {
         VStack(spacing: 8) {
             Text(query.isEmpty ? "Henüz kanal yok" : "Bu adda kayıtlı kanal yok").font(.system(size: 20, weight: .semibold))
             if query.isEmpty {
-                Text("Televizyondaki numarasını ve adını yaz. İlk üç kanal kumandada kısayol olur.")
+                Text("Hepsini televizyondan al ya da numarasını ve adını yaz. İlk üç kanal kumandada kısayol olur.")
                     .foregroundStyle(Color.quiet).multilineTextAlignment(.center)
             }
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.panel, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+
+    private var importCard: some View {
+        HStack(alignment: .top, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(importTitle).font(.system(size: 18, weight: .semibold))
+                Text(importHelp).font(.system(size: 15)).foregroundStyle(Color.quiet).fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("alma")
+            Spacer(minLength: 0)
+            Button { model.stopImport() } label: { Image(systemName: "xmark").font(.system(size: 15, weight: .semibold)) }
+                .buttonStyle(PadStyle(shape: Circle()))
+                .frame(width: 44, height: 44)
+                .accessibilityLabel(model.importing == .waiting ? "Beklemeyi bırak" : "Bildirimi kapat")
+        }
+        .padding(18)
+        .background(Color.panel, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+
+    private var importTitle: String {
+        switch model.importing {
+        case .received(let count): return "\(count) kanal geldi"
+        case .failed: return "Liste beklenemiyor"
+        default: return "Televizyon bekleniyor"
+        }
+    }
+
+    private var importHelp: String {
+        switch model.importing {
+        case .received: return "Kısayolların yerinde kaldı. Sırasını değiştirmek için kanalı sağa kaydır."
+        case .failed: return model.address == nil ? "Önce televizyona bağlan." : "a-Shell açıksa tamamen kapat, sonra yeniden dene."
+        default: return "Televizyonda EkaTV > Ayarlar > Kanal adlarını gönder. Kumandaya dönebilirsin, beklemeye devam eder. Televizyon bu iPhone'un internetine bağlı olmalı."
+        }
     }
 
     private func list(_ rows: [Channel]) -> some View {

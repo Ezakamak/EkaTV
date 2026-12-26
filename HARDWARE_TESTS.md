@@ -57,6 +57,8 @@ açılışın saatini kaydeder.
 
 - [ ] 0.3.0: Türler sekmesi doğru mu, il seçince ana ekranda derece çıkıyor mu, favori taşıma çalışıyor mu?
 - [x] 0.4.0: Logolar televizyonda görünüyor (kullanıcı bildirdi).
+- [x] iPhone kumandası 0.1.0: bağlanıyor, tuşlar çalışıyor (kullanıcı bildirdi)
+- [ ] iPhone kumandası 0.2.0: Televizyondan al ile kanal listesi geliyor mu?
 - [ ] 0.5.0: Yeşil tuş menüsü, gizleme, hatırlatma sorusu saatinde geliyor mu, köşedeki saat doğru mu?
 - [ ] 0.4.2: Listede logolar gezerken takılıyor mu? Ayarlar > Kanal adlarını gönder dosyayı telefona yazıyor mu?
 - [ ] 0.4.1: Listede ilk Tamam kanalı açıp listeyi bırakıyor mu, ikinci Tamam kapatıyor mu?

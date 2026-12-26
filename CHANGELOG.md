@@ -1,5 +1,10 @@
 # Changelog
 
+## iPhone remote 0.2.0 — 2026-12-26
+
+- "Televizyondan al": receives the channel list EkaTV sends, keeps the three shortcuts
+- Pairing and keys confirmed on a UE46F8000 by the owner; the list import is not yet tried on a real TV
+
 ## iPhone remote 0.1.0 — 2026-12-26
 
 Not yet tried on a real TV.

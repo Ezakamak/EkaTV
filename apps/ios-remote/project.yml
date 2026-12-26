@@ -9,7 +9,7 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "0.2.0"
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
@@ -31,7 +31,7 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: EkaTV
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
-        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Televizyonunu bulup kumanda tuşlarını göndermek için. Başka bir yere veri gitmez."
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Televizyonunu bulup kumanda tuşlarını göndermek ve kanal listesini almak için. Başka bir yere veri gitmez."
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         ENABLE_USER_SCRIPT_SANDBOXING: YES
   EkaTVRemoteUITests:
