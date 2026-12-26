@@ -4,7 +4,7 @@ Samsung'un desteğini bıraktığı 2011–2015 Orsay televizyonlar için açık
 [English](README.md)
 
 **Durum: başlangıç aşaması.** Teşhis uygulaması gerçek bir UE46F8000'de uydu kanallarını okudu, canlı yayını arayüzün
-arkasında gösterdi ve kanal değiştirdi. Ana uygulama yazıldı ama **şimdilik yalnızca simülatörde çalıştı**. GitHub'da
+arkasında gösterdi ve kanal değiştirdi. Ana uygulama da aynı televizyonda çalışıyor; bilinen bir ses hatası var. GitHub'da
 henüz sürüm yok; aşağıdaki kurulum komutu sürüm yayınlanınca çalışır.
 
 | Parça | Durum |
@@ -12,7 +12,7 @@ henüz sürüm yok; aşağıdaki kurulum komutu sürüm yayınlanınca çalış�
 | EkaTV Diagnostics | UE46F8000'de çalıştı |
 | EkaTV Ticker Test | Kod hazır, televizyonda denenmedi; Avrupa'da çalışması düşük olasılık |
 | iPhone kurulum aracı | iPhone'dan televizyona paket yükledi |
-| EkaTV ana uygulama | 0.2.0; simülatörde çalışıyor, televizyonda denenmedi |
+| EkaTV ana uygulama | UE46F8000'de çalışıyor; "Diğer Uygulamalar"dan açılınca ses gelmiyor |
 
 İlk hedef cihaz: **UE46F8000**, firmware T-FXPDEUC-1136.0, dahili DVB-S2.
 

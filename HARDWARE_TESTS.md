@@ -51,7 +51,13 @@ açılışın saatini kaydeder.
 - Ağ: HTTP ve 4 HTTPS sunucusundan 3'ü açıldı. `F.upnp` bağlanamadı.
 - Yanıtlanmayan: Emby eşitlemeden sonra duruyor mu?
 
-## Tur 3: ana uygulama (EkaTV 0.2.0)
+## Tur 3: ana uygulama
+
+0.2.0, 26.12.2026: kullanıcı uygulamanın çalıştığını bildirdi; tek tek maddeler ayrıca onaylanmadı.
+
+- [ ] Ses (0.2.1): "Diğer Uygulamalar"dan aç, Ayarlar > Ses gelmiyorsa. Hangi yöntem sesi getirdi, "Açılışta" satırı ne yazıyor?
+- [ ] Ticker Test kurulunca Otomatik Altyazı açılabiliyor mu? (kurulu değilken gri ve "Kapalı")
+- [ ] Ticker Test'te mavi tuş EkaTV'yi açıyor mu?
 
 - [ ] Açılışta ana ekran geliyor, arkada yayın kesilmeden sürüyor
 - [ ] Kartlar arasında gezinme akıcı

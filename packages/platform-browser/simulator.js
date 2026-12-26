@@ -5,6 +5,7 @@
  *
  * &nameless=1: 8-40 arası adsız (gerçek raporda görülen durum); açılınca adını söyler.
  * &epg=none: gerçek cihazdaki gibi program bilgisi -1 döner.
+ * &mute=1: sessiz açılır.
  * Hata taklitleri: &current=minus &stale=1 &keys=fail
  * Adres seçenekleri: ?channels=1200 &satmode=4 &tune=sef|none &video=setsource|none &rect=sef960 &ver=1.2.14 &nosef=1
  */
@@ -14,7 +15,7 @@
   var total = parseInt(opt.channels || '320', 10);
   var satMode = parseInt(opt.satmode || '4', 10);
   var calls = [];
-  var state = { at: 4, source: opt.source ? parseInt(opt.source, 10) : 0, rect: [-1, 0, 0, 0], volume: 12, visible: opt.video === undefined, list: [], keys: {}, tvEvent: null, exited: null };
+  var state = { at: 4, source: opt.source ? parseInt(opt.source, 10) : 0, rect: [-1, 0, 0, 0], volume: 12, mute: opt.mute ? 1 : 0, systemMute: opt.mute ? 1 : 0, visible: opt.video === undefined, list: [], keys: {}, tvEvent: null, exited: null };
   var FAKE_CHANNELS = [];
   for (var i = 0; i < total; i += 1) {
     FAKE_CHANNELS.push({ major: i + 1, minor: 65534, name: opt.nameless && i >= 7 && i < 40 ? '' : 'Deneme Kanalı ' + (i + 1), type: 8, ptc: 100 + Math.floor(i / 8), sid: 1000 + i, tsid: 40 + Math.floor(i / 8), onid: 1070 });
@@ -68,6 +69,8 @@
     }
     if (name === 'NNavi') { return 1; }
     if (name === 'Audio' && method === 'GetVolume') { return state.volume; }
+    if (name === 'Audio' && method === 'GetUserMute') { return state.mute; }
+    if (name === 'Audio' && method === 'SetUserMute') { state.mute = a; return 1; }
     if (name === 'Network') { return method === 'GetActiveType' ? 0 : 1; }
     if (name === 'Player') {
       if (method === 'StartPlayback') { setTimeout(function () { if (node.OnEvent) { node.OnEvent(7); node.OnEvent(14, 1200); } }, 200); }
@@ -78,6 +81,9 @@
   function plugin(classid) {
     if (classid === 'SAMSUNG-INFOLINK-WINDOW') {
       return { GetSource: function () { return state.source; }, SetChannel: function (a, b) { return windowPlugin('SetChannel', a, b); } };
+    }
+    if (classid === 'SAMSUNG-INFOLINK-AUDIO') {
+      return { GetSystemMute: function () { return state.systemMute; }, SetSystemMute: function (a) { state.systemMute = a; return 1; } };
     }
     if (classid !== 'SAMSUNG-INFOLINK-SEF' || opt.nosef) { return {}; }
     var node = {};
@@ -130,7 +136,7 @@
   function Widget() {}
   Widget.prototype = {
     sendReadyEvent: function () { setTimeout(function () { if (w.onShow) { w.onShow(); } }, 20); },
-    sendReturnEvent: function () { state.exited = 'return'; }, sendExitEvent: function () { state.exited = 'exit'; },
+    sendReturnEvent: function () { state.exited = 'return'; }, sendExitEvent: function () { state.exited = 'exit'; }, runSearchWidget: function (id) { calls.push('run ' + id); },
     blockNavigation: function (e) { if (e.preventDefault) { e.preventDefault(); } }
   };
   function Plugin() {}

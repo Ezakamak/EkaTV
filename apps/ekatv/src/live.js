@@ -11,6 +11,7 @@ EKA.live = (function () {
   var prev = null;
   var target = null;
   var busy = false;
+  var back = null;          // ses için komşu kanala geçildiyse dönülecek kanal
   var digits = '';
   var timers = {};
   var node = {};
@@ -48,6 +49,7 @@ EKA.live = (function () {
   function open(c, wait) {
     if (!c) { return; }
     target = c;
+    back = null;
     banner(c, 'Açılıyor…', true);
     later('tune', go, wait || 0);
   }
@@ -61,6 +63,7 @@ EKA.live = (function () {
       busy = false;
       if (target !== mine) { go(); return; }
       target = null;
+      back = null;
       if (r.ok) {
         settle(r.channel);
         banner(cur);
@@ -75,6 +78,46 @@ EKA.live = (function () {
   }
   function zap(dir) { open(D.step(target || cur, dir), ZAP_WAIT); }
   function previous() { if (prev) { open(prev); } else { toast('Önceki kanal yok'); } }
+
+  /*
+   * Yayın sesini geri getirme yolları, en zararsızından başlayarak. Hangisinin işe yaradığını
+   * kullanıcı Ayarlar'da bulur; seçilen her açılışta uygulanır. bkz. platform-orsay/sound.js
+   */
+  var SOUND = [
+    { name: 'Sessizi kaldır', run: function () { return EKA.orsay.sound.unmute(); } },
+    { name: 'Kaynağı yenile', run: function () { return EKA.orsay.video.strategies[1].run(); } },
+    { name: 'Kanalı yeniden aç', run: function () {
+      var r = C.send(cur);
+      if (!r.ok) { throw new Error(r.error); }
+      return r.value;
+    } },
+    { name: 'Komşu kanala gidip dön', run: neighbour }
+  ];
+  function neighbour() {
+    var next = D.step(cur, 1);
+    if (!next || EKA.channels.same(cur, next) === true) { throw new Error('komşu kanal yok'); }
+    var home = cur;
+    back = home;
+    busy = true;
+    C.tune(next, EKA.journal, function () {
+      busy = false;
+      if (!target) { target = home; }
+      cur = null;
+      go();
+    }, function () { return target !== null; });
+    return 'gönderildi';
+  }
+  /* n: 1..4, 0 kapalı. Dönüş yalnızca komutun gittiğini söyler; sesin geldiğini değil. */
+  function fixSound(n) {
+    var m = SOUND[n - 1];
+    if (!m || !cur || busy || target) { return false; }
+    var id = 'ses.' + n;
+    if (EKA.journal.hasCrashed(id)) { return false; }
+    var before = EKA.orsay.sound.text(EKA.orsay.sound.state());
+    var r = EKA.journal.guard(id, m.run);
+    EKA.log.add(id + ' (' + before + '): ' + (r.ok ? r.value : r.error));
+    return r.ok;
+  }
 
   /* ---- Bilgi paneli ---- */
   function hideBanner() { clearTimeout(timers.banner); clearTimeout(timers.program); show(node.banner, false); }
@@ -165,10 +208,14 @@ EKA.live = (function () {
       if (n === 'TOOLS') { EKA.app.go('settings'); }
     }
   };
-  function stop() { for (var k in timers) { if (timers.hasOwnProperty(k)) { clearTimeout(timers[k]); } } }
+  /* Çıkarken komşu kanalda kalınmaz. */
+  function stop() {
+    if (back) { C.send(back); back = null; }
+    for (var k in timers) { if (timers.hasOwnProperty(k)) { clearTimeout(timers[k]); } }
+  }
 
   return {
     init: init, screen: screen, open: open, sync: sync, toast: toast, digitKey: digitKey, clearDigits: clearDigits, favourite: favourite,
-    programInfo: programInfo, stop: stop, current: function () { return cur; }
+    programInfo: programInfo, fixSound: fixSound, sounds: SOUND, stop: stop, current: function () { return cur; }
   };
 }());

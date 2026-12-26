@@ -5,10 +5,11 @@
  */
 EKA.ticker = (function () {
   var S = EKA.orsay.system;
-  var KEYS = { RETURN: 88, EXIT: 45, RED: 108, GREEN: 20 };
+  var KEYS = { RETURN: 88, EXIT: 45, RED: 108, GREEN: 20, BLUE: 22 };
   var AUTO_CLOSE = 60;
   var store = null;
   var timer = null;
+  var note = '';
   var left = AUTO_CLOSE;
 
   function put(id, text) {
@@ -52,15 +53,25 @@ EKA.ticker = (function () {
   }
   function draw() {
     put('line1', 'EkaTV Ticker Test: ' + store.get('count') + '. açılış   (' + left + ' sn sonra kapanır)');
-    put('line2', (store.get('muted') ? 'Susturuldu. Yeşil: yeniden aç. ' : 'RETURN: kapat   Kırmızı: sustur. ') + 'Açılışlar: ' + store.get('log').join('  |  ') + '   Kayıt: ' + store.kind);
+    put('line2', note || (store.get('muted') ? 'Susturuldu. Yeşil: yeniden aç. ' : 'RETURN: kapat   Mavi: EkaTV\'yi aç   Kırmızı: sustur. ') + 'Açılışlar: ' + store.get('log').join('  |  ') + '   Kayıt: ' + store.kind);
   }
   function key(e) {
     e = e || window.event;
     if (e.keyCode === KEYS.EXIT) { close(true); return true; }
     if (e.keyCode === KEYS.RETURN) { S.blockKey(e); close(false); }
     if (e.keyCode === KEYS.RED) { store.set('muted', 1); draw(); }
+    if (e.keyCode === KEYS.BLUE) { launch(); }
     if (e.keyCode === KEYS.GREEN) { store.set('muted', 0); draw(); }
     return false;
+  }
+  /* Şeritten ana uygulama açılabiliyor mu? Kimliğin biçimi bilinmediği için ekrana yazılır. */
+  function launch() {
+    var own = String(EKA.util.attempt(function () { return window.curWidget.id; }).value);
+    var id = own.indexOf('EkaTVTickerTest') >= 0 ? own.replace('EkaTVTickerTest', 'EkaTV') : 'EkaTV';
+    var r = S.launch(id);
+    left = 60;
+    note = 'Mavi: "' + id + '" istendi' + (r.ok ? '' : ', hata: ' + r.error) + '   Şeridin kimliği: ' + own;
+    draw();
   }
   function close(toTv) { clearInterval(timer); S.leave(toTv); }
   function unload() { clearInterval(timer); EKA.orsay.plugins.closeAll(); }

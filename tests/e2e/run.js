@@ -330,6 +330,27 @@ Object.assign(tests, {
     await page.waitForFunction(() => window.EKA.app && !window.EKA.app.loading());
     assert.ok(!(await shown(page, 'home')) && await shown(page, 'banner'));
   },
+  async 'ana: ses yöntemleri sırayla denenir, seçilen her açılışta uygulanır'() {
+    const page = await openMain(REAL + '&mute=1');
+    const st = () => page.evaluate(() => { const s = window.EKA_SIM.state; return [s.mute, s.systemMute, s.at, window.EKA.data.setting('sound')]; });
+    await press(page, 't', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown');
+    assert.ok((await text(page, '#sethelp')).includes('Açılışta: ses 12, sessiz 1/1, kaynak 0'));
+    assert.deepStrictEqual(await st(), [1, 1, 4, 0], 'kendiliğinden ses açılmaz');
+    await press(page, 'Enter');
+    assert.deepStrictEqual(await st(), [0, 0, 4, 1]);
+    await shot(page, '26-ses');
+    await press(page, 'Enter', 'Enter', 'Enter');
+    assert.strictEqual((await st())[3], 4);
+    await page.waitForFunction(() => window.EKA_SIM.state.at === 5, null, { polling: 20 });
+    await page.waitForFunction(() => window.EKA_SIM.state.at === 4, null, { polling: 20 });
+    await page.waitForTimeout(600);
+    assert.strictEqual(await page.evaluate(() => window.EKA.live.current().major), 5);
+    await page.reload();
+    await page.waitForFunction(() => window.EKA_SIM && window.EKA_SIM.state.at === 5, null, { polling: 20 });
+    await page.keyboard.press('End');
+    await page.waitForFunction(() => window.EKA_SIM.state.at === 4, null, { timeout: 3000 });
+    assert.deepStrictEqual(page.errors, []);
+  },
   async 'ana: kanal değişmezse söyler, Exit her ekranda çıkar ve kanalda kalır'() {
     const page = await openMain(REAL + '&tune=none');
     await press(page, 'PageUp');
@@ -357,6 +378,9 @@ if (fs.existsSync(path.join(ROOT, 'dist/sim/EkaTVTickerTest'))) {
     assert.strictEqual(await page.evaluate(() => window.EKA_SIM.state.source), 0);
     await page.waitForFunction(() => document.getElementById('strip').textContent.includes('açılış'));
     await shot(page, '09-ticker');
+    await page.keyboard.press('b');
+    assert.ok((await page.evaluate(() => window.EKA_SIM.calls)).includes('run EkaTV'));
+    await shot(page, '10-ticker-ac');
     await page.keyboard.press('Backspace');
     assert.strictEqual(await page.evaluate(() => window.EKA_SIM.state.exited), 'return');
     assert.deepStrictEqual(page.errors, []);

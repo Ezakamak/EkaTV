@@ -1,7 +1,7 @@
 # Devir notu
 
-**Nerede kaldık:** Diagnostics UE46F8000'de geçti (bkz. `HARDWARE_TESTS.md`). Ana uygulama `apps/ekatv` 0.2.0 yazıldı,
-simülatörde çalışıyor, televizyonda denenmedi. GitHub Release henüz yok; paketler elle veriliyor.
+**Nerede kaldık:** Diagnostics UE46F8000'de geçti (bkz. `HARDWARE_TESTS.md`). Ana uygulama `apps/ekatv` televizyonda
+çalışıyor. Açık hata: "Diğer Uygulamalar"dan açılınca ses yok; 0.2.1 dört yöntem deniyor (`live.js` `SOUND`), sonuç bekleniyor. GitHub Release henüz yok; paketler elle veriliyor.
 
 **Rapor gelince:** `HARDWARE_TESTS.md` içindeki karar tablosunu uygula, sonucu aynı dosyaya ve `COMPATIBILITY.md`'ye yaz.
 Önce şu satırlara bak: `C.tam`, `B.liste`, `B.modlar`, `B.degistir`, `A.webapis`, `F.upnp`.

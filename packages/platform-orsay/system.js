@@ -58,6 +58,9 @@ EKA.orsay.system = (function () {
     if (!r.ok && event.preventDefault) { event.preventDefault(); }
   }
 
+  /* Kurulu başka bir uygulamayı açar. Hata vermemesi açıldığı anlamına gelmez. */
+  function launch(id) { return EKA.util.attempt(function () { return widgetAPI().runSearchWidget(id, ''); }); }
+
   function leave(toTv) {
     EKA.util.attempt(function () {
       if (toTv) { widgetAPI().sendExitEvent(); } else { widgetAPI().sendReturnEvent(); }
@@ -160,6 +163,6 @@ EKA.orsay.system = (function () {
 
   return {
     widgetAPI: widgetAPI, pluginAPI: pluginAPI, start: start, volumeBanner: volumeBanner, keepAwake: keepAwake, volume: volume, blockKey: blockKey,
-    leave: leave, openStore: openStore, info: info, network: network
+    launch: launch, leave: leave, openStore: openStore, info: info, network: network
   };
 }());

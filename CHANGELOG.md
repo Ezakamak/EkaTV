@@ -1,8 +1,13 @@
 # Changelog
 
+## 0.2.1 — 2026-12-26
+
+- Settings entry that tries four ways to bring live sound back when the app is opened from "More Apps"; the chosen one runs at every start. Which one works on the TV is not known yet
+- Ticker Test: blue key tries to open the main app
+
 ## 0.2.0 — 2026-12-26
 
-Satellite access confirmed on a real UE46F8000. The new main app has only been run in the simulator.
+Satellite access confirmed on a real UE46F8000. The main app ran on the same TV; no sound when opened from "More Apps".
 
 - EkaTV main app: home over full-screen live TV, channel list, favourites, recents, search, number entry, info banner, settings
 - Handles channel records without a name: hidden by default, name learned when tuned

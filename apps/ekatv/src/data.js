@@ -3,7 +3,7 @@
  * televizyonun kanal veritabanına hiçbir şey yazılmaz.
  */
 EKA.data = (function () {
-  var DEFAULTS = { start: 'home', banner: 5, nameless: false };
+  var DEFAULTS = { start: 'home', banner: 5, nameless: false, sound: 0 };
   var RECENT_MAX = 12;
   var all = [];
   var byKey = {};

@@ -48,7 +48,7 @@ Satırın sonuna, kapanan tırnaktan sonra eklenir:
 | `--ticker` | Ticker Test'i de kurar |
 | `--no-keep` | `TV` klasöründeki eski uygulamaları listeye eklemez |
 | `--ip 192.168.1.20` | IP adresini elle verir |
-| `--release v0.2.0` | Belirli bir sürümü kurar |
+| `--release v0.2.1` | Belirli bir sürümü kurar |
 
 ## Kaldırma
 
