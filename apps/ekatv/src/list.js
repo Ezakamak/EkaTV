@@ -50,7 +50,18 @@ EKA.listScreen = (function () {
     var on = playing(c);
     if (D.isFav(c)) { cell.appendChild(ui.el('span', 'side star')); }
     cell.appendChild(ui.el('span', 'no', D.number(c)));
+    cell.appendChild(chip(cell, c));
     cell.appendChild(ui.el('span', D.name(c) ? (on ? 'on' : '') : 'muted', D.title(c)));
+  }
+  /* Logo, yoksa kısa ad. Aynı satır yeniden çizilirken resim nesnesi korunur; televizyon onu yeniden açmaz. */
+  function chip(cell, c) {
+    var name = D.name(c);
+    var file = EKA.logos.file(name);
+    if (!file) { return ui.el('span', 'chip t' + ((Number(c.program) || 0) % 6), EKA.logos.short(name)); }
+    if (!cell.logo || cell.logo.getAttribute('src') !== file) { cell.logo = ui.el('img'); cell.logo.src = file; }
+    var s = ui.el('span', 'chip');
+    s.appendChild(cell.logo);
+    return s;
   }
   function title() {
     var all = D.groups();
@@ -113,7 +124,7 @@ EKA.listScreen = (function () {
   }
   function wake() { clearTimeout(idle); idle = setTimeout(function () { EKA.app.go('live'); }, IDLE); }
   return {
-    init: init,
+    init: init, chip: chip,
     /* arg: sekme kimliği ya da { group: tür kimliği } */
     open: function (arg) {
       var id = arg && arg.group !== undefined ? 'groups' : arg;

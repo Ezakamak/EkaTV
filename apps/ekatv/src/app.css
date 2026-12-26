@@ -47,7 +47,9 @@
 #empty { position: absolute; left: 64px; top: 108px; width: 460px; }
 #count { position: absolute; left: 64px; top: 622px; }
 .foot { position: absolute; left: 64px; top: 650px; }
-.no { display: inline-block; width: 68px; color: #a3abb5; }
+.chip { display: inline-block; vertical-align: top; width: 92px; height: 40px; line-height: 40px; margin: 6px 14px 0 0; border-radius: 6px; overflow: hidden; background: #262b33; color: #d5d9de; font-size: 18px; font-weight: bold; text-align: center; }
+.chip img { display: block; width: 85px; height: 36px; margin: 2px auto 0; }
+.no { display: inline-block; width: 60px; color: #a3abb5; }
 .row.focus .no { color: #4d545d; }
 .on { color: #f2b84b; }
 .row.focus .on { color: #101216; font-weight: bold; }

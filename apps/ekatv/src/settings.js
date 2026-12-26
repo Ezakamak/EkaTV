@@ -3,6 +3,9 @@ EKA.settingsScreen = (function () {
   var D = EKA.data;
   var ui = EKA.ui;
   var CITY_ROW = 3;
+  var PHONE = '172.20.10.1';   // iOS kişisel erişim noktasının sabit adresi
+  var WAIT = 'Gönderiliyor…';
+  var sent = '';
   var armed = null;
   var picking = false;       // il listesi açık
   var list, node, help;
@@ -16,6 +19,21 @@ EKA.settingsScreen = (function () {
     armed = null;
     fn();
     EKA.live.toast(text);
+  }
+  /* Kurulum aracı /ekatv/report adresine gelen metni telefonda dosyaya yazar. */
+  function send() {
+    var all = D.all();
+    var out = ['EkaTV kanal adları ' + EKA.VERSION, ''];
+    for (var i = 0; i < all.length; i += 1) {
+      var n = D.name(all[i]);
+      out.push([D.number(all[i]), n || '(ad yok)', all[i].onid + '.' + all[i].tsid + '.' + all[i].program, EKA.logos.file(n) ? 'logo' : '-'].join('\t'));
+    }
+    if (sent === WAIT) { return; }
+    sent = WAIT;
+    EKA.net.request({ method: 'POST', url: 'http://' + PHONE + '/ekatv/report', type: 'text/plain;charset=UTF-8', body: out.join('\n'), timeout: 10000 }, function (r) {
+      sent = r.kind === 'ok' ? 'Gönderildi' : 'Gönderilemedi';
+      if (node.style.display === 'block' && !picking) { draw(list.index); }
+    });
   }
   function items() {
     var out = [
@@ -39,6 +57,8 @@ EKA.settingsScreen = (function () {
     ];
     out.push({ title: 'Ses gelmiyorsa', value: 'Sabitle', help: 'Televizyon, "Diğer Uygulamalar"dan açılınca sesi vermiyor. EkaTV\'yi Smart Hub\'ın ilk ekranına sabitle ve oradan aç.',
       run: function () {} });
+    out.push({ title: 'Kanal adlarını gönder', value: sent || 'Telefona', help: 'Logosu eksik kanalları tamamlamak için. Telefonda kurulum aracı açık olmalı. Yalnız numara, ad ve yayın kimliği gider; internete çıkmaz.',
+      run: send });
     if (EKA.journal.list().length) {
       out.push({ title: 'Atlanan adımlar', value: 'Yeniden dene', help: 'Televizyonu donduran çağrılar atlanıyor: ' + EKA.journal.list().join(', '),
         run: function () { EKA.journal.clear(); } });
@@ -71,7 +91,7 @@ EKA.settingsScreen = (function () {
         }, move: function (it) { ui.setText(help, it.help); } });
       document.getElementById('setbox').appendChild(list.node);
     },
-    open: function () { armed = null; picking = false; list.focus(true); draw(0); node.style.display = 'block'; },
+    open: function () { armed = null; picking = false; if (sent !== WAIT) { sent = ''; } list.focus(true); draw(0); node.style.display = 'block'; },
     close: function () { node.style.display = 'none'; },
     onKey: function (ev) {
       if (ev.name === 'UP' || ev.name === 'DOWN') { if (armed) { armed = null; draw(list.index); } }

@@ -21,6 +21,7 @@ EKA.searchScreen = (function () {
     }
     list = new ui.List({ rows: 9, select: function (c) { EKA.app.go('live'); EKA.live.open(c); }, render: function (cell, c) {
       cell.appendChild(ui.el('span', 'no', D.number(c)));
+      cell.appendChild(EKA.listScreen.chip(cell, c));
       cell.appendChild(document.createTextNode(D.title(c)));
     } });
     document.getElementById('sresults').appendChild(list.node);

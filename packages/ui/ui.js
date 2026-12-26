@@ -53,21 +53,24 @@ EKA.ui.List.prototype.focus = function (on) { this.focused = on; this.draw(); };
 EKA.ui.List.prototype.draw = function () {
   if (this.index < this.top) { this.top = this.index; }
   if (this.index >= this.top + this.rows) { this.top = this.index - this.rows + 1; }
-  for (var i = 0; i < this.rows; i += 1) {
-    var n = this.top + i;
-    var cell = this.cells[i];
-    var has = n < this.items.length;
-    cell.style.visibility = has ? 'visible' : 'hidden';
-    EKA.ui.clear(cell);
-    cell.className = 'row' + (has && n === this.index ? (this.focused ? ' focus' : ' current') : '');
-    if (has) { this.render(cell, this.items[n], n); }
-  }
+  for (var i = 0; i < this.rows; i += 1) { this.paint(i); }
+};
+EKA.ui.List.prototype.paint = function (i) {
+  var n = this.top + i;
+  var cell = this.cells[i];
+  var has = n < this.items.length;
+  cell.style.visibility = has ? 'visible' : 'hidden';
+  EKA.ui.clear(cell);
+  cell.className = 'row' + (has && n === this.index ? (this.focused ? ' focus' : ' current') : '');
+  if (has) { this.render(cell, this.items[n], n); }
 };
 EKA.ui.List.prototype.step = function (delta) {
   var n = Math.max(0, Math.min(this.index + delta, this.items.length - 1));
   if (n === this.index || n < 0) { return false; }
+  var old = this.index;
   this.index = n;
-  this.draw();
+  /* Liste kaymadıysa yalnız iki satır değişir. */
+  if (n >= this.top && n < this.top + this.rows) { this.paint(old - this.top); this.paint(n - this.top); } else { this.draw(); }
   if (this.move) { this.move(this.items[n], n); }
   return true;
 };

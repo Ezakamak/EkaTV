@@ -14,6 +14,8 @@ fs.mkdirSync(SHOTS, { recursive: true });
 
 let browser;
 const reports = [];
+// Testler yan yana koşar; her biri yalnız kendi uygulamasının raporunu sayar.
+const reportsOf = (app) => reports.filter((t) => t.startsWith(app));
 
 async function open(url) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
@@ -84,8 +86,9 @@ const tests = {
       assert.strictEqual(await result(page, id), 'GECTI', id);
     }
     assert.strictEqual(await result(page, 'F.https'), 'KALDI');
-    assert.strictEqual(reports.length, 1);
-    assert.ok(reports[0].includes('B.degistir GECTI') && reports[0].includes('--- Günlük ---'));
+    assert.strictEqual(reportsOf('EkaTV Diagnostics').length, 1);
+    const sent = reportsOf('EkaTV Diagnostics')[0];
+    assert.ok(sent.includes('B.degistir GECTI') && sent.includes('--- Günlük ---'));
     await page.keyboard.press('Backspace');
     for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowUp');
     await shot(page, '07-uydu-sonuclari');
@@ -224,7 +227,7 @@ Object.assign(tests, {
     await press(page, 'ArrowDown', 'ArrowDown', 'y');
     assert.ok((await text(page, '#toast')).includes('favorilere eklendi'));
     await shot(page, '21-liste');
-    assert.strictEqual((await text(page, '#panel .row.focus')).trim(), '7Deneme Kanalı 7');
+    assert.strictEqual((await text(page, '#panel .row.focus')).trim(), '7DK7Deneme Kanalı 7');
     await press(page, 'Enter');
     await tunedTo(page, 7);
     assert.ok(await shown(page, 'panel'), 'ilk basışta liste kalır');
@@ -383,6 +386,21 @@ Object.assign(tests, {
     await page.reload();
     await page.waitForFunction(() => window.EKA.app && !window.EKA.app.loading());
     assert.ok(!(await shown(page, 'home')) && await shown(page, 'banner'));
+  },
+  async 'ana: kanal adları yalnız istenince telefona gider'() {
+    const page = await openMain();
+    const names = () => reportsOf('EkaTV kanal adları');
+    await press(page, 't', ...Array(8).fill('ArrowDown'));
+    assert.ok((await text(page, '#settings .row.focus')).includes('Kanal adlarını gönder'));
+    assert.strictEqual(names().length, 0);
+    await press(page, 'Enter');
+    await page.waitForFunction(() => /Gönderildi/.test(document.querySelector('#settings .row.focus').textContent));
+    assert.strictEqual(names().length, 1);
+    const lines = names()[0].split('\n');
+    assert.strictEqual(lines.length, 531);
+    assert.ok(lines[2].startsWith('1\tDeneme Kanalı 1\t'));
+    assert.ok(names()[0].includes('(ad yok)'));
+    assert.deepStrictEqual(page.errors, []);
   },
   async 'ana: türler, tür içinden kanal açma'() {
     const page = await openMain();

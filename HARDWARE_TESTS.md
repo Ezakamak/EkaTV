@@ -57,6 +57,7 @@ açılışın saatini kaydeder.
 
 - [ ] 0.3.0: Türler sekmesi doğru mu, il seçince ana ekranda derece çıkıyor mu, favori taşıma çalışıyor mu?
 - [x] 0.4.0: Logolar televizyonda görünüyor (kullanıcı bildirdi).
+- [ ] 0.4.2: Listede logolar gezerken takılıyor mu? Ayarlar > Kanal adlarını gönder dosyayı telefona yazıyor mu?
 - [ ] 0.4.1: Listede ilk Tamam kanalı açıp listeyi bırakıyor mu, ikinci Tamam kapatıyor mu?
 - [ ] 0.4.0: Ana ekranda Türler satırı akıcı mı, bilgi panelinde sıradaki kanallar doğru mu?
 - [x] Ses (0.2.1): "Diğer Uygulamalar"dan açılınca dört yöntemin **hiçbiri** ses getirmedi (sessizi kaldır, kaynağı yenile,

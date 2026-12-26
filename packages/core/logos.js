@@ -19,7 +19,9 @@ EKA.logos = (function () {
     dreamturk: 'dreamturk', dreamtv: 'dreamtv', ekol: 'ekoltv', ekoltv: 'ekoltv', kanalb: 'kanalb', meltem: 'meltemtv', number1: 'number1', numberone: 'number1',
     nr1: 'number1', nr1tv: 'number1', on4: 'on4', on4tv: 'on4', semerkand: 'semerkand', dosttv: 'dosttv', sinematv: 'sinematv', tbmm: 'tbmmtv', tbmmtv: 'tbmmtv',
     tgrtbelgesel: 'tgrtbelgesel', tv5: 'tv5', tv41: 'tv41', yaban: 'yabantv', zarok: 'zaroktv',
-    aljazeera: 'aljazeera', aljazeeraenglish: 'aljazeera', euronews: 'euronews', cgtn: 'cgtn', dw: 'dw', dwenglish: 'dw', beinsports: 'beinsports'
+    aljazeera: 'aljazeera', aljazeeraenglish: 'aljazeera', euronews: 'euronews', cgtn: 'cgtn', dw: 'dw', dwenglish: 'dw', beinsports: 'beinsports',
+    aksutv: 'aksutv', edessa: 'edessatv', guneydogu: 'guneydogutv', kanal3: 'kanal3', kanal33: 'kanal33', kanal58: 'kanal58', kanalfirat: 'kanalfirat', kanalv: 'kanalv',
+    kanalt: 'kanalt', kontv: 'kontv', konyatv: 'konyatv', lifetv: 'lifetv', rudaw: 'rudaw', tv52: 'tv52', tvkayseri: 'tvkayseri', aztv: 'aztv', htspor: 'htspor'
   };
   function id(name) {
     if (!name) { return null; }
@@ -28,8 +30,20 @@ EKA.logos = (function () {
     if (!SAME.hasOwnProperty(p) && bare.length > 3) { p = bare; }
     return SAME.hasOwnProperty(p) ? SAME[p] : null;
   }
+  /* Logosu olmayan kanalın kısa yazısı: "KANAL 58 HD" -> "K58", "MELODI" -> "MEL". Logo taklidi değildir. */
+  function short(name) {
+    var w = String(name || '').replace(/[^0-9A-Za-zÇĞİÖŞÜçğıöşü]+/g, ' ').replace(/^ | $/g, '').split(' ');
+    var out = '';
+    var one = '';
+    for (var i = 0; i < w.length; i += 1) {
+      if (/^(hd|fhd|uhd|sd|4k|tv)$/i.test(w[i]) || !w[i]) { continue; }
+      one = one || w[i];
+      out += /^[0-9]+$/.test(w[i]) ? w[i] : w[i].charAt(0);
+    }
+    return (out.length > 1 ? out : one).substring(0, 3) || String(name || '').substring(0, 3);
+  }
   return {
-    id: id,
+    id: id, short: short,
     /* Paketteki dosya yolu ya da null. */
     file: function (name) { var k = id(name); return k && FILES[k] === 1 ? 'logos/' + k + '.png' : null; }
   };

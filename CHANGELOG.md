@@ -9,6 +9,12 @@ Not yet tried on a real TV.
 - "Sent" is shown only after the TV acknowledges the key
 - Manual Azure pipeline: simulator tests against a fake TV, then a signed ad hoc IPA
 
+## 0.4.2 — 2026-12-26
+
+- Channel list shows the logo of each channel, or a short name badge when there is none
+- Settings entry that sends the channel names to the installer on the phone, so missing logos can be added
+- Moving in the list repaints two rows instead of all of them
+
 ## 0.4.1 — 2026-12-26
 
 - Channel list: the first OK opens the channel and keeps the list, OK on the open channel closes the list
