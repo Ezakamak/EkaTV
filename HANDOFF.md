@@ -9,7 +9,8 @@
 
 **iPhone kumandası** (`apps/ios-remote`): 0.1.0 gerçek televizyonda çalışıyor, kullanıcı söyledi. 0.2.0 kanal listesini
 televizyondan alır; `swift test` 9/9 geçti, uygulama kodu Linux'ta yalnız sözdizimi olarak denetlendi. Azure 80 numaralı
-çalıştırma (önce sınama, sonra IPA) bu not yazılırken sürüyordu; sonucuna bak. Televizyonda denenmedi.
+çalıştırma geçti (arayüz sınamaları, 18 tuş, liste alma, imza) ve IPA kullanıcıya verildi. "Televizyon bekleniyor" kartının
+görüntüsü yakalanamadı, gözle görülmedi. Gerçek televizyonda denenmedi.
 
 **Sıradaki iş: Siri, Denetim Merkezi, kilit ekranı ve ana ekran düğmeleri.** Kullanıcı istedi, kod yazılmadı. Bulunanlar:
 
