@@ -1,0 +1,278 @@
+import EkaRemoteCore
+import Foundation
+import Observation
+
+@MainActor @Observable
+final class RemoteModel {
+    enum Status: Equatable {
+        case searching, connecting, waitingForApproval, connected
+        case denied, approvalMissed, unreachable, permissionDenied
+
+        var busy: Bool { self == .searching || self == .connecting }
+        var short: String {
+            switch self {
+            case .searching: return "Aranıyor"
+            case .connecting: return "Bağlanıyor"
+            case .waitingForApproval: return "Televizyonda onay bekliyor"
+            case .connected: return "Bağlı"
+            case .denied: return "Televizyon izin vermedi"
+            case .approvalMissed: return "Onay verilmedi"
+            case .unreachable: return "Ulaşılamıyor"
+            case .permissionDenied: return "Yerel ağ izni kapalı"
+            }
+        }
+    }
+
+    private struct Press {
+        let key: TVKey, title: String, last: Bool
+    }
+
+    private(set) var status = Status.searching
+    /// Son komutun adı ve sonucu. Sonuç yalnızca televizyon yanıt verince "gönderildi" olur.
+    private(set) var lastTitle = ""
+    private(set) var lastResult = ""
+    /// Son gönderilen kanal; listede işaretlenir.
+    private(set) var lastChannel: Int?
+    private(set) var address: String?
+    private(set) var channels = ChannelList()
+    private(set) var log: [String] = []
+
+    var usesArrows: Bool { didSet { defaults.set(usesArrows, forKey: "oklar") } }
+
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private var port = LegacyProtocol.port
+    @ObservationIgnored private var link: TVLink?
+    @ObservationIgnored private var search: Task<Void, Never>?
+    @ObservationIgnored private var queue: [Press] = []
+    @ObservationIgnored private var unanswered: [Press] = []
+    @ObservationIgnored private var pumping = false
+    @ObservationIgnored private var connectedAt: Date?
+    @ObservationIgnored private var searchAfterFailure = false
+    @ObservationIgnored private var active = false
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        #if DEBUG
+        // Yalnızca benzetici sınaması: gerçek yapıda bu satırlar derlenmez.
+        let environment = ProcessInfo.processInfo.environment
+        if let host = environment["EKATV_TEST_HOST"] {
+            defaults.removePersistentDomain(forName: Bundle.main.bundleIdentifier ?? "")
+            defaults.set(host, forKey: "adres")
+            port = UInt16(environment["EKATV_TEST_PORT"] ?? "") ?? port
+        }
+        #endif
+        usesArrows = defaults.bool(forKey: "oklar")
+        address = defaults.string(forKey: "adres")
+        if let data = defaults.data(forKey: "kanallar"), let saved = try? JSONDecoder().decode(ChannelList.self, from: data) {
+            channels = saved
+        }
+    }
+
+    // MARK: Bağlantı
+
+    /// Uygulama öne geldi. İzin penceresi kapanınca da buraya düşülür.
+    func wake() {
+        active = true
+        if status != .connected && status != .waitingForApproval || link == nil { reconnect() }
+    }
+
+    func sleep() {
+        active = false
+        drop()
+        if status == .connected || status.busy { status = .connecting }
+    }
+
+    /// Bilinen adresi, olmazsa bütün ağı dener.
+    func reconnect() {
+        if let address { connect(to: address, thenSearch: true) } else { find() }
+    }
+
+    func find() {
+        drop()
+        status = .searching
+        let port = port
+        search = Task { [weak self] in
+            let interfaces = TVFinder.localAddresses()
+            let hosts = interfaces.flatMap { Subnet.neighbours(of: $0.address, mask: $0.mask) }
+            self?.note("arama: \(interfaces.map { "\($0.name) \($0.address)" }.joined(separator: ", ")) · \(hosts.count) adres")
+            let found = await TVFinder.find(in: hosts, port: port)
+            guard let self, !Task.isCancelled else { return }
+            self.note(found.map { "bulundu: \($0)" } ?? "bulunamadı")
+            if let found { self.connect(to: found, thenSearch: false) } else { self.status = .unreachable }
+        }
+    }
+
+    /// Elle yazılan adres; ev ağı dışındaki adres kabul edilmez.
+    func useAddress(_ text: String) -> Bool {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let value = Subnet.parse(text), Subnet.isPrivate(value) else { return false }
+        connect(to: Subnet.text(value), thenSearch: false)
+        return true
+    }
+
+    private func connect(to address: String, thenSearch: Bool) {
+        drop()
+        status = .connecting
+        searchAfterFailure = thenSearch
+        note("bağlanılıyor: \(address):\(port)")
+        link = TVLink(address: address, port: port) { [weak self] event in self?.handle(event, address: address) }
+    }
+
+    private func drop() {
+        search?.cancel()
+        search = nil
+        link?.close()
+        link = nil
+        connectedAt = nil
+        if !queue.isEmpty || !unanswered.isEmpty { lastResult = "gönderilemedi" }
+        queue.removeAll()
+        unanswered.removeAll()
+    }
+
+    private func handle(_ event: TVLink.Event, address: String) {
+        switch event {
+        case .opened(let local):
+            note("kapı açık, yerel adres \(local)")
+            link?.send(LegacyProtocol.handshake(address: local, identifier: identifier, name: "EkaTV Kumanda"))
+        case .reply(let reply):
+            note("yanıt: \(describe(reply))")
+            answered(reply, address: address)
+        case .closed(let reason, let permissionDenied):
+            note(reason)
+            let stable = connectedAt.map { Date().timeIntervalSince($0) > 5 } ?? false
+            let refused = status == .denied || status == .approvalMissed
+            let waiting = status == .waitingForApproval
+            let retry = searchAfterFailure && connectedAt == nil && status == .connecting
+            let pending = queue
+            drop()
+            if permissionDenied { status = .permissionDenied }
+            else if refused { return }
+            else if waiting { status = .approvalMissed }
+            else if stable && active {
+                // Boşta kalan bağlantıyı televizyon kapatabilir; bekleyen tuşlarla sessizce yeniden kur.
+                connect(to: address, thenSearch: false)
+                queue = pending
+            }
+            else if retry && active { find() }
+            else { status = .unreachable }
+        }
+    }
+
+    private func answered(_ reply: LegacyProtocol.Reply, address: String) {
+        switch reply {
+        case .granted:
+            status = .connected
+            connectedAt = connectedAt ?? Date()
+            self.address = address
+            defaults.set(address, forKey: "adres")
+            pump()
+        case .waitingForApproval:
+            if status != .connected { status = .waitingForApproval }
+        case .denied:
+            status = .denied
+        case .cancelled:
+            status = .approvalMissed
+        case .keyAccepted:
+            guard !unanswered.isEmpty else { return }
+            let press = unanswered.removeFirst()
+            if press.last && queue.isEmpty && unanswered.isEmpty { lastResult = "gönderildi" }
+        case .unknown:
+            break
+        }
+    }
+
+    /// Televizyon izin verdiği telefonu bununla tanır. Aygıta ait gerçek bir bilgi değildir, rastgele üretilir.
+    private var identifier: String {
+        if let saved = defaults.string(forKey: "kimlik") { return saved }
+        let made = (["02"] + (0..<5).map { _ in String(format: "%02x", UInt8.random(in: 0...255)) }).joined(separator: "-")
+        defaults.set(made, forKey: "kimlik")
+        return made
+    }
+
+    // MARK: Tuşlar
+
+    func press(_ key: TVKey) { send([key], title: key.title) }
+
+    func open(_ channel: Channel) {
+        if send(TVKey.channel(channel.number), title: channel.name) { lastChannel = channel.number }
+    }
+
+    func open(number: Int) {
+        if send(TVKey.channel(number), title: "\(number)") { lastChannel = number }
+    }
+
+    @discardableResult
+    private func send(_ keys: [TVKey], title: String) -> Bool {
+        guard !keys.isEmpty else { return false }
+        lastTitle = title
+        guard status == .connected || (status == .connecting && link != nil) else {
+            lastResult = "gönderilemedi: bağlı değil"
+            return false
+        }
+        // Basılı tutulan tuş televizyonun hızını aşarsa fazlası atılır, parmak kalkınca devam etmesin.
+        guard queue.count < 6 else { return false }
+        lastResult = " "
+        queue += keys.enumerated().map { Press(key: $1, title: title, last: $0 == keys.count - 1) }
+        pump()
+        return true
+    }
+
+    /// Tuşları en az 0,2 saniye arayla yollar; televizyon daha sık gelenleri kaçırabiliyor.
+    private func pump() {
+        guard !pumping, status == .connected, let link, !queue.isEmpty else { return }
+        pumping = true
+        let press = queue.removeFirst()
+        unanswered.append(press)
+        note("tuş: \(press.key.rawValue)")
+        link.send(LegacyProtocol.press(press.key))
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(200))
+            self?.pumping = false
+            self?.pump()
+        }
+        if press.last {
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(2))
+                guard let self, self.lastTitle == press.title, self.lastResult == " ", self.queue.isEmpty else { return }
+                self.lastResult = "televizyon yanıt vermedi"
+                self.unanswered.removeAll()
+            }
+        }
+    }
+
+    // MARK: Kanallar
+
+    func add(_ channel: Channel) { change { $0.add(channel) } }
+    func remove(_ channel: Channel) { change { $0.remove(channel.number) } }
+    func moveToTop(_ channel: Channel) { change { $0.moveToTop(channel.number) } }
+
+    private func change(_ edit: (inout ChannelList) -> Void) {
+        edit(&channels)
+        if let data = try? JSONEncoder().encode(channels) { defaults.set(data, forKey: "kanallar") }
+    }
+
+    // MARK: Bağlantı kaydı
+
+    /// Yalnızca bellekte durur; kullanıcı kendisi paylaşmadıkça telefondan çıkmaz.
+    var logText: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
+        return (["EkaTV Kumanda \(version) (\(build)) · \(status.short)"] + log).joined(separator: "\n")
+    }
+
+    private func note(_ text: String) {
+        log.append(Date().formatted(.dateTime.hour().minute().second()) + "  " + text)
+        if log.count > 400 { log.removeFirst(100) }
+    }
+
+    private func describe(_ reply: LegacyProtocol.Reply) -> String {
+        switch reply {
+        case .granted: return "izin verildi"
+        case .denied: return "reddedildi"
+        case .waitingForApproval: return "televizyonda onay bekleniyor"
+        case .cancelled: return "onay iptal ya da süre doldu"
+        case .keyAccepted: return "tuş kabul edildi"
+        case .unknown(let data): return "bilinmeyen " + data.prefix(40).map { String(format: "%02x", $0) }.joined(separator: " ")
+        }
+    }
+}

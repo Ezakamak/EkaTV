@@ -1,0 +1,105 @@
+import XCTest
+
+/// Uygulamayı scripts/sahte_tv.py ile uçtan uca dener. Bu, gerçek televizyon denemesi yerine geçmez.
+final class RemoteUITests: XCTestCase {
+    private let app = XCUIApplication()
+
+    override func setUp() { continueAfterFailure = false }
+
+    private func launch(port: String) {
+        app.launchEnvironment = ["EKATV_TEST_HOST": "127.0.0.1", "EKATV_TEST_PORT": port]
+        app.launch()
+    }
+
+    private func shot(_ name: String) {
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+
+    private func wait(_ element: XCUIElement, contains text: String, line: UInt = #line) {
+        let match = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)
+        let done = XCTNSPredicateExpectation(predicate: match, object: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [done], timeout: 15), .completed, "\(text): \(element.label) / \(element.value ?? "")", line: line)
+    }
+
+    func testPairAndControl() {
+        launch(port: "55000")
+        XCTAssertTrue(app.staticTexts["Televizyonda izin ver"].waitForExistence(timeout: 30))
+        shot("1-izin")
+
+        let pad = app.descendants(matching: .any)["yuzey"].firstMatch
+        XCTAssertTrue(pad.waitForExistence(timeout: 30))
+        wait(app.descendants(matching: .any)["durum"].firstMatch, contains: "Bağlı")
+        sleep(1)
+        shot("2-kumanda")
+
+        pad.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        wait(pad, contains: "Tamam gönderildi")
+        let from = pad.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.6))
+        from.press(forDuration: 0.05, thenDragTo: pad.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)))
+        wait(pad, contains: "Sağ gönderildi")
+        app.buttons["Ses +"].tap()
+        wait(pad, contains: "Ses + gönderildi")
+        shot("3-ses")
+
+        app.buttons["Rakamlar ve diğer tuşlar"].tap()
+        app.buttons["2"].tap()
+        app.buttons["4"].tap()
+        app.buttons["Git"].tap()
+        wait(app.staticTexts["not"], contains: "24 gönderildi")
+        shot("4-rakamlar")
+        app.buttons["Mavi"].tap()
+        wait(app.staticTexts["not"], contains: "Mavi gönderildi")
+        app.buttons["Kumandaya dön"].tap()
+
+        app.buttons["Kanallar"].tap()
+        XCTAssertTrue(app.staticTexts["Henüz kanal yok"].waitForExistence(timeout: 5))
+        shot("5-bos-liste")
+        for (number, name) in [("1", "TRT 1"), ("7", "TV8"), ("31", "NTV"), ("40", "TRT Belgesel")] {
+            app.buttons["Kanal ekle"].tap()
+            app.textFields["kanal-no"].tap()
+            app.textFields["kanal-no"].typeText(number)
+            app.textFields["kanal-ad"].tap()
+            app.textFields["kanal-ad"].typeText(name)
+            if number == "1" { shot("6-kanal-ekle") }
+            app.buttons["Kaydet"].tap()
+        }
+        app.staticTexts["NTV"].tap()
+        XCTAssertTrue(app.staticTexts["gönderildi"].waitForExistence(timeout: 10))
+        shot("7-kanallar")
+        app.buttons["Kumandaya dön"].tap()
+        app.buttons["TV8"].tap()
+        wait(pad, contains: "TV8 gönderildi")
+        shot("8-kisayollar")
+
+        app.buttons["Oklar"].tap()
+        app.buttons["Aşağı"].tap()
+        wait(app.staticTexts["sonuc"], contains: "Aşağı gönderildi")
+        shot("9-oklar")
+
+        app.buttons["Televizyonu kapat"].tap()
+        XCTAssertTrue(app.buttons["Kapat"].waitForExistence(timeout: 5))
+        shot("10-kapatma")
+        app.buttons["Kapat"].tap()
+        wait(app.staticTexts["sonuc"], contains: "Kapat gönderildi")
+    }
+
+    func testUnreachable() {
+        launch(port: "55999")
+        let state = app.descendants(matching: .any)["durum"].firstMatch
+        XCTAssertTrue(state.waitForExistence(timeout: 30))
+        // Bilinen adres yanıt vermeyince yerel ağ taranır.
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "Ulaşılamıyor"), object: state)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 60), .completed, state.label)
+        app.buttons["Televizyonu kapat"].tap()
+        app.buttons["Kapat"].tap()
+        let pad = app.descendants(matching: .any)["yuzey"].firstMatch
+        wait(pad, contains: "gönderilemedi")
+        state.tap()
+        XCTAssertTrue(app.staticTexts["Televizyona ulaşılamıyor"].waitForExistence(timeout: 5))
+        sleep(1)
+        shot("11-ulasilamiyor")
+    }
+}
