@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>EkaTV Ticker Test</title>
+<link rel="stylesheet" type="text/css" href="app.css">
+<!--SIM-->
+<script type="text/javascript" src="$MANAGER_WIDGET/Common/API/Widget.js"></script>
+<script type="text/javascript" src="$MANAGER_WIDGET/Common/API/Plugin.js"></script>
+<script type="text/javascript" src="app.js"></script>
+</head>
+<body onload="EKA.ticker.boot();" onunload="EKA.ticker.unload();">
+<div id="plugins">
+<object id="pluginObjectTVMW" classid="clsid:SAMSUNG-INFOLINK-TVMW"></object>
+<object id="pluginObjectNNavi" classid="clsid:SAMSUNG-INFOLINK-NNAVI"></object>
+<object id="pluginObjectAppCommon" classid="clsid:SAMSUNG-INFOLINK-APPCOMMON"></object>
+</div>
+<div id="strip"><div id="line1"></div><div id="line2"></div></div>
+<a id="anchor" href="javascript:void(0);"></a>
+</body>
+</html>

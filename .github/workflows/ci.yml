@@ -1,0 +1,65 @@
+name: CI
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Lint (TV kodu ES5)
+        run: npm run lint
+      - name: Paketle
+        run: npm run build
+      - name: Paket denetimi (ES5, CSS, XML, ZIP, SHA-256)
+        run: npm run check
+      - name: Tekrarlanabilir derleme
+        run: cp dist/SHA256SUMS /tmp/a && npm run build && diff /tmp/a dist/SHA256SUMS
+      - name: Birim testleri
+        run: npm test
+      # Artifact yalnızca GitHub hesabıyla indirilebilir; herkese açık dosyalar Releases'tedir.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: |
+            dist/*.zip
+            dist/*.json
+            dist/*.xml
+            dist/*.py
+            dist/*.mp4
+            dist/*.mp3
+            dist/SHA256SUMS
+
+  installer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix: { python: ['3.9', '3.13'] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '${{ matrix.python }}' }
+      - run: python3 -m unittest discover -s tests/installer
+
+  simulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: npm run build && npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: simulator-ekranlari, path: test-results }

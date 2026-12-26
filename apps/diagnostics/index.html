@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>EkaTV Diagnostics</title>
+<link rel="stylesheet" type="text/css" href="app.css">
+<!--SIM-->
+<script type="text/javascript" src="$MANAGER_WIDGET/Common/API/Widget.js"></script>
+<script type="text/javascript" src="$MANAGER_WIDGET/Common/API/Plugin.js"></script>
+<script type="text/javascript" src="$MANAGER_WIDGET/Common/API/TVKeyValue.js"></script>
+<script type="text/javascript" src="$MANAGER_WIDGET/Common/webapi/1.0/webapis.js"></script>
+<script type="text/javascript" src="app.js"></script>
+</head>
+<body onload="EKA.main.boot();" onunload="EKA.main.unload();">
+<div id="plugins">
+<object id="pluginObjectTVMW" classid="clsid:SAMSUNG-INFOLINK-TVMW"></object>
+<object id="pluginObjectNNavi" classid="clsid:SAMSUNG-INFOLINK-NNAVI"></object>
+<object id="pluginObjectAppCommon" classid="clsid:SAMSUNG-INFOLINK-APPCOMMON"></object>
+</div>
+<div id="shade">
+<div id="menu"><div id="brand">EkaTV</div><div id="brandsub" class="muted small">Diagnostics {{version}}</div></div>
+<div id="clock"></div>
+<div id="content"></div>
+<div id="hint"></div>
+</div>
+<div id="overlay">
+<div id="frame"></div>
+<div id="panel"><div class="title">Kanallar</div></div>
+<div id="toast"></div>
+<div id="ask"></div>
+</div>
+<a id="anchor" href="javascript:void(0);"></a>
+</body>
+</html>

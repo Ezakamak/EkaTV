@@ -1,0 +1,8 @@
+{
+  "id": "EkaTVTickerTest",
+  "title": "EkaTV Ticker Test",
+  "description": "EkaTV Ticker Test",
+  "default": false,
+  "styles": ["apps/ticker-test/src/app.css"],
+  "scripts": ["packages/core/base.js", "packages/platform-orsay/plugins.js", "packages/platform-orsay/system.js", "apps/ticker-test/src/main.js"]
+}

@@ -1,0 +1,7 @@
+html, body { margin: 0; padding: 0; width: 960px; height: 540px; overflow: hidden; background: transparent; font-family: Arial, Helvetica, sans-serif; color: #f1f2f4; }
+#plugins { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+#plugins object { position: absolute; width: 0; height: 0; }
+#anchor { position: absolute; left: -100px; top: -100px; }
+#strip { position: absolute; left: 48px; bottom: 30px; width: 824px; padding: 14px 20px; background: #14161a; background: rgba(16, 18, 22, 0.88); border-radius: 6px; }
+#line1 { font-size: 22px; line-height: 30px; font-weight: bold; }
+#line2 { font-size: 16px; line-height: 23px; color: #c3c9d0; }
