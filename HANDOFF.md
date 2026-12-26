@@ -1,18 +1,18 @@
 # Devir notu
 
-**Nerede kaldık:** v0.1.0 kodu hazır. Kurulum komutu ancak GitHub Releases'te v0.1.0 yayınlanınca çalışır. Sonraki adım
-UE46F8000'den gelecek ilk rapor; bundan sonraki her karar ona bağlı.
+**Nerede kaldık:** Diagnostics UE46F8000'de geçti (bkz. `HARDWARE_TESTS.md`). Ana uygulama `apps/ekatv` 0.2.0 yazıldı,
+simülatörde çalışıyor, televizyonda denenmedi. GitHub Release henüz yok; paketler elle veriliyor.
 
 **Rapor gelince:** `HARDWARE_TESTS.md` içindeki karar tablosunu uygula, sonucu aynı dosyaya ve `COMPATIBILITY.md`'ye yaz.
 Önce şu satırlara bak: `C.tam`, `B.liste`, `B.modlar`, `B.degistir`, `A.webapis`, `F.upnp`.
 
 **Bilinen belirsizlikler**
 
-- Samsung belgesi uygulama içinde canlı yayını "US and Korea only" diye sınırlıyor. Üçüncü taraf örnekler aksini gösteriyor.
-- `FindChannel` için uydu modu belgesiz; uygulama 0–15 arasını yoklar.
-- `SetScreenRect` tabanı 960x540 mı 1280x720 mi, kaynaklar çelişiyor; uygulama üçünü de sorar.
+- Bazı kanal kayıtlarının adı boş; açılınca ad gelip gelmediği bilinmiyor (`data.js` `learn`).
+- EPG çağrıları denenen kanalda boş döndü. Başka kanalda veya biraz bekleyince gelir mi, bilinmiyor.
+- Uygulama açıkken Menu ve Source tuşlarının televizyonun kendi menüsünü açtığı denenmedi.
+- Ana ekrandaki geçişlerin bu işlemcide ne kadar akıcı olduğu ölçülmedi.
 - Eşitlemenin diğer uygulamaları silmesi üçüncü taraf bilgisidir.
-- `apps/ekatv` yok; P3 doğrulanmadan yazılmayacak.
 
 **Yeni sürüm:** `package.json` içindeki `version` ve `releaseDate`, `ekatv_install.py` içindeki `INSTALLER_VERSION`,
 `docs/release-notes.md` ve `CHANGELOG.md` güncellenir; `npm run all && npm run test:e2e`; `vX.Y.Z` etiketi gönderilir

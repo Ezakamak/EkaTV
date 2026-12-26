@@ -3,15 +3,16 @@
 Samsung'un desteğini bıraktığı 2011–2015 Orsay televizyonlar için açık kaynaklı televizyon arayüzü projesi.
 [English](README.md)
 
-**Durum: donanım fizibilitesi.** Yayında olan şey bir teşhis uygulamasıdır, ürünün kendisi değil. Uydu kanallarına
-erişimin gerçek televizyonda çalıştığı **henüz kanıtlanmadı**. Ana arayüze bu kanıt gelmeden başlanmayacak.
+**Durum: başlangıç aşaması.** Teşhis uygulaması gerçek bir UE46F8000'de uydu kanallarını okudu, canlı yayını arayüzün
+arkasında gösterdi ve kanal değiştirdi. Ana uygulama yazıldı ama **şimdilik yalnızca simülatörde çalıştı**. GitHub'da
+henüz sürüm yok; aşağıdaki kurulum komutu sürüm yayınlanınca çalışır.
 
 | Parça | Durum |
 |---|---|
-| EkaTV Diagnostics | Kod hazır, simülatörde çalışıyor, televizyonda denenmedi |
+| EkaTV Diagnostics | UE46F8000'de çalıştı |
 | EkaTV Ticker Test | Kod hazır, televizyonda denenmedi; Avrupa'da çalışması düşük olasılık |
-| iPhone kurulum aracı | Bilgisayarda uçtan uca denendi, iPhone'da denenmedi |
-| EkaTV ana arayüz | Başlanmadı |
+| iPhone kurulum aracı | iPhone'dan televizyona paket yükledi |
+| EkaTV ana uygulama | 0.2.0; simülatörde çalışıyor, televizyonda denenmedi |
 
 İlk hedef cihaz: **UE46F8000**, firmware T-FXPDEUC-1136.0, dahili DVB-S2.
 

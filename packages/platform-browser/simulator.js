@@ -3,6 +3,8 @@
  * Gerçek platform-orsay kodu bu sahte Orsay katmanıyla konuşur. Burada geçen bir
  * test yalnızca kodun kendi içinde tutarlı olduğunu gösterir.
  *
+ * &nameless=1: 8-40 arası adsız (gerçek raporda görülen durum); açılınca adını söyler.
+ * &epg=none: gerçek cihazdaki gibi program bilgisi -1 döner.
  * Hata taklitleri: &current=minus &stale=1 &keys=fail
  * Adres seçenekleri: ?channels=1200 &satmode=4 &tune=sef|none &video=setsource|none &rect=sef960 &ver=1.2.14 &nosef=1
  */
@@ -15,7 +17,7 @@
   var state = { at: 4, source: opt.source ? parseInt(opt.source, 10) : 0, rect: [-1, 0, 0, 0], volume: 12, visible: opt.video === undefined, list: [], keys: {}, tvEvent: null, exited: null };
   var FAKE_CHANNELS = [];
   for (var i = 0; i < total; i += 1) {
-    FAKE_CHANNELS.push({ major: i + 1, minor: 65534, name: 'Deneme Kanalı ' + (i + 1), type: 8, ptc: 100 + Math.floor(i / 8), sid: 1000 + i, tsid: 40 + Math.floor(i / 8), onid: 1070 });
+    FAKE_CHANNELS.push({ major: i + 1, minor: 65534, name: opt.nameless && i >= 7 && i < 40 ? '' : 'Deneme Kanalı ' + (i + 1), type: 8, ptc: 100 + Math.floor(i / 8), sid: 1000 + i, tsid: 40 + Math.floor(i / 8), onid: 1070 });
   }
   function now() { return FAKE_CHANNELS[state.at]; }
   function fire(id) { setTimeout(function () { if (state.tvEvent && state.tvEvent.OnEvent) { state.tvEvent.OnEvent('0', String(id), ''); } }, 40); }
@@ -96,7 +98,11 @@
       info: { getModel: function () { return 'SIMULATOR'; }, getFirmware: function () { return 'SIMULATOR'; }, getEpochTime: function () { return Math.floor(new Date().getTime() / 1000); } },
       channel: {
         getCurrentChannel: function () {
-          if (opt.current !== 'minus') { return info(now()); }
+          if (opt.current !== 'minus') {
+            var c = info(now());
+            if (!c.channelName) { c.channelName = c.serviceName = 'Öğrenilen ' + c.major; }
+            return c;
+          }
           return { ptc: -1, major: -1, minor: -1, programNumber: -1, transportStreamID: -1, originalNetworkID: -1, channelName: '-1', serviceName: '-1' };
         },
         /* Gerçek dosyadaki davranış: bitiş indeksi verilmezse boş liste. */
@@ -108,7 +114,7 @@
           if (opt.tune === undefined) { tuneTo(byMajor(o.major)); }
           setTimeout(function () { ok(); }, 0);
         },
-        getCurrentProgram: function () { return { title: 'Örnek program', startTime: 0, duration: 3600 }; },
+        getCurrentProgram: function () { return opt.epg === 'none' ? { title: '-1', startTime: -4, duration: -1 } : { title: 'Örnek program', startTime: 0, duration: 3600 }; },
         getProgramList: function (c, t, ok) { setTimeout(function () { ok([{ title: 'Örnek sonraki', startTime: t + 1800, duration: 1800 }]); }, 50); }
       },
       window: {

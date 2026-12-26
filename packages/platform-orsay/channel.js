@@ -194,6 +194,24 @@ EKA.orsay.channel = (function () {
     setTimeout(function () { probeMode(0); }, 50);
   }
 
+  /*
+   * Hızlı yol: UE46F8000'de FindChannel mod 0 bütün uydu listesini veriyor (1,4 sn). Liste izlenen
+   * kanalı içermiyorsa ya da boşsa bütün modları deneyen load() çalışır.
+   */
+  function loadFast(journal, cb) {
+    var id = 'liste.sef0';
+    var now = current();
+    if (journal.hasCrashed(id)) { load(journal, null, cb); return; }
+    journal.begin(id);
+    loadSef(0, null, function () { return false; }, function (err, raw, ms) {
+      journal.end();
+      if (err || !raw.length || (now.ok && contains(raw, now.channel) < 0)) { load(journal, null, cb); return; }
+      var out = { ok: true, channels: [], via: 'SEF mod 0', ms: ms, hasCurrent: now.ok, errors: [] };
+      for (var i = 0; i < raw.length; i += 1) { out.channels.push(EKA.channels.normalize(raw[i])); }
+      cb(out);
+    });
+  }
+
   /* Televizyon olaylarını numarasıyla kaydeder; sinyal var/yok kanıtı buradan gelir. */
   var events = [];
   var EVENTS = { 101: 'sinyal yok', 102: 'ayar başladı', 103: 'ayar başarılı', 110: 'desteklenmeyen sinyal', 113: 'kanal değişti',
@@ -247,8 +265,9 @@ EKA.orsay.channel = (function () {
     list.push({ name: 'Eski SetChannel', run: function () { return P.legacy('WINDOW').SetChannel(major, minor); } });
     return list;
   }
-  /* cb({ ok, method, ms, channel, tries, events }) */
-  function tune(ch, journal, cb) {
+  /* cb({ ok, method, ms, channel, tries, events }). stopped() true olunca kalan yollar denenmez. */
+  function tune(ch, journal, cb, stopped) {
+    function halted() { return !!stopped && stopped(); }
     var out = { ok: false, method: null, ms: 0, channel: null, tries: [], events: [] };
     var began = new Date().getTime();
     if (ch.major === null || isNaN(parseInt(ch.major, 10))) { out.tries.push('kanalda major yok'); cb(out); return; }
@@ -256,12 +275,13 @@ EKA.orsay.channel = (function () {
     function finish() { out.events = eventsSince(began); cb(out); }
     (function next() {
       var m = methods.shift();
-      if (!m) { finish(); return; }
+      if (!m || halted()) { finish(); return; }
       var id = 'kanal.' + m.name;
       if (journal.hasCrashed(id)) { out.tries.push(m.name + ': önceki açılışta dondu'); next(); return; }
       var r = journal.guard(id, m.run);
       if (!r.ok) { out.tries.push(m.name + ': ' + r.error); next(); return; }
-      waitFor(function (c) { return EKA.channels.same(ch, c) === true; }, 5000, function (ok, c, ms) {
+      waitFor(function (c) { return halted() || EKA.channels.same(ch, c) === true; }, 5000, function (ok, c, ms) {
+        ok = ok && EKA.channels.same(ch, c) === true;
         out.tries.push(m.name + ': dönüş ' + r.value + (ok ? ', doğrulandı' : ', kanal değişmedi'));
         out.channel = c;
         if (!ok) { next(); return; }
@@ -310,7 +330,7 @@ EKA.orsay.channel = (function () {
   }
 
   return {
-    current: current, currentType: currentType, load: load, tune: tune, seek: seek, send: send, program: program, schedule: schedule,
+    current: current, currentType: currentType, load: load, loadFast: loadFast, tune: tune, seek: seek, send: send, program: program, schedule: schedule,
     listen: listen, eventsSince: eventsSince, eventName: function (id) { return EVENTS[id] || 'olay'; },
     typeName: function (t) { return TYPES[t] || null; }
   };

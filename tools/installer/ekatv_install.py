@@ -39,9 +39,10 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-INSTALLER_VERSION = '0.1.0'
+INSTALLER_VERSION = '0.2.0'
 RELEASES = 'https://github.com/Ezakamak/EkaTV/releases'
 HOTSPOT_IP = '172.20.10.1'
+MAIN_ID = 'EkaTV'
 TICKER_ID = 'EkaTVTickerTest'
 DIAGNOSTICS_ID = 'EkaTVDiagnostics'
 USER_AGENT = 'ekatv-installer/' + INSTALLER_VERSION
@@ -876,6 +877,15 @@ def choose_address(explicit=None, ours=is_ours, routes=route_addresses):
 
 # ------------------------------------------------------------------------- sunucu
 
+def main_entry(entries):
+    """Kullanıcıya açması söylenecek uygulama."""
+    for wanted in (MAIN_ID, DIAGNOSTICS_ID):
+        for entry in entries:
+            if entry.id == wanted:
+                return entry
+    return entries[0]
+
+
 class Site:
     """Sunulabilecek her şey burada, bellekte sayılıdır; URL hiçbir zaman dosya yoluna çevrilmez."""
 
@@ -900,15 +910,13 @@ class Site:
 
     def delivered(self, entry):
         say('✔ Paket gönderildi: %s (%s)' % (entry.title, human(entry.size)))
-        if entry.id == DIAGNOSTICS_ID:
-            say('  Eşitleme bitince televizyonda "%s" uygulamasını aç.\n'
-                '  Bu ekran açık kalsın: test raporu buraya gelecek.' % entry.title)
         with self.lock:
             before = len(self.sent)
             self.sent.add(entry.id)
             finished = before < len(self.sent) == len(self.entries)
         if finished:
-            say('✔ Listedeki bütün paketler gönderildi.')
+            say('✔ Listedeki bütün paketler gönderildi.\n'
+                '  Eşitleme bitince televizyonda "%s" uygulamasını aç.' % main_entry(self.entries).title)
 
     def playing(self, entry):
         with self.lock:
@@ -1376,7 +1384,7 @@ def soften_ctrl_c():
 def serve(entries, media, address, port, reports_dir, keyboard=None):
     service = Service(address, port, Site(entries, reports_dir, media))
     service.start()
-    first = next((e for e in entries if e.id == DIAGNOSTICS_ID), entries[0])
+    first = main_entry(entries)
     shown = address.ip if service.port == 80 else '%s:%d' % (address.ip, service.port)
     say('\n'.join([
         '', '=' * 40, ' TELEVİZYONDA YAPILACAKLAR', '=' * 40,

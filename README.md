@@ -2,15 +2,16 @@
 
 An open source TV interface project for 2011–2015 Samsung Orsay TVs that Samsung no longer supports. [Türkçe](README.tr.md)
 
-**Status: hardware feasibility.** What is published is a diagnostics app, not the product. Access to the built-in
-satellite tuner is **not yet proven on a real TV**, and the main interface will not be started until it is.
+**Status: early.** On a real UE46F8000 the diagnostics app read the satellite channel list, showed live TV under a
+transparent page and changed channels. The main app exists but **has only been run in the simulator so far**. There is
+no GitHub release yet, so the install command below does not work until one is published.
 
 | Part | Status |
 |---|---|
-| EkaTV Diagnostics | Code complete, runs in the simulator, not tested on a TV |
+| EkaTV Diagnostics | Ran on a UE46F8000 |
 | EkaTV Ticker Test | Code complete, not tested on a TV; unlikely to work in Europe |
-| iPhone installer | Tested end to end on a computer, not on an iPhone |
-| EkaTV main interface | Not started |
+| iPhone installer | Installed packages on the TV from an iPhone |
+| EkaTV main app | 0.2.0, runs in the simulator, not tested on a TV |
 
 First target: **UE46F8000** (2013), firmware T-FXPDEUC-1136.0, built-in DVB-S2.
 

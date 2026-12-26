@@ -7,9 +7,9 @@ sorularak doğrulanır. Raporda `*` işaretli satırlar kullanıcı cevabıdır.
 
 Ön koşul: bir uydu kanalı açık, ses duyulur düzeyde.
 
-- [ ] Rehberli test baştan sona bitti
-- [ ] Rapor telefona ulaştı
-- [ ] Exit ile çıkınca yayın normal döndü (sonraki açılışta uygulama sorar)
+- [x] Rehberli test baştan sona bitti
+- [x] Rapor telefona ulaştı
+- [x] Exit ile çıkınca yayın normal döndü (sonraki açılışta uygulama sorar)
 - [ ] Emby ve Media Station X hâlâ duruyor mu?
 
 | Kod | Soru | Neye karar verir |
@@ -39,4 +39,23 @@ açılışın saatini kaydeder.
 
 ## Sonuçlar
 
-Henüz gerçek cihaz raporu yok.
+### 26.12.2026, UE46F8000, Diagnostics 0.1.0
+
+`C.tam C.ses C.menu C.kucuk C.geri B.aktif B.liste B.degistir B.goruntu B.don C.cikis` geçti; donan adım yok. Karar: P5.
+
+- Kanal listesi: SEF mod 0 ve mod 4 aynı 529 kaydı verdi, bütün tipler 8 (SDTV). 8–40 arası kayıtların adı boş.
+- Kanal açma: `webapis.tune`. Aktif kanal 10 ms sonra yeni kanalı bildirdi; bu, görüntünün geldiğini tek başına
+  kanıtlamaz, görüntüyü kullanıcı onayladı.
+- EPG: `getCurrentProgram` `title=-1`, `getProgramList` 0 program.
+- Kumanda: 28 tuş geldi. Basılı tutma tekrarı görülmedi (`D.tekrar` 0). Play/Pause/Stop/RW/FF/Pre-Ch denenmedi.
+- Ağ: HTTP ve 4 HTTPS sunucusundan 3'ü açıldı. `F.upnp` bağlanamadı.
+- Yanıtlanmayan: Emby eşitlemeden sonra duruyor mu?
+
+## Tur 3: ana uygulama (EkaTV 0.2.0)
+
+- [ ] Açılışta ana ekran geliyor, arkada yayın kesilmeden sürüyor
+- [ ] Kartlar arasında gezinme akıcı
+- [ ] OK ile kanal listesi, listeden kanal açma
+- [ ] Kanal +/- ve rakamla kanal
+- [ ] Favori ekleme; uygulamayı kapatıp açınca favori duruyor
+- [ ] Exit sonrası normal yayın

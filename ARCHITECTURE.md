@@ -12,7 +12,8 @@ tools/installer         iPhone / a-Shell kurulum aracı
 ```
 
 `apps/<ad>/app.json` hangi dosyaların tek `app.js` içinde birleşeceğini söyler. Modül yükleyici yoktur; her şey `EKA`
-nesnesinin altındadır. `apps/ekatv` bilerek yok: uydu erişimi doğrulanınca eklenecek.
+nesnesinin altındadır. `apps/ekatv` uydu erişimi gerçek televizyonda
+doğrulandıktan sonra eklendi; yayını kapatmaz, bütün ekranlarını saydam sayfanın üstüne çizer.
 
 ## Kararlar
 

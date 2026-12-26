@@ -1,0 +1,63 @@
+/* Yayın HTML'in altındadır; bütün ekranlar onun üstünde yarı saydam durur. Güvenli alan 64/40 px. */
+#home, #panel, #settings, #search, #banner, #digits, #toast { position: absolute; display: none; }
+#home, #search { left: 0; top: 0; width: 1280px; height: 720px; overflow: hidden; }
+.row { border-radius: 10px; }
+.row.focus { background: #f5f5f7; color: #101216; }
+.row.focus .muted { color: #4d545d; }
+
+#scrim { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; background: rgba(12, 13, 16, 0.6);
+  background: -webkit-linear-gradient(top, rgba(12, 13, 16, 0.72) 0, rgba(12, 13, 16, 0.2) 150px, rgba(12, 13, 16, 0.3) 230px, rgba(12, 13, 16, 0.9) 400px, rgba(12, 13, 16, 0.96) 720px);
+  background: linear-gradient(to bottom, rgba(12, 13, 16, 0.72) 0, rgba(12, 13, 16, 0.2) 150px, rgba(12, 13, 16, 0.3) 230px, rgba(12, 13, 16, 0.9) 400px, rgba(12, 13, 16, 0.96) 720px); }
+#hactions { position: absolute; left: 44px; top: 40px; width: 960px; height: 52px; }
+.action { float: left; height: 48px; line-height: 48px; padding: 0 22px; border-radius: 24px; color: #e4e6ea; }
+.action.focus { background: #f5f5f7; color: #101216; }
+#hclock { position: absolute; right: 64px; top: 40px; font-size: 34px; line-height: 48px; font-weight: bold; }
+#hname { position: absolute; left: 64px; top: 246px; width: 1152px; height: 68px; font-size: 56px; line-height: 68px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hprogram { position: absolute; left: 66px; top: 316px; width: 760px; height: 32px; color: #d5d9de; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hdate { position: absolute; right: 64px; top: 316px; color: #d5d9de; }
+.hhead { position: absolute; left: 64px; font-size: 20px; line-height: 26px; font-weight: bold; color: #b4bac3; }
+.hrow { position: absolute; left: 0; width: 1280px; height: 128px; padding-left: 64px; overflow: hidden; }
+.hempty { margin-top: 20px; }
+.tile { float: left; position: relative; width: 176px; height: 100px; margin: 12px 19px 0 0; border-radius: 12px; overflow: hidden; -webkit-transition: -webkit-transform 0.14s ease-out; transition: transform 0.14s ease-out; }
+.t0 { background: #2c3a4b; } .t1 { background: #3b3148; } .t2 { background: #2b4340; } .t3 { background: #4a3530; } .t4 { background: #3f4130; } .t5 { background: #343a44; }
+.tname { position: absolute; left: 14px; right: 14px; top: 14px; height: 52px; font-size: 21px; line-height: 26px; font-weight: bold; overflow: hidden; word-wrap: break-word; }
+.tno { position: absolute; left: 14px; bottom: 8px; font-size: 18px; line-height: 24px; color: #c3c9d0; }
+.tile.focus { background: #f5f5f7; color: #101216; -webkit-transform: scale(1.1); transform: scale(1.1); }
+.tile.focus .tno { color: #4d545d; }
+
+#panel, #settings { left: 0; top: 0; width: 580px; height: 720px; background: #101216; background: rgba(14, 15, 19, 0.88); }
+#tabs { position: absolute; left: 64px; top: 40px; width: 510px; height: 40px; line-height: 40px; font-size: 22px; white-space: nowrap; }
+.tab { margin-right: 24px; color: #a3abb5; }
+.tab.on { color: #fff; font-weight: bold; }
+#listbox, #setbox { position: absolute; left: 46px; top: 94px; width: 500px; }
+#empty { position: absolute; left: 64px; top: 108px; width: 460px; }
+#count { position: absolute; left: 64px; top: 622px; }
+.foot { position: absolute; left: 64px; top: 650px; }
+.no { display: inline-block; width: 68px; color: #a3abb5; }
+.row.focus .no { color: #4d545d; }
+.on { color: #f2b84b; }
+.row.focus .on { color: #101216; font-weight: bold; }
+.row .star { width: 10px; height: 10px; margin-top: 21px; padding: 0; border-radius: 5px; background: #f2b84b; }
+.ptitle { position: absolute; left: 64px; top: 40px; font-size: 32px; line-height: 40px; font-weight: bold; }
+#sethelp { position: absolute; left: 64px; top: 536px; width: 470px; height: 140px; overflow: hidden; }
+
+#search { background: #101216; background: rgba(14, 15, 19, 0.92); }
+#squery { position: absolute; left: 64px; top: 98px; width: 468px; height: 52px; line-height: 52px; font-size: 30px; border-bottom: 2px solid #4a525d; white-space: pre; overflow: hidden; }
+#sgrid { position: absolute; left: 64px; top: 176px; width: 480px; }
+.skey { float: left; width: 68px; height: 56px; line-height: 56px; margin: 0 12px 12px 0; text-align: center; border-radius: 10px; background: #262a31; }
+.skey.wide { width: 148px; }
+.skey.focus { background: #f5f5f7; color: #101216; }
+#snote { position: absolute; left: 640px; top: 112px; }
+#sresults { position: absolute; left: 622px; top: 176px; width: 594px; }
+
+#banner { left: 64px; top: 560px; width: 1152px; height: 120px; background: #101216; background: rgba(14, 15, 19, 0.88); border-radius: 16px; }
+#bnumber { position: absolute; left: 32px; top: 30px; width: 130px; font-size: 52px; line-height: 60px; font-weight: bold; }
+#bname { position: absolute; left: 170px; top: 20px; width: 760px; height: 44px; font-size: 34px; line-height: 44px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#bstar { position: absolute; right: 32px; top: 26px; font-size: 20px; color: #f2b84b; }
+#binfo { position: absolute; left: 170px; top: 64px; width: 940px; height: 32px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#bbar { position: absolute; left: 170px; top: 102px; width: 940px; height: 4px; background: #4a525d; display: none; }
+#bfill { width: 0; height: 4px; background: #f5f5f7; }
+
+#digits { right: 64px; top: 40px; padding: 8px 24px; font-size: 40px; line-height: 52px; font-weight: bold; background: #101216; border-radius: 12px; }
+#toast { left: 620px; top: 104px; max-width: 560px; padding: 10px 20px; background: #101216; border-radius: 10px; }
+#plugins object { position: absolute; width: 0; height: 0; }

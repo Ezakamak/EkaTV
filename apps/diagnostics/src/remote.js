@@ -66,7 +66,7 @@ EKA.remote = (function () {
 
   return {
     id: 'kumanda', prefix: 'D.', title: 'Kumanda',
-    lead: 'Kumandadaki tuşlara birer kez bas, birini de basılı tut. Exit uygulamayı kapatır; onu en sona bırak.',
+    lead: 'Kumandadaki tuşlara birer kez bas, birini de basılı tut. Exit’e basma: uygulamayı kapatır, gönderilmemiş rapor silinir.',
     hint: 'Bitirmek için RETURN tuşuna iki kez bas',
     build: function (root) {
       var top = ui.el('div', '');

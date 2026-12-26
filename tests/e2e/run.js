@@ -8,6 +8,7 @@ const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..', '..');
 const SHOTS = path.join(ROOT, 'test-results');
 const PAGE = 'file://' + path.join(ROOT, 'dist/sim/EkaTVDiagnostics/index.html');
+const MAIN = 'file://' + path.join(ROOT, 'dist/sim/EkaTV/index.html');
 const TICKER = 'file://' + path.join(ROOT, 'dist/sim/EkaTVTickerTest/index.html');
 fs.mkdirSync(SHOTS, { recursive: true });
 
@@ -30,7 +31,7 @@ async function open(url) {
     return r.fulfill({ headers: h, body: '{"ok":true}' });
   });
   await page.goto(url);
-  await page.waitForFunction(() => document.querySelector('.row.focus') || document.getElementById('strip'));
+  await page.waitForFunction(() => document.querySelector('.row.focus') || document.getElementById('strip') || document.getElementById('banner'));
   return page;
 }
 const text = (page, sel) => page.evaluate((s) => { const n = document.querySelector(s); return n ? n.textContent : ''; }, sel);
@@ -185,6 +186,171 @@ const tests = {
     for (const code of [29460, 88, 68, 65]) assert.ok(keys[code]);
   }
 };
+/* ---- Ana uygulama. Varsayılan seçenekler gerçek UE46F8000 raporuna benzetildi. ---- */
+const REAL = '?satmode=0&channels=529&nameless=1&epg=none';
+const press = async (page, ...keys) => { for (const k of keys) await page.keyboard.press(k); };
+const shown = (page, id) => page.evaluate((i) => window.getComputedStyle(document.getElementById(i)).display === 'block', id);
+const tunedTo = (page, number) => page.waitForFunction((n) => window.EKA_SIM.state.at === n - 1 && window.EKA.live.current().major === n, number);
+async function openMain(query) {
+  const page = await open(MAIN + (query === undefined ? REAL : query));
+  await page.waitForFunction(() => window.EKA.app && !window.EKA.app.loading());
+  assert.ok(await shown(page, 'home'), 'ana ekranla açılmalı');
+  await page.keyboard.press('Backspace');
+  return page;
+}
+Object.assign(tests, {
+  async 'ana: açılışta yayın ve bilgi paneli, hızlı liste yolu'() {
+    const page = await openMain();
+    assert.ok(await shown(page, 'banner'));
+    assert.ok((await text(page, '#banner')).includes('Deneme Kanalı 5'));
+    assert.strictEqual(await page.evaluate(() => window.EKA.app.listVia()), 'SEF mod 0');
+    assert.strictEqual(await page.evaluate(() => window.EKA.data.all().length), 529);
+    assert.strictEqual(await page.evaluate(() => window.EKA.data.named().length), 496);
+    assert.ok(!(await text(page, '#binfo')).includes('-1'));
+    await shot(page, '20-yayin');
+    await page.waitForFunction(() => document.getElementById('banner').style.display === 'none', null, { timeout: 9000 });
+    assert.deepStrictEqual(page.errors, []);
+  },
+  async 'ana: hızlı yol kanalı bulamazsa bütün modlar denenir'() {
+    const page = await openMain('?satmode=4');
+    assert.strictEqual(await page.evaluate(() => window.EKA.app.listVia()), 'SEF mod 4');
+  },
+  async 'ana: listeden kanal, favori, sekmeler'() {
+    const page = await openMain();
+    await press(page, 'Enter');
+    assert.ok(await shown(page, 'panel'));
+    assert.ok(!(await shown(page, 'banner')));
+    await press(page, 'ArrowDown', 'ArrowDown', 'y');
+    assert.ok((await text(page, '#toast')).includes('favorilere eklendi'));
+    await shot(page, '21-liste');
+    assert.strictEqual((await text(page, '#panel .row.focus')).trim(), '7Deneme Kanalı 7');
+    await press(page, 'Enter');
+    await tunedTo(page, 7);
+    assert.ok(!(await shown(page, 'panel')));
+    await press(page, 'Enter', 'ArrowRight');
+    assert.ok((await text(page, '#panel .row.focus')).includes('Deneme Kanalı 7'));
+    await press(page, 'ArrowRight', 'ArrowRight');
+    assert.ok((await text(page, '#count')).includes('/ 529'));
+    assert.strictEqual(await page.evaluate(() => document.querySelectorAll('#panel .row').length), 10);
+    await press(page, 'Backspace');
+    assert.ok(!(await shown(page, 'panel')));
+    assert.deepStrictEqual(page.errors, []);
+  },
+  async 'ana: kanal tuşu adsızları atlar, art arda basınca yalnız sonuncu açılır'() {
+    const page = await openMain();
+    await page.evaluate(() => { window.EKA_SIM.calls.length = 0; });
+    await press(page, 'PageUp', 'PageUp', 'PageUp');
+    await tunedTo(page, 41);
+    assert.strictEqual(await page.evaluate(() => window.EKA_SIM.calls.filter((c) => c === 'webapis.tune').length), 1);
+    await press(page, 'PageDown');
+    await tunedTo(page, 7);
+  },
+  async 'ana: yavaş kanal değişirken yeni istek eskisini geri getirmez'() {
+    const page = await openMain(REAL + '&tune=sef');
+    await press(page, '4', '1', 'Enter');
+    await page.waitForTimeout(600);
+    await press(page, '5', '0', 'Enter');
+    await tunedTo(page, 50);
+    await page.waitForTimeout(1500);
+    assert.strictEqual(await page.evaluate(() => window.EKA_SIM.state.at), 49);
+    assert.ok(!(await page.evaluate(() => window.EKA_SIM.calls.join())).includes('Eski'));
+  },
+  async 'ana: rakamla kanal, adsız kanalın adı öğrenilir, 0 önceki kanal'() {
+    const page = await openMain();
+    await page.waitForTimeout(3100);
+    await press(page, '1', '2');
+    assert.ok((await text(page, '#digits')).includes('12'));
+    await tunedTo(page, 12);
+    await page.waitForFunction(() => document.getElementById('bname').textContent === 'Öğrenilen 12');
+    assert.strictEqual(await page.evaluate(() => window.EKA.data.named().length), 497);
+    await press(page, '0');
+    await tunedTo(page, 5);
+    await press(page, '9', '9', '9', 'Enter');
+    assert.ok((await text(page, '#toast')).includes('999 numaralı kanal yok'));
+  },
+  async 'ana: ana ekran, kartlar, yayın kesilmez'() {
+    const page = await openMain();
+    await page.evaluate(() => { const D = window.EKA.data; [0, 1, 2, 3, 4, 5, 6, 44].forEach((i) => D.toggleFav(D.all()[i])); [50, 60, 1].forEach((i) => D.watched(D.all()[i])); });
+    await page.evaluate(() => { window.EKA_SIM.calls.length = 0; });
+    await press(page, 'Backspace');
+    assert.ok(await shown(page, 'home'));
+    await press(page, 'ArrowRight');
+    await page.waitForTimeout(250);
+    await shot(page, '22-ana-ekran');
+    assert.strictEqual(await page.evaluate(() => window.EKA_SIM.calls.filter((c) => /SetChannel|SetSource|SetScreenRect/.test(c)).length), 0);
+    for (let i = 0; i < 8; i++) await press(page, 'ArrowRight');
+    assert.ok((await text(page, '#home .tile.focus')).includes('45'));
+    await press(page, 'ArrowDown');
+    assert.strictEqual(await page.evaluate(() => document.querySelectorAll('#home .focus').length), 1);
+    await press(page, 'ArrowRight', 'Enter');
+    await tunedTo(page, 61);
+    assert.ok(!(await shown(page, 'home')));
+    await press(page, 'Backspace', 'ArrowUp', 'ArrowUp', 'ArrowUp');
+    assert.strictEqual(await text(page, '#home .action.focus'), 'Canlı TV');
+    await press(page, 'Backspace');
+    assert.ok(!(await shown(page, 'home')));
+    assert.strictEqual(await page.evaluate(() => window.EKA_SIM.state.exited), null);
+    assert.deepStrictEqual(page.errors, []);
+  },
+  async 'ana: favori yokken odak kaybolmaz'() {
+    const page = await openMain();
+    await press(page, 'Backspace');
+    await shot(page, '23-ana-ekran-bos');
+    assert.strictEqual(await text(page, '#home .focus'), 'Canlı TV');
+    await press(page, 'ArrowDown', 'ArrowDown');
+    assert.strictEqual(await page.evaluate(() => document.querySelectorAll('#home .focus').length), 1);
+  },
+  async 'ana: arama'() {
+    const page = await openMain();
+    await press(page, 'r', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Enter');
+    assert.strictEqual(await text(page, '#squery'), 'D');
+    await press(page, '5', 'ArrowLeft');
+    assert.ok((await text(page, '#snote')).includes('Sonuç yok'));
+    for (let i = 0; i < 6; i++) await press(page, 'ArrowDown');
+    await press(page, 'ArrowRight', 'Enter', 'Enter');
+    assert.ok((await text(page, '#squery')).includes('Kanal adı'));
+    await press(page, '1', '1', '1');
+    await press(page, 'ArrowRight', 'ArrowRight');
+    await shot(page, '24-arama');
+    await press(page, 'Enter');
+    await tunedTo(page, 111);
+    assert.deepStrictEqual(page.errors, []);
+  },
+  async 'ana: ayarlar kalıcı, silme iki kez sorar'() {
+    const page = await openMain();
+    await page.evaluate(() => { const D = window.EKA.data; D.toggleFav(D.all()[0]); });
+    await press(page, 't', 'Enter');
+    assert.ok((await text(page, '#settings .row.focus')).includes('Canlı yayın'));
+    await shot(page, '25-ayarlar');
+    await press(page, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter');
+    assert.strictEqual(await page.evaluate(() => window.EKA.data.favs().length), 1);
+    await press(page, 'Enter');
+    assert.strictEqual(await page.evaluate(() => window.EKA.data.favs().length), 0);
+    await page.reload();
+    await page.waitForFunction(() => window.EKA.app && !window.EKA.app.loading());
+    assert.ok(!(await shown(page, 'home')) && await shown(page, 'banner'));
+  },
+  async 'ana: kanal değişmezse söyler, Exit her ekranda çıkar ve kanalda kalır'() {
+    const page = await openMain(REAL + '&tune=none');
+    await press(page, 'PageUp');
+    await page.waitForFunction(() => document.getElementById('toast').textContent.includes('açılamadı'), null, { timeout: 25000 });
+    assert.strictEqual(await page.evaluate(() => window.EKA.live.current().major), 5);
+    for (const keys of [[], ['Enter'], ['Backspace'], ['r'], ['t']]) {
+      const p = await openMain();
+      await press(p, ...keys, 'End');
+      assert.strictEqual(await p.evaluate(() => window.EKA_SIM.state.exited), 'exit', keys.join());
+      assert.strictEqual(await p.evaluate(() => window.EKA_SIM.state.at), 4);
+    }
+  },
+  async 'ana: SEF olmadan da açılır; Menu, Source ve ses televizyonda kalır'() {
+    const page = await openMain('?nosef=1');
+    assert.strictEqual(await page.evaluate(() => window.EKA.data.all().length), 320);
+    assert.deepStrictEqual(page.errors, []);
+    const other = await openMain();
+    const keys = await other.evaluate(() => window.EKA_SIM.state.keys);
+    for (const code of [7, 11, 27, 262, 222, 147]) assert.ok(!keys[code], String(code));
+  }
+});
 if (fs.existsSync(path.join(ROOT, 'dist/sim/EkaTVTickerTest'))) {
   tests['ticker test uygulaması'] = async () => {
     const page = await open(TICKER);

@@ -1,0 +1,119 @@
+/*
+ * Kanal verisi, favoriler, son izlenenler, ayarlar. Hepsi uygulamanın kendi dosyasında durur;
+ * televizyonun kanal veritabanına hiçbir şey yazılmaz.
+ */
+EKA.data = (function () {
+  var DEFAULTS = { start: 'home', banner: 5, nameless: false };
+  var RECENT_MAX = 12;
+  var all = [];
+  var byKey = {};
+  var names = {};
+  var favs = [];
+  var recents = [];
+  var settings = {};
+  var anyNamed = false;
+
+  function listOf(v) { return v && typeof v === 'object' && v.length !== undefined ? v : []; }
+  function init() {
+    names = EKA.store.get('names') || {};
+    favs = listOf(EKA.store.get('favs'));
+    recents = listOf(EKA.store.get('recents'));
+    settings = EKA.store.get('settings') || {};
+  }
+  /* Yayın kimliği: kanal numarası değişse de favori kaybolmaz. */
+  function key(c) {
+    return c.program !== null && c.tsid !== null ? c.onid + '.' + c.tsid + '.' + c.program : 'no.' + c.major;
+  }
+  function name(c) { return c.name !== null ? c.name : (names[key(c)] || null); }
+  function number(c) { return c.number !== null ? c.number : c.major; }
+  function title(c) { return name(c) || 'Adsız kanal'; }
+
+  function setChannels(list) {
+    all = list;
+    byKey = {};
+    anyNamed = false;
+    for (var i = 0; i < all.length; i += 1) {
+      var k = key(all[i]);
+      if (!byKey[k]) { byKey[k] = all[i]; }
+      if (name(all[i])) { anyNamed = true; }
+    }
+  }
+  /* Bu televizyonda bazı kayıtların adı boş geliyor. Hepsi adsızsa hiçbirini saklama. */
+  function visible(c) { return setting('nameless') || !anyNamed || name(c) !== null; }
+  function named() {
+    var out = [];
+    for (var i = 0; i < all.length; i += 1) { if (visible(all[i])) { out.push(all[i]); } }
+    return out;
+  }
+  function fromKeys(keys) {
+    var out = [];
+    for (var i = 0; i < keys.length; i += 1) { if (byKey[keys[i]]) { out.push(byKey[keys[i]]); } }
+    return out;
+  }
+  function indexOf(c) {
+    for (var i = 0; c && i < all.length; i += 1) { if (EKA.channels.same(all[i], c) === true) { return i; } }
+    return -1;
+  }
+  /* Listeden bir sonraki görünür kanal; başa/sona sarar. */
+  function step(from, dir) {
+    var at = indexOf(from);
+    if (at < 0 && dir < 0) { at = 0; }
+    for (var i = 1; i <= all.length; i += 1) {
+      var c = all[(at + dir * i + all.length * 2) % all.length];
+      if (visible(c)) { return c; }
+    }
+    return null;
+  }
+  function byNumber(n) {
+    for (var i = 0; i < all.length; i += 1) { if (String(number(all[i])) === String(n)) { return all[i]; } }
+    return null;
+  }
+  function search(text) {
+    var q = EKA.text.fold(text).replace(/^\s+|\s+$/g, '');
+    var first = [];
+    var rest = [];
+    if (!q) { return []; }
+    for (var i = 0; i < all.length; i += 1) {
+      var n = name(all[i]);
+      var at = n ? EKA.text.fold(n).indexOf(q) : -1;
+      if (at === 0 || String(number(all[i])) === q) { first.push(all[i]); } else if (at > 0) { rest.push(all[i]); }
+    }
+    return first.concat(rest);
+  }
+  /* Listede adı boş olan kanal açılınca televizyon adını söylerse sakla. */
+  function learn(item, found) {
+    if (item.name !== null || !found || found.name === null || names[key(item)] === found.name) { return; }
+    names[key(item)] = found.name;
+    EKA.store.set('names', names);
+  }
+
+  function find(list, k) {
+    for (var i = 0; i < list.length; i += 1) { if (list[i] === k) { return i; } }
+    return -1;
+  }
+  function isFav(c) { return find(favs, key(c)) >= 0; }
+  function toggleFav(c) {
+    var i = find(favs, key(c));
+    if (i >= 0) { favs.splice(i, 1); } else { favs.push(key(c)); }
+    EKA.store.set('favs', favs);
+    return i < 0;
+  }
+  function watched(c) {
+    var i = find(recents, key(c));
+    if (i === 0) { return; }
+    if (i > 0) { recents.splice(i, 1); }
+    recents.unshift(key(c));
+    recents = recents.slice(0, RECENT_MAX);
+    EKA.store.set('recents', recents);
+  }
+  function setting(k) { return settings[k] === undefined ? DEFAULTS[k] : settings[k]; }
+  function setSetting(k, v) { settings[k] = v; EKA.store.set('settings', settings); }
+
+  return {
+    init: init, setChannels: setChannels, indexOf: indexOf, step: step, byNumber: byNumber, search: search, learn: learn,
+    name: name, number: number, title: title, isFav: isFav, toggleFav: toggleFav, watched: watched, setting: setting, setSetting: setSetting,
+    all: function () { return all; }, named: named, favs: function () { return fromKeys(favs); }, recents: function () { return fromKeys(recents); },
+    clearFavs: function () { favs = []; EKA.store.set('favs', favs); },
+    clearRecents: function () { recents = []; EKA.store.set('recents', recents); }
+  };
+}());

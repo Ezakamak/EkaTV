@@ -35,8 +35,8 @@ EKA.report = (function () {
   function full() {
     var list0 = EKA.tests.channels();
     var out = [text(), '', '--- Günlük ---'].concat(EKA.log.lines());
-    out.push('', '--- Kanal listesi (ilk 40) ---');
-    for (var i = 0; i < list0.length && i < 40; i += 1) { out.push(EKA.tests.describe(list0[i])); }
+    out.push('', '--- Kanal listesi (' + list0.length + ' kayıt) ---');
+    for (var i = 0; i < list0.length && i < 1500; i += 1) { out.push(EKA.tests.describe(list0[i])); }
     return out.join('\n');
   }
   function send(cb) {
