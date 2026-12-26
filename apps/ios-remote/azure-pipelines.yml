@@ -1,0 +1,138 @@
+# EkaTV iPhone kumandası: benzeticide sınama ve ad hoc IPA. Yalnızca elle çalıştırılır.
+# İmza bilgileri "ios-signing" değişken grubundan gelir; App Store Connect'e yükleme yapılmaz.
+trigger: none
+pr: none
+
+parameters:
+  - { name: sinama, displayName: Benzeticide sınama, type: boolean, default: true }
+  - { name: ipa, displayName: Ad hoc IPA, type: boolean, default: true }
+  - { name: profilYenile, displayName: Ad hoc profili yenile (yeni aygıt kaydedince), type: boolean, default: false }
+
+variables:
+  - { name: XCODE_APP, value: /Applications/Xcode_26.5.app }
+  - { name: DIR, value: apps/ios-remote }
+
+pool:
+  vmImage: macos-26
+
+stages:
+  - ${{ if eq(parameters.sinama, true) }}:
+      - stage: sinama
+        displayName: Benzeticide sınama
+        jobs:
+          - job: test
+            timeoutInMinutes: 40
+            steps:
+              - checkout: self
+                fetchDepth: 1
+              - script: |
+                  set -euo pipefail
+                  sudo xcode-select -s "$(XCODE_APP)"
+                  xcodebuild -version
+                  curl -fsSL --retry 5 --retry-all-errors -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.49.0/xcodegen.zip
+                  unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen-dist
+                  /tmp/xcodegen-dist/xcodegen/bin/xcodegen generate
+                displayName: Xcode ve proje
+                workingDirectory: $(DIR)
+              - script: |
+                  set -euo pipefail
+                  mkdir -p build/logs
+                  (cd Core && swift test 2>&1 | tail -5)
+                  python3 scripts/sahte_tv.py build/logs/tuslar.txt 55000 6 8099 > build/logs/liste.txt 2>&1 & TV=$!
+                  trap 'kill $TV' EXIT
+                  UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; c=[x for r in sorted(d) if "iOS" in r for x in d[r] if x["name"].endswith("Pro Max")]; print(c[-1]["udid"])')
+                  xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" >/dev/null
+                  xcrun simctl status_bar "$UDID" override --time 21:41 --batteryLevel 100 --wifiBars 3 || true
+                  set +e
+                  xcodebuild test -project EkaTVRemote.xcodeproj -scheme EkaTVRemote -destination "platform=iOS Simulator,id=$UDID" \
+                    -derivedDataPath build/dd -resultBundlePath build/sonuc.xcresult CODE_SIGNING_ALLOWED=NO > build/logs/test.log 2>&1
+                  RESULT=$?
+                  grep -nE "error:|warning: .*App/|Test Case.*(passed|failed)|TEST (SUCCEEDED|FAILED|BUILD)" build/logs/test.log | head -60
+                  mkdir -p build/logs/ekran
+                  xcrun xcresulttool export attachments --path build/sonuc.xcresult --output-path build/logs/ekran || true
+                  exit $RESULT
+                displayName: Birim ve arayüz sınamaları
+                workingDirectory: $(DIR)
+              - script: |
+                  set -euo pipefail
+                  cat build/logs/tuslar.txt build/logs/liste.txt
+                  grep -q 'liste yanıtı: {"ok":true}' build/logs/liste.txt
+                  diff build/logs/tuslar.txt UITests/beklenen_tuslar.txt
+                displayName: Sahte televizyona ulaşan tuşlar
+                workingDirectory: $(DIR)
+              - task: PublishBuildArtifacts@1
+                condition: always()
+                inputs: { PathtoPublish: "$(DIR)/build/logs", ArtifactName: "sinama-$(System.JobAttempt)" }
+
+  - ${{ if eq(parameters.ipa, true) }}:
+      - stage: ipa
+        displayName: Ad hoc IPA
+        variables:
+          - group: ios-signing
+        jobs:
+          - job: ipa
+            timeoutInMinutes: 40
+            steps:
+              - checkout: self
+                fetchDepth: 1
+              - script: |
+                  set -euo pipefail
+                  sudo xcode-select -s "$(XCODE_APP)"
+                  xcodebuild -version
+                  curl -fsSL --retry 5 --retry-all-errors -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.49.0/xcodegen.zip
+                  unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen-dist
+                  /tmp/xcodegen-dist/xcodegen/bin/xcodegen generate
+                  python3 -m venv /tmp/cli-venv
+                  for i in 1 2 3 4; do
+                    /tmp/cli-venv/bin/pip install --disable-pip-version-check -q codemagic-cli-tools cryptography && break
+                    [ "$i" = 4 ] && exit 1
+                    sleep 30
+                  done
+                  echo "##vso[task.prependpath]/tmp/cli-venv/bin"
+                displayName: Xcode, proje ve imza araçları
+                workingDirectory: $(DIR)
+              - script: |
+                  set -euo pipefail
+                  umask 077
+                  printf '%s\n' "$CERTIFICATE_PRIVATE_KEY" > /tmp/dist_cert_key
+                  python3 scripts/imza.py hazirlik
+                  if [ "${{ parameters.profilYenile }}" = "True" ]; then python3 scripts/imza.py profil-sil; fi
+                  keychain initialize
+                  app-store-connect fetch-signing-files net.ekatech.ekatv --platform IOS --type IOS_APP_ADHOC \
+                    --strict-match-identifier --certificate-key=@file:/tmp/dist_cert_key --create --no-color
+                  keychain add-certificates
+                  xcode-project use-profiles --no-color
+                displayName: App ID, ad hoc profil, sertifika
+                workingDirectory: $(DIR)
+                env:
+                  APP_STORE_CONNECT_ISSUER_ID: $(ASC_ISSUER_ID)
+                  APP_STORE_CONNECT_KEY_IDENTIFIER: $(ASC_KEY_ID)
+                  APP_STORE_CONNECT_PRIVATE_KEY: $(ASC_PRIVATE_KEY)
+                  CERTIFICATE_PRIVATE_KEY: $(CERTIFICATE_PRIVATE_KEY)
+              - script: |
+                  set -euo pipefail
+                  rm -f /tmp/dist_cert_key
+                  xcode-project build-ipa --no-color --project EkaTVRemote.xcodeproj --scheme EkaTVRemote --config Release \
+                    --archive-xcargs "CURRENT_PROJECT_VERSION=$(Build.BuildId)" --ipa-directory build/ipa || {
+                      grep -hnE "error:|ARCHIVE FAILED|EXPORT FAILED" /tmp/xcodebuild_logs/*.log | head -40; exit 1; }
+                  mkdir -p build/out
+                  cp build/ipa/*.ipa "build/out/EkaTV-Kumanda-$(Build.BuildId).ipa"
+                displayName: Arşiv ve IPA
+                workingDirectory: $(DIR)
+              - script: |
+                  set -euo pipefail
+                  python3 scripts/imza.py dogrula build/out/*.ipa
+                  (cd build/out && shasum -a 256 *.ipa | tee SHA256SUMS)
+                displayName: IPA'yı doğrula
+                workingDirectory: $(DIR)
+                env:
+                  APP_STORE_CONNECT_ISSUER_ID: $(ASC_ISSUER_ID)
+                  APP_STORE_CONNECT_KEY_IDENTIFIER: $(ASC_KEY_ID)
+                  APP_STORE_CONNECT_PRIVATE_KEY: $(ASC_PRIVATE_KEY)
+              - script: |
+                  keychain use-login --no-color || true
+                  rm -rf "$HOME/Library/codemagic-cli-tools/keychains" /tmp/dist_cert_key
+                displayName: İmza bilgilerini sil
+                condition: always()
+              - task: PublishBuildArtifacts@1
+                inputs: { PathtoPublish: "$(DIR)/build/out", ArtifactName: "ekatv-kumanda-ipa" }

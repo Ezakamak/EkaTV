@@ -1,0 +1,57 @@
+# XcodeGen tanımı. .xcodeproj üretilir, depoya konmaz:  xcodegen generate
+name: EkaTVRemote
+options:
+  bundleIdPrefix: net.ekatech
+  deploymentTarget: { iOS: "17.0" }
+  developmentLanguage: tr
+packages:
+  EkaRemoteCore: { path: Core }
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.2.1"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+targets:
+  EkaTVRemote:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies:
+      - package: EkaRemoteCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: net.ekatech.ekatv
+        PRODUCT_NAME: EkaTV
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: App/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: EkaTV
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Televizyonunu bulup kumanda tuşlarını göndermek ve kanal listesini almak için. Başka bir yere veri gitmez."
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        ENABLE_USER_SCRIPT_SANDBOXING: YES
+  EkaTVRemoteUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: EkaTVRemote
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: net.ekatech.ekatv.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  EkaTVRemote:
+    build:
+      targets:
+        EkaTVRemote: all
+        EkaTVRemoteUITests: [test]
+    test:
+      config: Debug
+      targets: [EkaTVRemoteUITests]
+    archive:
+      config: Release

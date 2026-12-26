@@ -1,0 +1,26 @@
+{
+  "name": "ekatv",
+  "version": "0.5.2",
+  "releaseDate": "20261226",
+  "private": true,
+  "description": "Open source interface for legacy Samsung Orsay Smart TVs",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "build": "node tools/build/build.js",
+    "check": "node tools/build/check.js",
+    "test": "node --test tests/unit/*.test.js",
+    "test:installer": "python3 -m unittest discover -s tests/installer",
+    "test:e2e": "node tests/e2e/run.js",
+    "sim": "node tools/testing/serve.js",
+    "all": "npm run lint && npm run build && npm run check && npm test && npm run test:installer"
+  },
+  "devDependencies": {
+    "acorn": "^8.14.0",
+    "eslint": "^9.17.0",
+    "fast-xml-parser": "^4.5.0"
+  }
+}

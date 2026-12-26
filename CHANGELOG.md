@@ -1,0 +1,92 @@
+# Changelog
+
+## 0.5.2 — 2026-12-26
+
+- About 110 more channels matched to official logos. Sources: the channel's own site or app, or the channel list of a licensed carrier. Channels whose identity could not be confirmed stay without a logo
+- Logo preparation limits parallel downloads, retries once, trims white margins and shrinks long labels
+- "Kanal adlarını gönder" help text explains how the remote receives the list
+
+## 0.5.1 — 2026-12-26
+
+- Channel panel shows one line: logo, number, name and the clock. The previous and next channels, "opening" and "favourite" texts are gone
+
+## iPhone remote 0.2.1 — 2026-12-26
+
+- The touch surface, arrow ring, digits page and channel list no longer write which command was sent; only a problem is shown
+
+## iPhone remote 0.2.0 — 2026-12-26
+
+- "Televizyondan al": receives the channel list EkaTV sends, keeps the three shortcuts
+- Pairing and keys confirmed on a UE46F8000; the list import is not yet tried on a real TV
+
+## iPhone remote 0.1.0 — 2026-12-26
+
+Not yet tried on a real TV.
+
+- Native iPhone remote for 2010–2015 Samsung sets over the legacy protocol (TCP 55000): touch surface, arrow ring, digits, colour keys, hand-entered channels
+- Finds the TV on the local network and walks through the approval shown on the TV
+- "Sent" is shown only after the TV acknowledges the key
+- Manual Azure pipeline: simulator tests against a fake TV, then a signed ad hoc IPA
+
+## 0.5.0 — 2026-12-26
+
+- Green button opens a channel menu: favourite, hide from the list, remind
+- Hidden channels leave the list, groups and Channel +/-; the All tab, search and their number still reach them
+- Reminders ask at the chosen half hour whether to open the channel; they work only while EkaTV is open
+- Optional clock in the corner during live TV
+
+## 0.4.2 — 2026-12-26
+
+- Channel list shows the logo of each channel, or a short name badge when there is none
+- Settings entry that sends the channel names to the installer on the phone, so missing logos can be added
+- Moving in the list repaints two rows instead of all of them
+
+## 0.4.1 — 2026-12-26
+
+- Channel list: the first OK opens the channel and keeps the list, OK on the open channel closes the list
+- The list keeps its place and focus while a channel opens
+- Logo sources for about 40 more channels
+
+## 0.4.0 — 2026-12-26
+
+Runs on a UE46F8000; logos show on the TV.
+
+- Home screen has a third row with channel groups; OK opens the group in the channel list
+- New channel banner without a box, with the clock and the channels that Channel + and − will open
+- Position bar in long lists
+- Channel logos on the home screen and in the banner, for personal builds only: `tools/logos/hazirla.js` fetches them from the channels' own sites, `build.js --logolar` packs them. Logos are trademarks, so neither the repository nor published packages contain them
+- Removed the four sound methods of 0.2.1: none of them helped on the real TV. Pinning EkaTV to the first Smart Hub screen and opening it from there does
+
+## 0.3.0 — 2026-12-26
+
+Simulator only so far; not yet run on a TV.
+
+- Channel groups (news, sport, kids, HD…) guessed from channel names; the TV gives no genre
+- Favourites can be reordered; channel keys can be limited to favourites
+- Optional weather on the home screen for a chosen Turkish province (Open-Meteo, off by default, HTTP fallback)
+
+## 0.2.1 — 2026-12-26
+
+- Settings entry that tries four ways to bring live sound back when the app is opened from "More Apps"; the chosen one runs at every start. Which one works on the TV is not known yet
+- Ticker Test: blue key tries to open the main app
+- Confirmed on the real UE46F8000 that a `ticker=y` package is refused while the identical `ticker=n` build installs; root-free auto-start is not possible on this set
+
+## 0.2.0 — 2026-12-26
+
+Satellite access confirmed on a real UE46F8000. The main app ran on the same TV; no sound when opened from "More Apps".
+
+- EkaTV main app: home over full-screen live TV, channel list, favourites, recents, search, number entry, info banner, settings
+- Handles channel records without a name: hidden by default, name learned when tuned
+- Fast channel list path (SEF mode 0) with fallback to probing every mode
+- Installer listens on all interfaces, probes its own port and reopens it if iOS closed it
+- Diagnostics report includes the whole channel list
+
+## 0.1.0 — 2026-12-26
+
+First hardware-feasibility release. Not verified on a real TV.
+
+- EkaTV Diagnostics: platform, satellite channels, live video, remote, network tests, guided flow, report to phone
+- EkaTV Ticker Test: separate Auto Ticker experiment
+- iPhone / a-Shell installer that keeps existing sideloaded apps in the sync list
+- Reproducible build, package checks, browser simulator, GitHub Actions
+- Research notes on Orsay channel, window, lifecycle, key and packaging behaviour

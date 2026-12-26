@@ -1,0 +1,15 @@
+{
+  "id": "EkaTVDiagnostics",
+  "title": "EkaTV Diagnostics",
+  "description": "EkaTV Diagnostics",
+  "default": true,
+  "styles": ["packages/ui/base.css", "apps/diagnostics/src/app.css"],
+  "scripts": [
+    "packages/core/base.js", "packages/core/results.js", "packages/core/keys.js", "packages/core/channels.js", "packages/core/net.js",
+    "packages/ui/ui.js",
+    "packages/platform-orsay/plugins.js", "packages/platform-orsay/keys.js", "packages/platform-orsay/system.js",
+    "packages/platform-orsay/channel.js", "packages/platform-orsay/video.js", "packages/platform-orsay/player.js",
+    "apps/diagnostics/src/shell.js", "apps/diagnostics/src/tests.js", "apps/diagnostics/src/live.js",
+    "apps/diagnostics/src/remote.js", "apps/diagnostics/src/report.js", "apps/diagnostics/src/main.js"
+  ]
+}

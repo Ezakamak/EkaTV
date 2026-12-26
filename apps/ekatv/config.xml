@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget>
+	<ThumbIcon>assets/icon_106x87.png</ThumbIcon>
+	<BigThumbIcon>assets/icon_115x95.png</BigThumbIcon>
+	<ListIcon>assets/icon_85x70.png</ListIcon>
+	<BigListIcon>assets/icon_95x78.png</BigListIcon>
+	<category>information</category>
+	<autoUpdate>n</autoUpdate>
+	<cpname>EkaTV</cpname>
+	<login>n</login>
+	<ver>{{tvversion}}</ver>
+	<mgrver></mgrver>
+	<type>user</type>
+	<fullwidget>y</fullwidget>
+	<srcctl>n</srcctl>
+	<ticker>n</ticker>
+	<childlock>n</childlock>
+	<audiomute>n</audiomute>
+	<videomute>n</videomute>
+	<dcont>y</dcont>
+	<movie>n</movie>
+	<network>n</network>
+	<widgetname>EkaTV</widgetname>
+	<description>EkaTV</description>
+	<width>1280</width>
+	<height>720</height>
+	<author>
+		<name>EkaTV</name>
+		<email></email>
+		<link>https://github.com/Ezakamak/EkaTV</link>
+		<organization>EkaTV</organization>
+	</author>
+</widget>

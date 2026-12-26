@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>EkaTV</title>
+<link rel="stylesheet" type="text/css" href="app.css">
+<!--SIM-->
+<script type="text/javascript" src="$MANAGER_WIDGET/Common/API/Widget.js"></script>
+<script type="text/javascript" src="$MANAGER_WIDGET/Common/API/Plugin.js"></script>
+<script type="text/javascript" src="$MANAGER_WIDGET/Common/API/TVKeyValue.js"></script>
+<script type="text/javascript" src="$MANAGER_WIDGET/Common/webapi/1.0/webapis.js"></script>
+<script type="text/javascript" src="app.js"></script>
+</head>
+<body onload="EKA.main.boot();" onunload="EKA.main.unload();">
+<div id="plugins">
+<object id="pluginObjectTVMW" classid="clsid:SAMSUNG-INFOLINK-TVMW"></object>
+<object id="pluginObjectNNavi" classid="clsid:SAMSUNG-INFOLINK-NNAVI"></object>
+<object id="pluginObjectAppCommon" classid="clsid:SAMSUNG-INFOLINK-APPCOMMON"></object>
+</div>
+<div id="home">
+<div id="scrim"></div>
+<div id="hactions"></div>
+<div id="hweather"></div>
+<div id="hclock"></div>
+<div id="hname"></div>
+<div id="hprogram"></div>
+<div id="hdate"></div>
+<div id="hrows">
+<div class="hhead" style="top:0">Favoriler</div>
+<div id="hfavs" class="hrow" style="top:26px"></div>
+<div class="hhead" style="top:164px">Son izlenen</div>
+<div id="hrecents" class="hrow" style="top:190px"></div>
+<div class="hhead" style="top:328px">Türler</div>
+<div id="hgroups" class="hrow" style="top:354px"></div>
+</div>
+</div>
+<div id="panel">
+<div id="tabs"></div>
+<div id="listbox"></div>
+<div id="lbar"><div id="lthumb"></div></div>
+<div id="empty" class="muted"></div>
+<div id="count" class="muted small"></div>
+<div id="lfoot" class="foot muted small"></div>
+</div>
+<div id="settings">
+<div id="settitle" class="ptitle"></div>
+<div id="setbox"></div>
+<div id="sethelp" class="muted small"></div>
+</div>
+<div id="search">
+<div class="ptitle">Kanal ara</div>
+<div id="squery"></div>
+<div id="sgrid"></div>
+<div id="snote" class="muted small"></div>
+<div id="sresults"></div>
+</div>
+<div id="banner">
+<div id="bline"><img id="blogo" alt=""><span id="bnumber"></span><span id="bname"></span></div>
+<div id="bclock"></div>
+<div id="binfo"></div>
+<div id="bbar"><div id="bfill"></div></div>
+</div>
+<div id="cclock"></div>
+<div id="menu">
+<div id="mtitle"></div>
+<div id="mbox"></div>
+</div>
+<div id="remind"></div>
+<div id="digits"></div>
+<div id="toast"></div>
+<a id="anchor" href="javascript:void(0);"></a>
+</body>
+</html>

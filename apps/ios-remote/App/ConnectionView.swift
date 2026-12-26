@@ -1,0 +1,173 @@
+import SwiftUI
+
+struct ConnectionView: View {
+    @Environment(RemoteModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @State private var asksAddress = false
+    @State private var typed = ""
+    @State private var badAddress = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            PageHeader(title: "Salon TV") { dismiss() }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Television(status: model.status).padding(.top, 28)
+                    Text(title).font(.system(size: 27, weight: .bold)).padding(.top, 30).accessibilityAddTraits(.isHeader)
+                    Text(text).foregroundStyle(Color(hex: 0xC3C9D2)).lineSpacing(3).padding(.top, 8)
+                    if model.status == .unreachable { checks.padding(.top, 18) }
+                    if model.status.busy || model.status == .waitingForApproval {
+                        HStack(spacing: 12) {
+                            ProgressView().tint(.amber)
+                            Text(model.status == .waitingForApproval ? "Onay bekleniyor" : model.status.short)
+                        }
+                        .padding(.top, 24)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+            buttons
+        }
+        .font(.system(size: 17))
+        .padding(.horizontal, 24)
+        .padding(.vertical, 8)
+        .background(Color.ground.ignoresSafeArea())
+        .foregroundStyle(Color.ink)
+        .alert("Televizyonun adresi", isPresented: $asksAddress) {
+            TextField("172.20.10.2", text: $typed).keyboardType(.decimalPad)
+            Button("Bağlan") { badAddress = !model.useAddress(typed.replacingOccurrences(of: ",", with: ".")) }
+            Button("Vazgeç", role: .cancel) {}
+        } message: {
+            Text("Televizyonda Ağ Durumu ekranında yazar.")
+        }
+        .alert("Bu bir ev ağı adresi değil", isPresented: $badAddress) { Button("Tamam") {} }
+        .onChange(of: model.status) { old, status in
+            if status == .connected && old != .connected { dismiss() }
+        }
+    }
+
+    private var title: String {
+        switch model.status {
+        case .searching: return "Televizyon aranıyor"
+        case .connecting: return "Bağlanıyor"
+        case .waitingForApproval: return "Televizyonda izin ver"
+        case .connected: return "Televizyon bağlı"
+        case .denied: return "Televizyon izin vermedi"
+        case .approvalMissed: return "Onay verilmedi"
+        case .unreachable: return "Televizyona ulaşılamıyor"
+        case .permissionDenied: return "Yerel ağ izni kapalı"
+        }
+    }
+
+    private var text: String {
+        switch model.status {
+        case .searching: return "iPhone yerel ağ izni isterse izin ver. Televizyon açık ve aynı ağda olmalı."
+        case .connecting: return model.address ?? "Televizyonun yanıtı bekleniyor."
+        case .waitingForApproval: return "Ekranda bir pencere çıktı. Televizyonun kendi kumandasıyla izin ver. Bunu bir kez yaparsın."
+        case .connected: return model.address.map { "Adresi \($0)" } ?? ""
+        case .denied: return "Bu telefon televizyonda reddedilmiş görünüyor. Televizyonun menüsündeki kablosuz kumanda ya da aygıt listesinden EkaTV Kumanda’ya izin ver, sonra yeniden dene."
+        case .approvalMissed: return "Televizyondaki pencere kapandı ya da süresi doldu. Yeniden deneyince tekrar çıkar."
+        case .unreachable: return "Şunlara bak, sonra yeniden dene."
+        case .permissionDenied: return "Ayarlar’da EkaTV için Yerel Ağ’ı aç. Uygulama yalnızca televizyonunla konuşur."
+        }
+    }
+
+    private var checks: some View {
+        VStack(spacing: 0) {
+            check("Televizyon açık mı?", "Kapalı televizyonu bu uygulama açamaz.")
+            Divider().overlay(Color(hex: 0x2A2E35))
+            check("Aynı ağda mı?", "iPhone’un erişim noktası ya da aynı Wi-Fi.")
+            Divider().overlay(Color(hex: 0x2A2E35))
+            check("Yerel ağ izni açık mı?", "Ayarlar › EkaTV › Yerel Ağ")
+        }
+        .background(Color.panel, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+
+    private func check(_ title: String, _ detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.system(size: 17, weight: .semibold))
+            Text(detail).font(.system(size: 15)).foregroundStyle(Color.quiet)
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var buttons: some View {
+        VStack(spacing: 10) {
+            switch model.status {
+            case .connected:
+                main("Kumandaya dön") { dismiss() }
+                other("Yeniden ara") { model.find() }
+            case .waitingForApproval:
+                other("Pencere çıkmadı, yeniden dene") { model.reconnect() }
+            case .searching, .connecting:
+                other("Adresi elle yaz") { asksAddress = true }
+            case .permissionDenied:
+                main("Ayarlar’ı aç") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
+                other("Yeniden dene") { model.reconnect() }
+            case .denied, .approvalMissed, .unreachable:
+                main("Yeniden dene") { model.reconnect() }
+                other("Adresi elle yaz") { asksAddress = true }
+            }
+            ShareLink(item: model.logText) { Text("Bağlantı kaydını paylaş").font(.system(size: 15)).frame(maxWidth: .infinity, minHeight: 44) }
+                .foregroundStyle(Color.quiet)
+        }
+        .padding(.top, 12)
+    }
+
+    private func main(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Text(title).font(.system(size: 18, weight: .semibold)) }
+            .buttonStyle(PadStyle.amber).foregroundStyle(Color.onAmber).frame(height: 56)
+    }
+
+    private func other(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Text(title).font(.system(size: 18, weight: .medium)) }
+            .buttonStyle(PadStyle.plain).frame(height: 56)
+    }
+}
+
+/// Televizyonun o anki durumunu gösteren çizim.
+private struct Television: View {
+    let status: RemoteModel.Status
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 4).fill(lit
+                    ? LinearGradient(colors: [Color(hex: 0x24507A), Color(hex: 0x173350)], startPoint: .top, endPoint: .bottom)
+                    : LinearGradient(colors: [Color(hex: 0x08090B)], startPoint: .top, endPoint: .bottom))
+                if status == .waitingForApproval { question }
+                if status == .connected { Image(systemName: "checkmark").font(.system(size: 54, weight: .semibold)) }
+            }
+            .padding(7)
+            .background(LinearGradient(colors: [Color(hex: 0x4A505B), Color(hex: 0x2A2E35)], startPoint: .top, endPoint: .bottom),
+                        in: RoundedRectangle(cornerRadius: 10))
+            .frame(height: 204)
+            Rectangle().fill(Color(hex: 0x2A2E35)).frame(width: 92, height: 16)
+            UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4).fill(Color(hex: 0x4A505B)).frame(width: 176, height: 7)
+        }
+        .frame(maxWidth: 360)
+        .frame(maxWidth: .infinity)
+        .accessibilityHidden(true)
+    }
+
+    private var lit: Bool { status == .waitingForApproval || status == .connected }
+
+    private var question: some View {
+        VStack(spacing: 12) {
+            Text("EkaTV Kumanda").font(.system(size: 14, weight: .semibold))
+            HStack(spacing: 8) {
+                Text("İzin ver").fontWeight(.semibold).frame(width: 86, height: 32).background(Color.amber, in: RoundedRectangle(cornerRadius: 6))
+                Text("Reddet").frame(width: 86, height: 32).background(Color(hex: 0xD9DCE1), in: RoundedRectangle(cornerRadius: 6))
+            }
+            .font(.system(size: 14))
+        }
+        .foregroundStyle(Color.onAmber)
+        .padding(14)
+        .background(Color.ink, in: RoundedRectangle(cornerRadius: 8))
+    }
+}
