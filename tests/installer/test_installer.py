@@ -345,7 +345,7 @@ class AddressTest(unittest.TestCase):
 
     def test_hotspot_wins(self):
         self.assertEqual(self.pick(ours=['172.20.10.1'], routes=['10.20.30.40', '192.168.1.5']),
-                         ('172.20.10.1', '172.20.10.1', {'172.20.10.1'}))
+                         ('172.20.10.1', '', {'172.20.10.1'}))
 
     def test_cellular_is_never_chosen(self):
         for route in ('10.20.30.40', '100.70.1.2', '85.1.2.3', '192.0.0.2'):
@@ -356,7 +356,8 @@ class AddressTest(unittest.TestCase):
                          ('192.168.1.5', '', {'192.168.1.5', '172.20.10.1'}))
 
     def test_explicit(self):
-        self.assertEqual(self.pick('10.0.0.7', ours=['10.0.0.7']), ('10.0.0.7', '10.0.0.7', {'10.0.0.7'}))
+        self.assertEqual(self.pick('10.0.0.7', ours=['10.0.0.7']), ('10.0.0.7', '', {'10.0.0.7'}))
+        self.assertEqual(self.pick('127.0.0.1', ours=['127.0.0.1']), ('127.0.0.1', '127.0.0.1', {'127.0.0.1'}))
         self.assertEqual(self.pick('10.0.0.7'), ('10.0.0.7', '', {'10.0.0.7'}))
         with self.assertRaises(ek.InstallError):
             self.pick('hotspot')
@@ -524,8 +525,36 @@ class ServerTest(ServerCase):
             self.service.check()
         self.wait_for('bağlantısı gitti')
         self.service.check()
-        self.wait_for('Bağlantı geri geldi')
+        self.wait_for('Ağ hazır: 127.0.0.1')
         self.assertEqual(self.request('GET', '/widgetlist.xml')[0], 200)
+
+    def test_probe_sees_live_server_and_is_not_a_client(self):
+        self.assertIs(self.service.alive(), True)
+        self.service.check()
+        self.assertNotIn('bağlandı', self.out.getvalue())
+        self.assertFalse(self.service.server.probes)
+
+    def test_reopens_when_ios_kills_the_port(self):
+        self.service.server.shutdown()
+        self.service.server.server_close()
+        self.assertIs(self.service.alive(), False)
+        self.service.check()
+        self.wait_for('Port kapanmıştı')
+        self.assertEqual(self.request('GET', '/widgetlist.xml')[0], 200)
+        self.wait_for('Televizyon bağlandı')
+
+    def test_running_transfer_is_never_cut_by_the_probe(self):
+        idle = socket.create_connection(('127.0.0.1', self.port), timeout=10)
+        self.addCleanup(idle.close)
+        self.wait_for('Televizyon bağlandı')
+        with mock.patch.object(self.service, 'alive', return_value=False):
+            self.service.check()
+        self.assertNotIn('Port kapanmıştı', self.out.getvalue())
+
+    def test_unclear_probe_does_not_restart(self):
+        with mock.patch.object(self.service, 'alive', return_value=None):
+            self.service.check()
+        self.assertNotIn('Port kapanmıştı', self.out.getvalue())
 
     def test_client_limit(self):
         with mock.patch.object(ek, 'MAX_CLIENTS', 0):

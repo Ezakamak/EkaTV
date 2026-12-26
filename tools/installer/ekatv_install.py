@@ -850,10 +850,13 @@ def choose_address(explicit=None, ours=is_ours, routes=route_addresses):
         if kind == 'cellular':
             notes.append('! %s yerel ağ adresine benzemiyor; televizyon ulaşamayabilir.' % explicit)
         if ours(explicit):
-            return Address(explicit, explicit, [explicit], notes)
+            # Yalnız bu bilgisayarda deneme: dışarıya hiç açılma.
+            return Address(explicit, explicit if kind == 'loopback' else '', [explicit], notes)
         return Address(explicit, '', [explicit], notes + ['! %s şu an bu cihazda görünmüyor.' % explicit])
     if ours(HOTSPOT_IP):
-        return Address(HOTSPOT_IP, HOTSPOT_IP, [HOTSPOT_IP])
+        # Televizyonda çalıştığı bilinen `python3 -m http.server 80` gibi bütün arayüzler dinlenir;
+        # başka adrese (mobil şebeke) gelenleri Server.verify_request geri çevirir.
+        return Address(HOTSPOT_IP, '', [HOTSPOT_IP])
     # iPhone, 172.20.10.1 adresini ancak Kişisel Erişim Noktası açıkken (çoğu zaman bir
     # cihaz bağlanınca) alır. O yüzden adres yokken de vazgeçmeyip bekliyoruz.
     addresses = routes()
@@ -1154,7 +1157,8 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
         self.accept = address.accept if address.bind == '' else None
         self.active = {}
         self.active_lock = threading.Lock()
-        self.warned = False
+        self.refused = set()
+        self.probes = {}
         super().__init__((address.bind, port), Handler)
 
     def server_bind(self):
@@ -1165,19 +1169,24 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
     def verify_request(self, request, client_address):
         """Tek bayt okumadan önce: yalnız yerel ağdan ve yalnız beklenen adresimize gelenler.
 
-        Mümkünse seçilen IP'ye bind ediyoruz. Adres henüz yokken 0.0.0.0 dinlemek zorundayız;
-        bu, mobil şebeke arayüzünü de açar. Mobil şebekede başka aboneler de 10.x kullandığı
-        için kaynağın özel adres olması yetmez: bağlantının geldiği yerel adrese de bakılır.
+        Bütün arayüzleri dinlemek mobil şebekeyi de açar. Mobil şebekede başka aboneler de 10.x
+        kullandığı için kaynağın özel adres olması yetmez: bağlantının geldiği yerel adrese de bakılır.
         """
-        if classify_ip(client_address[0]) not in ('hotspot', 'lan', 'ambiguous', 'loopback'):
+        seen = self.probes.get(client_address[1])
+        if seen:                                # kendi yoklamamız (Service.alive)
+            seen.set()
+            return False
+        source = classify_ip(client_address[0])
+        if source not in ('hotspot', 'lan', 'ambiguous', 'loopback'):
             return False
         local = request.getsockname()[0]
         if self.accept is not None and local not in self.accept:
-            if not self.warned and classify_ip(local) in ('hotspot', 'lan', 'loopback'):
-                self.warned = True
+            if classify_ip(local) in ('hotspot', 'lan', 'loopback') and local not in self.refused:
+                self.refused.add(local)
                 say('! Bir cihaz %s adresinden bağlanmak istedi. Televizyonunsa aracı --ip %s ile çalıştır.'
                     % (local, local))
             return False
+        self.site.greet(client_address[0])
         with self.active_lock:
             return len(self.active) < MAX_CLIENTS
 
@@ -1222,8 +1231,9 @@ class Service:
     def __init__(self, address, port, site):
         self.address, self.port, self.site = address, port, site
         self.server = self.thread = None
-        self.present = True
+        self.present = is_ours(address.ip)
         self.trouble = None
+        self.revived = 0
 
     def start(self):
         self.server = open_server(self.address, self.port, self.site)
@@ -1249,26 +1259,64 @@ class Service:
             thread.join(2)
         self.server = None
 
-    def check(self):
-        """Belirli bir adrese bağlıysak ve erişim noktası kapanıp açıldıysa portu yeniden aç."""
-        if not self.address.bind:
-            return
-        present = is_ours(self.address.bind)
-        if present == self.present and self.server:
-            return
-        self.present = present
-        if not present:
-            say('! Kişisel Erişim Noktası bağlantısı gitti. Televizyonu ağa yeniden bağla; bekliyorum…')
-            return
+    def alive(self):
+        """Port gerçekten açık mı? Kendimize bağlanıp sunucunun bağlantıyı gördüğüne bakarız.
+
+        iOS, arka plana düşen uygulamanın dinleyen soketini öldürebilir; Python bunu bildirmez ve
+        araç "bekleniyor" derken televizyon bağlanamaz. True / False / None (anlaşılamadı).
+        """
+        if not self.server or not self.thread.is_alive():
+            return False
+        server, seen, port = self.server, threading.Event(), None
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            try:
+                probe.settimeout(1)
+                probe.bind((self.address.ip, 0))
+                port = probe.getsockname()[1]
+                server.probes[port] = seen
+                probe.connect((self.address.ip, self.port))
+                return seen.wait(1)
+            except ConnectionRefusedError:
+                return False
+            except OSError:
+                return None
+            finally:
+                server.probes.pop(port, None)
+
+    def reopen(self, message):
         self.stop()
         try:
             self.start()
             self.trouble = None
-            say('● Bağlantı geri geldi.')
+            say(message)
         except InstallError as err:             # 2 saniye sonra yeniden denenir; mesajı tekrarlama
             if str(err) != self.trouble:
                 say('! %s' % err)
             self.trouble = str(err)
+
+    def check(self):
+        """Erişim noktası kapanıp açıldıysa ya da iOS portu kapattıysa sunucuyu yeniden aç."""
+        present = is_ours(self.address.ip)
+        if present != self.present:
+            self.present = present
+            if present:
+                self.reopen('● Ağ hazır: %s' % self.address.ip)
+            else:
+                say('! Kişisel Erişim Noktası bağlantısı gitti. Televizyonu ağa yeniden bağla; bekliyorum…')
+            return
+        if not self.server:
+            self.reopen('● Sunucu yeniden açıldı.')
+            return
+        with self.server.active_lock:
+            busy = bool(self.server.active)
+        if not present or (busy and self.thread.is_alive()):
+            return                              # süren aktarımı asla kesme
+        state = self.alive()
+        if state:
+            self.revived = 0
+        elif state is False and self.revived < 3:
+            self.revived += 1
+            self.reopen('● Port kapanmıştı (a-Shell arka plana düşmüş olabilir), yeniden açtım. Şimdi tekrar eşitle.')
 
 
 class Keyboard:
@@ -1342,7 +1390,10 @@ def serve(entries, media, address, port, reports_dir, keyboard=None):
         '=' * 40,
         'Bu ekran AÇIK kalsın: başka uygulamaya geçersen aktarım durur.',
         'Bitirmek için: q yazıp Enter\'a bas.',
-        '', 'Televizyon bekleniyor…']))
+        '']))
+    if service.present and service.alive():
+        say('✔ Sunucu açık: http://%s/' % shown)
+    say('Televizyon bekleniyor…')
     keyboard = keyboard or Keyboard()
     checked = time.monotonic()
     try:
