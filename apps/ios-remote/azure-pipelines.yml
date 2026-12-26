@@ -59,9 +59,9 @@ stages:
                   diff build/logs/tuslar.txt UITests/beklenen_tuslar.txt
                 displayName: Sahte televizyona ulaşan tuşlar
                 workingDirectory: $(DIR)
-              - task: PublishPipelineArtifact@1
+              - task: PublishBuildArtifacts@1
                 condition: always()
-                inputs: { targetPath: "$(DIR)/build/logs", artifact: "sinama-$(System.JobAttempt)" }
+                inputs: { PathtoPublish: "$(DIR)/build/logs", ArtifactName: "sinama-$(System.JobAttempt)" }
 
   - ${{ if eq(parameters.ipa, true) }}:
       - stage: ipa
@@ -133,5 +133,5 @@ stages:
                   rm -rf "$HOME/Library/codemagic-cli-tools/keychains" /tmp/dist_cert_key
                 displayName: İmza bilgilerini sil
                 condition: always()
-              - task: PublishPipelineArtifact@1
-                inputs: { targetPath: "$(DIR)/build/out", artifact: "ekatv-kumanda-ipa" }
+              - task: PublishBuildArtifacts@1
+                inputs: { PathtoPublish: "$(DIR)/build/out", ArtifactName: "ekatv-kumanda-ipa" }
