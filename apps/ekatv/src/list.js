@@ -16,7 +16,8 @@ EKA.listScreen = (function () {
   var group = null;          // açık türün kimliği
   var groupAt = 0;
   var moving = null;         // sırası değiştirilen favori
-  var node, tabs, empty, count, foot;
+  var BAR = 520;
+  var node, tabs, empty, count, foot, bar, thumb;
 
   function init() {
     node = document.getElementById('panel');
@@ -24,6 +25,8 @@ EKA.listScreen = (function () {
     empty = document.getElementById('empty');
     count = document.getElementById('count');
     foot = document.getElementById('lfoot');
+    bar = document.getElementById('lbar');
+    thumb = document.getElementById('lthumb');
     list = new ui.List({ rows: 10, render: row, select: select, move: counter });
     document.getElementById('listbox').appendChild(list.node);
   }
@@ -54,6 +57,17 @@ EKA.listScreen = (function () {
   function counter() {
     ui.setText(count, list.items.length ? (group === null ? '' : title()) + (list.index + 1) + ' / ' + list.items.length : '');
     ui.setText(foot, hint());
+    scroll();
+  }
+  /* Uzun listede nerede olunduğunu gösteren ince çubuk. */
+  function scroll() {
+    var n = list.items.length;
+    var long = n > list.rows;
+    bar.style.display = long ? 'block' : 'none';
+    if (!long) { return; }
+    var size = Math.max(28, Math.round(BAR * list.rows / n));
+    thumb.style.height = size + 'px';
+    thumb.style.top = Math.round((BAR - size) * list.index / (n - 1)) + 'px';
   }
   function hint() {
     if (moving) { return 'Yukarı/aşağı: taşı  ·  OK: bırak'; }
@@ -85,11 +99,18 @@ EKA.listScreen = (function () {
   function wake() { clearTimeout(idle); idle = setTimeout(function () { EKA.app.go('live'); }, IDLE); }
   return {
     init: init,
-    open: function (id) {
+    /* arg: sekme kimliği ya da { group: tür kimliği } */
+    open: function (arg) {
+      var id = arg && arg.group !== undefined ? 'groups' : arg;
       EKA.live.sync();
       tab = 0;
       group = null;
       for (var i = 0; i < TABS.length; i += 1) { if (TABS[i].id === id) { tab = i; } }
+      if (id === 'groups' && arg !== id) {
+        group = arg.group;
+        var all = D.groups();
+        for (i = 0; i < all.length; i += 1) { if (all[i].id === group) { groupAt = i; } }
+      }
       node.style.display = 'block';
       draw();
       wake();

@@ -23,6 +23,6 @@
 | Şifreli / radyo / favori bilgisi | Belgelenmiş alan bulunamadı |
 | Ticker ile otomatik başlatma | Belgeye göre yalnız ABD ve Kore |
 | Modern HTTPS | **Televizyonda doğrulandı**: github.com, google.com, example.com açıldı; httpbin.org açılmadı |
-| EkaTV ana uygulaması | **Televizyonda çalışıyor** (kullanıcı bildirdi, 0.2.0). "Diğer Uygulamalar" sayfasından açılınca yayın sesi gelmiyor, ilk ekrandan açılınca geliyor |
+| EkaTV ana uygulaması | **Televizyonda çalışıyor** (kullanıcı bildirdi, 0.2.0). "Diğer Uygulamalar" sayfasından açılınca yayın sesi gelmiyor, ilk ekrana sabitlenip oradan açılınca geliyor |
 
 Kaynaklar: [docs/research](docs/research/).

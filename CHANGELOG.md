@@ -9,6 +9,16 @@ Not yet tried on a real TV.
 - "Sent" is shown only after the TV acknowledges the key
 - Manual Azure pipeline: simulator tests against a fake TV, then a signed ad hoc IPA
 
+## 0.4.0 — 2026-12-26
+
+Simulator only so far; not yet run on a TV.
+
+- Home screen has a third row with channel groups; OK opens the group in the channel list
+- New channel banner without a box, with the clock and the channels that Channel + and − will open
+- Position bar in long lists
+- Channel logos on the home screen and in the banner, for personal builds only: `tools/logos/hazirla.js` fetches them from the channels' own sites, `build.js --logolar` packs them. Logos are trademarks, so neither the repository nor published packages contain them
+- Removed the four sound methods of 0.2.1: none of them helped on the real TV. Pinning EkaTV to the first Smart Hub screen and opening it from there does
+
 ## 0.3.0 — 2026-12-26
 
 Simulator only so far; not yet run on a TV.

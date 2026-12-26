@@ -13,6 +13,8 @@ const { writeZip } = require('./zip');
 
 const ROOT = path.join(__dirname, '..', '..');
 const DIST = path.join(ROOT, 'dist');
+// --logolar: kişisel paket. Kanal logoları marka olduğu için yayınlanan pakete girmez. bkz. tools/logos/hazirla.js
+const LOGOS = process.argv.includes('--logolar') ? path.join(ROOT, 'ozel', 'logolar') : null;
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 
 // Orsay sürüm biçimi 0.100 gibidir; her sürümde artmazsa TV güncellemeyi atlayabilir.
@@ -45,7 +47,9 @@ function buildApp(name) {
   const app = JSON.parse(read(dir + '/app.json'));
   const fill = (s) => s.replace(/\{\{version\}\}/g, pkg.version).replace(/\{\{tvversion\}\}/g, TV_VERSION);
   const files = {};
-  files['app.js'] = Buffer.from(ascii(fill(bundle(app.scripts))));
+  const logos = LOGOS && app.scripts.includes('packages/core/logos.js') ? fs.readdirSync(LOGOS).filter((f) => /^[a-z0-9]+\.png$/.test(f)).sort() : [];
+  files['app.js'] = Buffer.from(ascii(fill(bundle(app.scripts))
+    .replace('{};/*LOGOLAR*/', JSON.stringify(Object.fromEntries(logos.map((f) => [f.slice(0, -4), 1]))) + ';')));
   files['app.css'] = Buffer.from(bundle(app.styles));
   const html = fill(read(dir + '/index.html'));
   files['index.html'] = Buffer.from(html.replace('<!--SIM-->\n', ''));
@@ -54,6 +58,10 @@ function buildApp(name) {
   for (const f of fs.readdirSync(path.join(ROOT, dir, 'assets')).sort()) {
     files['assets/'] = Buffer.alloc(0); // çalıştığı bilinen paketlerde klasör girdisi de var
     files['assets/' + f] = fs.readFileSync(path.join(ROOT, dir, 'assets', f));
+  }
+  for (const f of logos) {
+    files['logos/'] = Buffer.alloc(0);
+    files['logos/' + f] = fs.readFileSync(path.join(LOGOS, f));
   }
   writeTree(path.join(DIST, 'tv', app.id), files);
   const zip = writeZip(files);

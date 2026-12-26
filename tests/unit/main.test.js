@@ -15,6 +15,15 @@ test('kanal türü addan çıkarılır', () => {
   for (const n of Object.keys(want)) assert.strictEqual(EKA.groups.of(n), want[n], n);
 });
 
+test('logo yalnız tam ad eşleşince verilir, logosuz pakette hiç verilmez', () => {
+  const { EKA } = load('', APP);
+  const want = { 'TRT 1': 'trt1', 'TRT 1 HD': 'trt1', 'TRT2 HD': 'trt2', 'TRT HABER HD': 'trthaber', 'atv HD': 'atv', 'TV 8 HD': 'tv8', 'TV 8 INT': null, 'TV8,5': null,
+    'TRT 3-SPOR': null, 'TRT ÇOCUK': 'trtcocuk', 'HABERTÜRK HD': 'haberturk', 'SHOW TÜRK': null, 'KANAL 7 AVRUPA': null, '360 HD': 'tv360', '24': 'kanal24', constructor: null, 'HD': null };
+  for (const n of Object.keys(want)) assert.strictEqual(EKA.logos.id(n), want[n], n);
+  assert.strictEqual(EKA.logos.id(null), null);
+  assert.strictEqual(EKA.logos.file('TRT 1'), null);
+});
+
 test('türler: boş tür yok, adsız atlanır, HD ek listedir', () => {
   const { EKA } = load('', APP);
   const g = EKA.groups.build([{ n: 'TRT HABER HD' }, { n: null }, { n: 'TRT 1' }], (c) => c.n);

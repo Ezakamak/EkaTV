@@ -1,4 +1,4 @@
-/* Ana ekran: arkada tam ekran canlı yayın, üstte sekmeler, altta favori ve son izlenen kartları. */
+/* Ana ekran: arkada tam ekran canlı yayın, üstte sekmeler, altta favori, son izlenen ve tür kartları. */
 EKA.homeScreen = (function () {
   var D = EKA.data;
   var ui = EKA.ui;
@@ -21,17 +21,32 @@ EKA.homeScreen = (function () {
   var checked = 0;
 
   function init() {
-    var ids = ['home', 'hweather', 'hclock', 'hdate', 'hname', 'hprogram', 'hactions', 'hfavs', 'hrecents'];
+    var ids = ['home', 'hweather', 'hclock', 'hdate', 'hname', 'hprogram', 'hactions', 'hfavs', 'hrecents', 'hgroups'];
     for (var i = 0; i < ids.length; i += 1) { node[ids[i]] = document.getElementById(ids[i]); }
     rows = [
       { box: node.hactions, items: ACTIONS, i: 0, top: 0, actions: true },
       { box: node.hfavs, items: [], i: 0, top: 0, empty: 'Kanal listesinde sarı tuşla favori ekleyebilirsin.' },
-      { box: node.hrecents, items: [], i: 0, top: 0, empty: 'İzlediğin kanallar burada görünür.' }
+      { box: node.hrecents, items: [], i: 0, top: 0, empty: 'İzlediğin kanallar burada görünür.' },
+      { box: node.hgroups, items: [], i: 0, top: 0, empty: 'Adı okunan kanal yok.', groups: true }
     ];
   }
   function tone(c) {
     var n = Number(c.program) || Number(c.major) || 0;
     return 't' + (n % TONES);
+  }
+  function tile(cls, title, note, logo) {
+    var t = ui.el('div', 'tile ' + cls);
+    if (logo) {
+      ui.toggle(t, 'haslogo', true);
+      var img = ui.el('img', 'tlogo');
+      img.src = logo;
+      t.appendChild(img);
+      t.appendChild(ui.el('div', 'tcap', note + '  ' + title));
+      return t;
+    }
+    t.appendChild(ui.el('div', 'tname', title));
+    t.appendChild(ui.el('div', 'tno', note));
+    return t;
   }
   /* Satırı baştan kurar. Yalnız içerik veya kaydırma değişince çağrılır. */
   function drawRow(r) {
@@ -44,9 +59,8 @@ EKA.homeScreen = (function () {
       if (row.actions) {
         t = ui.el('div', 'action', row.items[i].title);
       } else {
-        t = ui.el('div', 'tile ' + tone(row.items[i]));
-        t.appendChild(ui.el('div', 'tname', D.title(row.items[i])));
-        t.appendChild(ui.el('div', 'tno', D.number(row.items[i])));
+        var it = row.items[i];
+        t = row.groups ? tile('t' + (i % TONES), it.title, it.items.length + ' kanal') : tile(tone(it), D.title(it), D.number(it), EKA.logos.file(D.name(it)));
       }
       row.cells.push(t);
       row.box.appendChild(t);
@@ -72,6 +86,13 @@ EKA.homeScreen = (function () {
     at = next;
     mark(old);
     mark(at);
+    place();
+  }
+  function place() { ui.toggle(node.home, 'low', Boolean(rows[at].groups)); }
+  /* Bir türe basınca listede o tür açılır. */
+  function choose(row) {
+    var it = row.items[row.i];
+    if (row.actions) { it.run(); } else if (row.groups) { EKA.app.go('list', { group: it.id }); } else { EKA.app.go('live'); EKA.live.open(it); }
   }
   function fill() {
     var c = EKA.live.current();
@@ -80,12 +101,14 @@ EKA.homeScreen = (function () {
     ui.setText(node.hprogram, p ? p.title : (c && D.number(c) !== null ? 'Kanal ' + D.number(c) : ''));
     rows[1].items = D.favs();
     rows[2].items = D.recents();
+    rows[3].items = D.groups();
     for (var r = 0; r < rows.length; r += 1) {
       rows[r].i = Math.min(rows[r].i, Math.max(0, rows[r].items.length - 1));
       rows[r].top = Math.min(rows[r].top, rows[r].i);
     }
     if (!rows[at].items.length) { at = 0; }
     for (r = 0; r < rows.length; r += 1) { drawRow(r); }
+    place();
   }
   function tick() {
     var d = new Date();
@@ -137,14 +160,12 @@ EKA.homeScreen = (function () {
       if (ev.name === 'UP') { moveTo(-1); return; }
       if (ev.name === 'DOWN') { moveTo(1); return; }
       if (ev.repeat) { return; }
-      if (ev.name === 'ENTER') {
-        if (row.actions) { row.items[row.i].run(); } else { var c = row.items[row.i]; EKA.app.go('live'); EKA.live.open(c); }
-      }
+      if (ev.name === 'ENTER') { choose(row); return; }
       if (ev.name === 'RETURN') { EKA.app.go('live'); }
       if (ev.name === 'RED') { EKA.app.go('search'); }
       if (ev.name === 'CHLIST' || ev.name === 'GUIDE') { EKA.app.go('list'); }
       if (ev.name === 'TOOLS') { EKA.app.go('settings'); }
-      if (ev.name === 'YELLOW' && !row.actions) { EKA.live.favourite(row.items[row.i]); fill(); }
+      if (ev.name === 'YELLOW' && !row.actions && !row.groups) { EKA.live.favourite(row.items[row.i]); fill(); }
     }
   };
 }());

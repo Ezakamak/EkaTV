@@ -6,16 +6,21 @@
 .row.focus .muted { color: #4d545d; }
 
 #scrim { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; background: rgba(12, 13, 16, 0.6);
-  background: -webkit-linear-gradient(top, rgba(12, 13, 16, 0.72) 0, rgba(12, 13, 16, 0.2) 150px, rgba(12, 13, 16, 0.3) 230px, rgba(12, 13, 16, 0.9) 400px, rgba(12, 13, 16, 0.96) 720px);
-  background: linear-gradient(to bottom, rgba(12, 13, 16, 0.72) 0, rgba(12, 13, 16, 0.2) 150px, rgba(12, 13, 16, 0.3) 230px, rgba(12, 13, 16, 0.9) 400px, rgba(12, 13, 16, 0.96) 720px); }
+  background: -webkit-linear-gradient(top, rgba(12, 13, 16, 0.72) 0, rgba(12, 13, 16, 0.2) 150px, rgba(12, 13, 16, 0.3) 200px, rgba(12, 13, 16, 0.9) 366px, rgba(12, 13, 16, 0.96) 720px);
+  background: linear-gradient(to bottom, rgba(12, 13, 16, 0.72) 0, rgba(12, 13, 16, 0.2) 150px, rgba(12, 13, 16, 0.3) 200px, rgba(12, 13, 16, 0.9) 366px, rgba(12, 13, 16, 0.96) 720px); }
 #hactions { position: absolute; left: 44px; top: 40px; width: 780px; height: 52px; }
 .action { float: left; height: 48px; line-height: 48px; padding: 0 22px; border-radius: 24px; color: #e4e6ea; }
 .action.focus { background: #f5f5f7; color: #101216; }
 #hclock { position: absolute; right: 64px; top: 40px; font-size: 34px; line-height: 48px; font-weight: bold; }
 #hweather { position: absolute; right: 184px; top: 40px; width: 260px; line-height: 48px; text-align: right; color: #d5d9de; white-space: nowrap; overflow: hidden; }
-#hname { position: absolute; left: 64px; top: 246px; width: 1152px; height: 68px; font-size: 56px; line-height: 68px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#hprogram { position: absolute; left: 66px; top: 316px; width: 760px; height: 32px; color: #d5d9de; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#hdate { position: absolute; right: 64px; top: 316px; color: #d5d9de; }
+#hname { position: absolute; left: 64px; top: 212px; width: 1152px; height: 68px; font-size: 56px; line-height: 68px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hprogram { position: absolute; left: 66px; top: 282px; width: 760px; height: 32px; color: #d5d9de; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hdate { position: absolute; right: 64px; top: 282px; color: #d5d9de; }
+/* Türler satırına inince satırlar bir sıra yukarı kayar, kanal adı çekilir. */
+#hrows { position: absolute; left: 0; top: 340px; width: 1280px; height: 482px; -webkit-transition: -webkit-transform 0.2s ease-out; transition: transform 0.2s ease-out; }
+.low #hrows { -webkit-transform: translateY(-164px); transform: translateY(-164px); }
+.low #hname, .low #hprogram, .low #hdate { display: none; }
+.low #scrim { background: #0c0d10; background: rgba(12, 13, 16, 0.9); }
 .hhead { position: absolute; left: 64px; font-size: 20px; line-height: 26px; font-weight: bold; color: #b4bac3; }
 .hrow { position: absolute; left: 0; width: 1280px; height: 128px; padding-left: 64px; overflow: hidden; }
 .hempty { margin-top: 20px; }
@@ -25,12 +30,20 @@
 .tno { position: absolute; left: 14px; bottom: 8px; font-size: 18px; line-height: 24px; color: #c3c9d0; }
 .tile.focus { background: #f5f5f7; color: #101216; -webkit-transform: scale(1.1); transform: scale(1.1); }
 .tile.focus .tno { color: #4d545d; }
+/* Logolar koyu zemin için; odakta kart beyazlaşmaz, çerçeve alır. */
+.tlogo { display: block; width: 132px; height: 56px; margin: 9px auto 0; }
+.tcap { position: absolute; left: 10px; bottom: 6px; width: 156px; height: 22px; line-height: 22px; font-size: 16px; text-align: center; color: #cfd4da; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile.haslogo { background: #262b33; }
+.tile.haslogo.focus { background: #39414d; -webkit-box-shadow: inset 0 0 0 4px #f5f5f7; box-shadow: inset 0 0 0 4px #f5f5f7; }
+.tile.focus .tcap { color: #f5f5f7; }
 
 #panel, #settings { left: 0; top: 0; width: 580px; height: 720px; background: #101216; background: rgba(14, 15, 19, 0.88); }
 #tabs { position: absolute; left: 64px; top: 40px; width: 510px; height: 40px; line-height: 40px; font-size: 22px; white-space: nowrap; }
 .tab { margin-right: 20px; color: #a3abb5; }
 .tab.on { color: #fff; font-weight: bold; }
 #listbox, #setbox { position: absolute; left: 46px; top: 94px; width: 500px; }
+#lbar { position: absolute; left: 556px; top: 94px; width: 4px; height: 520px; border-radius: 2px; background: #2b3038; }
+#lthumb { position: absolute; left: 0; top: 0; width: 4px; border-radius: 2px; background: #a3abb5; }
 #empty { position: absolute; left: 64px; top: 108px; width: 460px; }
 #count { position: absolute; left: 64px; top: 622px; }
 .foot { position: absolute; left: 64px; top: 650px; }
@@ -52,13 +65,26 @@
 #snote { position: absolute; left: 640px; top: 112px; }
 #sresults { position: absolute; left: 622px; top: 176px; width: 594px; }
 
-#banner { left: 64px; top: 560px; width: 1152px; height: 120px; background: #101216; background: rgba(14, 15, 19, 0.88); border-radius: 16px; }
-#bnumber { position: absolute; left: 32px; top: 30px; width: 130px; font-size: 52px; line-height: 60px; font-weight: bold; }
-#bname { position: absolute; left: 170px; top: 20px; width: 760px; height: 44px; font-size: 34px; line-height: 44px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#bstar { position: absolute; right: 32px; top: 26px; font-size: 20px; color: #f2b84b; }
-#binfo { position: absolute; left: 170px; top: 64px; width: 940px; height: 32px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#bbar { position: absolute; left: 170px; top: 102px; width: 940px; height: 4px; background: #4a525d; display: none; }
+/* Alttan yükselen karartma: yayının üstünde kutu durmaz. */
+#banner { left: 0; top: 440px; width: 1280px; height: 280px; background: rgba(12, 13, 16, 0.8);
+  background: -webkit-linear-gradient(top, rgba(12, 13, 16, 0) 0, rgba(12, 13, 16, 0.78) 110px, rgba(12, 13, 16, 0.95) 280px);
+  background: linear-gradient(to bottom, rgba(12, 13, 16, 0) 0, rgba(12, 13, 16, 0.78) 110px, rgba(12, 13, 16, 0.95) 280px); }
+#bnumber { position: absolute; left: 64px; top: 92px; width: 126px; font-size: 52px; line-height: 60px; font-weight: bold; color: #d5d9de; }
+#blogo { position: absolute; left: 48px; top: 94px; width: 132px; height: 56px; display: none; }
+.haslogo #blogo { display: block; }
+.haslogo #bnumber { left: 48px; top: 154px; width: 132px; font-size: 22px; line-height: 28px; text-align: center; }
+#bname { position: absolute; left: 196px; top: 92px; width: 800px; height: 60px; font-size: 46px; line-height: 60px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#bclock { position: absolute; right: 64px; top: 98px; font-size: 34px; line-height: 48px; font-weight: bold; }
+#bstar { position: absolute; right: 64px; top: 152px; font-size: 20px; line-height: 32px; color: #f2b84b; }
+#binfo { position: absolute; left: 198px; top: 152px; width: 800px; height: 32px; line-height: 32px; color: #d5d9de; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#bbar { position: absolute; left: 198px; top: 188px; width: 800px; height: 4px; background: #4a525d; display: none; }
 #bfill { width: 0; height: 4px; background: #f5f5f7; }
+#bnext, #bprev { position: absolute; top: 204px; width: 480px; height: 28px; line-height: 28px; font-size: 20px; color: #b4bac3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#bnext { left: 198px; }
+#bprev { left: 700px; }
+
+.haslogo #bname { left: 212px; }
+.haslogo #binfo, .haslogo #bbar, .haslogo #bnext { left: 214px; }
 
 #digits { right: 64px; top: 40px; padding: 8px 24px; font-size: 40px; line-height: 52px; font-weight: bold; background: #101216; border-radius: 12px; }
 #toast { left: 620px; top: 104px; max-width: 560px; padding: 10px 20px; background: #101216; border-radius: 10px; }

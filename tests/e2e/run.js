@@ -293,6 +293,42 @@ Object.assign(tests, {
     assert.strictEqual(await page.evaluate(() => window.EKA_SIM.state.exited), null);
     assert.deepStrictEqual(page.errors, []);
   },
+  async 'ana: ana ekrandan türe, listede konum çubuğu, sıradaki kanal'() {
+    const page = await openMain();
+    assert.ok((await text(page, '#bnext')).includes('6 Deneme Kanalı 6'));
+    assert.ok((await text(page, '#bprev')).includes('4 Deneme Kanalı 4'));
+    await press(page, 'Backspace', 'ArrowDown');
+    assert.ok((await text(page, '#home .tile.focus')).includes('496 kanal'));
+    assert.ok(await page.evaluate(() => document.getElementById('home').className === 'low'));
+    await page.waitForTimeout(300);
+    const box = await page.locator('#home .tile.focus').boundingBox();
+    assert.ok(box.y > 400 && box.y + box.height < 690, 'tür kartı güvenli alanda');
+    await shot(page, '26-tur-karti');
+    await press(page, 'Enter');
+    assert.ok((await text(page, '#count')).includes('5 / 496'));
+    const top = () => page.evaluate(() => parseInt(document.getElementById('lthumb').style.top, 10));
+    const before = await top();
+    for (let i = 0; i < 20; i++) await press(page, 'PageDown');
+    assert.ok(await top() > before);
+    await press(page, 'Backspace');
+    assert.ok(await shown(page, 'panel'), 'önce tür listesine döner');
+    assert.ok(!(await shown(page, 'lbar')));
+    await press(page, 'Backspace', 'Backspace', 'ArrowUp');
+    assert.strictEqual(await page.evaluate(() => document.getElementById('home').className), '');
+    assert.deepStrictEqual(page.errors, []);
+  },
+  async 'ana: logo eksikse yazılı kart ve numara kalır'() {
+    const page = await openMain();
+    await page.evaluate(() => { const D = window.EKA.data; D.toggleFav(D.all()[4]); });
+    assert.strictEqual(await page.evaluate(() => document.getElementById('banner').className), '');
+    await press(page, 'Backspace');
+    assert.strictEqual(await page.evaluate(() => document.querySelectorAll('#home .tlogo').length), 0);
+    await page.evaluate(() => { window.EKA.logos.file = () => 'assets/icon_106x87.png'; window.EKA.app.go('live'); window.EKA.app.go('home'); });
+    assert.ok((await text(page, '#home .tile.focus .tcap')).includes('Deneme Kanalı 5'));
+    await press(page, 'Enter');
+    assert.ok((await page.evaluate(() => document.getElementById('banner').className)).includes('haslogo'));
+    assert.deepStrictEqual(page.errors, []);
+  },
   async 'ana: favori yokken odak kaybolmaz'() {
     const page = await openMain();
     await press(page, 'Backspace');
@@ -388,27 +424,6 @@ Object.assign(tests, {
     await press(page, 't', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter', 'ArrowDown', 'Enter', 'Backspace', 'Backspace');
     await page.waitForFunction(() => window.EKA.weather.note().includes('500'));
     assert.strictEqual(await text(page, '#hweather'), '', 'başka ilin değeri gösterilmez');
-    assert.deepStrictEqual(page.errors, []);
-  },
-  async 'ana: ses yöntemleri sırayla denenir, seçilen her açılışta uygulanır'() {
-    const page = await openMain(REAL + '&mute=1');
-    const st = () => page.evaluate(() => { const s = window.EKA_SIM.state; return [s.mute, s.systemMute, s.at, window.EKA.data.setting('sound')]; });
-    await press(page, 't', ...Array(7).fill('ArrowDown'));
-    assert.ok((await text(page, '#sethelp')).includes('Açılışta: ses 12, sessiz 1/1, kaynak 0'));
-    assert.deepStrictEqual(await st(), [1, 1, 4, 0], 'kendiliğinden ses açılmaz');
-    await press(page, 'Enter');
-    assert.deepStrictEqual(await st(), [0, 0, 4, 1]);
-    await shot(page, '26-ses');
-    await press(page, 'Enter', 'Enter', 'Enter');
-    assert.strictEqual((await st())[3], 4);
-    await page.waitForFunction(() => window.EKA_SIM.state.at === 5, null, { polling: 20 });
-    await page.waitForFunction(() => window.EKA_SIM.state.at === 4, null, { polling: 20 });
-    await page.waitForTimeout(600);
-    assert.strictEqual(await page.evaluate(() => window.EKA.live.current().major), 5);
-    await page.reload();
-    await page.waitForFunction(() => window.EKA_SIM && window.EKA_SIM.state.at === 5, null, { polling: 20 });
-    await page.keyboard.press('End');
-    await page.waitForFunction(() => window.EKA_SIM.state.at === 4, null, { timeout: 3000 });
     assert.deepStrictEqual(page.errors, []);
   },
   async 'ana: kanal değişmezse söyler, Exit her ekranda çıkar ve kanalda kalır'() {

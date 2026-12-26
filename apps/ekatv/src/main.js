@@ -39,7 +39,6 @@ EKA.main = (function () {
   var leaving = false;
   var ticker = null;
   var router = null;
-  var soundAtStart = '';
 
   function onError(message, file, line) {
     EKA.log.add('HATA: ' + message + ' (' + String(file).split('/').pop() + ':' + line + ')');
@@ -75,7 +74,6 @@ EKA.main = (function () {
   function ready() {
     prepare();
     safely('acilis.kaynak', O.video.init);
-    safely('acilis.sesdurumu', function () { soundAtStart = O.sound.text(O.sound.state()); });
     /* TV kaynağında açılmadıysak yayını getir; çıkışta eski kaynağa dönülür. */
     if (!O.video.isTv(O.video.original())) { safely('goruntu.setsource', O.video.strategies[1].run); }
     EKA.app.go(EKA.data.setting('start') === 'home' ? 'home' : 'live');
@@ -84,7 +82,6 @@ EKA.main = (function () {
       if (r.ok) { EKA.data.setChannels(r.channels); }
       EKA.live.sync();
       EKA.app.loaded(r.ok ? r.via : null);
-      EKA.live.fixSound(EKA.data.setting('sound'));
       if (!r.ok) { EKA.live.toast('Kanal listesi okunamadı', 5000); EKA.log.add(r.errors.join('; ')); }
     });
   }
@@ -112,5 +109,5 @@ EKA.main = (function () {
     if (EKA.journal) { cleanup(); }
     O.plugins.closeAll();
   }
-  return { boot: boot, unload: unload, exit: exit, soundAtStart: function () { return soundAtStart; } };
+  return { boot: boot, unload: unload, exit: exit };
 }());

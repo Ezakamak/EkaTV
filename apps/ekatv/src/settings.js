@@ -11,19 +11,6 @@ EKA.settingsScreen = (function () {
     for (var i = 0; i < values.length; i += 1) { if (values[i] === D.setting(key)) { break; } }
     D.setSetting(key, values[(i + 1) % values.length]);
   }
-  /* Her OK sıradaki yöntemi hemen uygular ve açılış için saklar; ses gelince kullanıcı durur. */
-  function nextSound() {
-    var n = (D.setting('sound') + 1) % (EKA.live.sounds.length + 1);
-    if (n && !EKA.live.fixSound(n)) { EKA.live.toast(EKA.live.sounds[n - 1].name + ': yapılamadı'); }
-    D.setSetting('sound', n);
-  }
-  function soundItem() {
-    var n = D.setting('sound');
-    return { title: 'Ses gelmiyorsa', value: n ? n + '. ' + EKA.live.sounds[n - 1].name : 'Kapalı',
-      help: 'Ses yokken OK\'a bas, 5 saniye dinle; gelmezse yine bas. Ses gelince bırak, her açılışta uygulanır. Açılışta: ' +
-        EKA.main.soundAtStart() + '. Şimdi: ' + EKA.orsay.sound.text(EKA.orsay.sound.state()),
-      run: nextSound };
-  }
   function sure(id, fn, text) {
     if (armed !== id) { armed = id; return; }
     armed = null;
@@ -50,7 +37,8 @@ EKA.settingsScreen = (function () {
       { title: 'Son izlenenleri temizle', value: armed === 'recents' ? 'Emin misin? OK' : String(D.recents().length), help: 'Ana ekrandaki geçmişi siler.',
         run: function () { sure('recents', D.clearRecents, 'Son izlenenler temizlendi'); } }
     ];
-    out.push(soundItem());
+    out.push({ title: 'Ses gelmiyorsa', value: 'Sabitle', help: 'Televizyon, "Diğer Uygulamalar"dan açılınca sesi vermiyor. EkaTV\'yi Smart Hub\'ın ilk ekranına sabitle ve oradan aç.',
+      run: function () {} });
     if (EKA.journal.list().length) {
       out.push({ title: 'Atlanan adımlar', value: 'Yeniden dene', help: 'Televizyonu donduran çağrılar atlanıyor: ' + EKA.journal.list().join(', '),
         run: function () { EKA.journal.clear(); } });

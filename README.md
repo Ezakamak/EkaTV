@@ -3,7 +3,7 @@
 An open source TV interface project for 2011–2015 Samsung Orsay TVs that Samsung no longer supports. [Türkçe](README.tr.md)
 
 **Status: early.** On a real UE46F8000 the diagnostics app read the satellite channel list, showed live TV under a
-transparent page and changed channels. The main app runs on that TV too, with one open sound bug. There is
+transparent page and changed channels. The main app runs on that TV too, with sound when it is opened from the first Smart Hub screen. There is
 no GitHub release yet, so the install command below does not work until one is published.
 
 | Part | Status |
@@ -11,7 +11,7 @@ no GitHub release yet, so the install command below does not work until one is p
 | EkaTV Diagnostics | Ran on a UE46F8000 |
 | Auto-start (ticker) | Does not work: `ticker=y` is refused on this European UE46F8000 |
 | iPhone installer | Installed packages on the TV from an iPhone |
-| EkaTV main app | Runs on a UE46F8000; no sound when opened from "More Apps" |
+| EkaTV main app | Runs on a UE46F8000. No sound when opened from "More Apps"; pin it to the first Smart Hub screen |
 | [iPhone remote](apps/ios-remote/README.md) | Tested in the simulator only; not yet tried on a real TV |
 
 First target: **UE46F8000** (2013), firmware T-FXPDEUC-1136.0, built-in DVB-S2.
