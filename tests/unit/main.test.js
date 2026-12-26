@@ -20,7 +20,7 @@ test('logo yalnız tam ad eşleşince verilir, logosuz pakette hiç verilmez', (
   const want = { 'TRT 1': 'trt1', 'TRT 1 HD': 'trt1', 'TRT2 HD': 'trt2', 'TRT HABER HD': 'trthaber', 'atv HD': 'atv', 'TV 8 HD': 'tv8', 'TV 8 INT': 'tv8int', 'TV8,5': null,
     'TRT 3-SPOR': null, 'TRT ÇOCUK': 'trtcocuk', 'HABERTÜRK HD': 'haberturk', 'SHOW TÜRK': 'showturk', 'KANAL 7 AVRUPA': 'kanal7avrupa', 'KANAL 7 INT': null, 'MELTEM TV HD': 'meltemtv', 'EURO STAR': 'eurostar', 'STAR TV': null, 'TV': null, '360 HD': 'tv360', '24': 'kanal24', constructor: null, 'HD': null };
   for (const n of Object.keys(want)) assert.strictEqual(EKA.logos.id(n), want[n], n);
-  const short = { 'KANAL 58 HD': 'K58', 'MELODI TV': 'MEL', 'TRT SPOR YILDIZ': 'TSY', 'TV 100': '100', 'HD': 'HD', 'ÇAY TV': 'ÇAY' };
+  const short = { 'KANAL 58 HD': 'K58', 'Deneme Kanalı 41': 'DK41', 'MELODI TV': 'MEL', 'TRT SPOR YILDIZ': 'TSY', 'TV 100': '100', 'HD': 'HD', 'ÇAY TV': 'ÇAY' };
   for (const n of Object.keys(short)) assert.strictEqual(EKA.logos.short(n), short[n], n);
   assert.strictEqual(EKA.logos.id(null), null);
   assert.strictEqual(EKA.logos.file('TRT 1'), null);

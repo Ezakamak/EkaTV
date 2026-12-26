@@ -48,6 +48,7 @@ EKA.listScreen = (function () {
     if (c.items) { cell.appendChild(ui.el('span', 'side muted', c.items.length)); cell.appendChild(document.createTextNode(c.title)); return; }
     if (moving && EKA.channels.same(c, moving) === true) { ui.toggle(cell, 'moving', true); }
     var on = playing(c);
+    if (D.isHidden(c)) { cell.appendChild(ui.el('span', 'side muted small', 'gizli')); }
     if (D.isFav(c)) { cell.appendChild(ui.el('span', 'side star')); }
     cell.appendChild(ui.el('span', 'no', D.number(c)));
     cell.appendChild(chip(cell, c));
@@ -88,8 +89,8 @@ EKA.listScreen = (function () {
     if (group !== null) { return 'Return: türlere dön  ·  Sarı: favori'; }
     if (TABS[tab].id === 'groups') { return 'OK: aç  ·  Türler kanal adından çıkarılır'; }
     var c = list.items[list.index];
-    if (c && !c.items && playing(c)) { return 'Tamam: listeyi kapat  ·  Sarı: favori'; }
-    return TABS[tab].id === 'favs' ? 'Sarı: çıkar  ·  Mavi: sırasını değiştir' : 'Sarı: favori  ·  Kırmızı: ara  ·  Sol/sağ: sekme';
+    if (c && !c.items && playing(c)) { return 'Tamam: listeyi kapat  ·  Yeşil: seçenekler'; }
+    return TABS[tab].id === 'favs' ? 'Sarı: çıkar  ·  Mavi: sırasını değiştir' : 'Yeşil: seçenekler  ·  Sarı: favori  ·  Kırmızı: ara';
   }
   /* true: tuş taşımaya aitti. */
   function moveKey(ev) {
@@ -152,6 +153,7 @@ EKA.listScreen = (function () {
       if (ev.name === 'RETURN' || ev.name === 'CHLIST') { EKA.app.go('live'); }
       if (ev.name === 'YELLOW' && list.items.length && !list.items[list.index].items) { EKA.live.favourite(list.items[list.index]); draw(list.index, true); }
       if (ev.name === 'BLUE' && TABS[tab].id === 'favs' && list.items.length > 1) { moving = list.items[list.index]; draw(list.index, true); }
+      if (ev.name === 'GREEN') { EKA.channelMenu.open(list.items[list.index], refresh); }
       if (ev.name === 'RED') { EKA.app.go('search'); }
       if (ev.name === 'TOOLS') { EKA.app.go('settings'); }
     }

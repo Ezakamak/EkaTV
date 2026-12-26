@@ -387,10 +387,59 @@ Object.assign(tests, {
     await page.waitForFunction(() => window.EKA.app && !window.EKA.app.loading());
     assert.ok(!(await shown(page, 'home')) && await shown(page, 'banner'));
   },
+  async 'ana: yeşil menü ile gizleme, köşede saat'() {
+    const page = await openMain();
+    await press(page, 'Enter', 'ArrowDown', 'g');
+    assert.strictEqual(await text(page, '#mtitle'), 'Deneme Kanalı 6');
+    await shot(page, '32-menu');
+    await press(page, 'ArrowDown', 'Enter');
+    assert.ok(!(await shown(page, 'menu')));
+    assert.strictEqual(await page.evaluate(() => window.EKA.data.named().length), 495);
+    assert.ok((await text(page, '#panel .row.focus')).includes('Deneme Kanalı 7'));
+    await press(page, 'Backspace', 'PageUp');
+    await tunedTo(page, 7);
+    await press(page, '6', 'Enter');
+    await tunedTo(page, 6);
+    await page.reload();
+    await page.waitForFunction(() => window.EKA.app && !window.EKA.app.loading());
+    assert.strictEqual(await page.evaluate(() => window.EKA.data.hiddenCount()), 1);
+    await press(page, 't', ...Array(7).fill('ArrowDown'), 'Enter', 'Enter', 'ArrowDown', 'Enter');
+    assert.strictEqual(await page.evaluate(() => window.EKA.data.named().length), 496);
+    assert.ok(!(await shown(page, 'cclock')));
+    await press(page, 'Backspace');
+    assert.ok(/^\d\d:\d\d$/.test(await text(page, '#cclock')) && await shown(page, 'cclock'));
+    await press(page, 'Backspace');
+    assert.ok(!(await shown(page, 'cclock')));
+    assert.deepStrictEqual(page.errors, []);
+  },
+  async 'ana: hatırlatma sorar, kendiliğinden kanal değiştirmez'() {
+    const page = await openMain();
+    const fire = () => page.evaluate(() => { const n = window.EKA.reminders.next(); window.EKA.reminders.check(n.t + 1000); });
+    await press(page, 'Enter', 'ArrowDown', 'ArrowDown', 'g', 'ArrowDown', 'ArrowDown', 'Enter', 'ArrowDown', 'Enter');
+    assert.ok((await text(page, '#toast')).includes('Deneme Kanalı 7 hatırlatılacak'));
+    assert.ok(/^\d\d:(00|30)/.test(await text(page, '#toast')));
+    await page.evaluate(() => window.EKA.reminders.init());
+    await fire();
+    assert.ok((await text(page, '#remind')).includes('Deneme Kanalı 7'));
+    await shot(page, '33-hatirlatma');
+    await press(page, 'ArrowDown');
+    assert.ok(!(await shown(page, 'remind')));
+    assert.strictEqual(await page.evaluate(() => window.EKA_SIM.state.at), 4);
+    await page.evaluate(() => { const D = window.EKA.data; window.EKA.reminders.add(D.all()[6], Date.now() + 1000); });
+    await press(page, 'g');
+    await fire();
+    assert.ok(!(await shown(page, 'menu')), 'soru gelince menü kapanır');
+    await press(page, 'Enter');
+    await tunedTo(page, 7);
+    await page.evaluate(() => { const D = window.EKA.data; window.EKA.reminders.add(D.all()[2], 1000); window.EKA.reminders.check(Date.now()); });
+    assert.ok(!(await shown(page, 'remind')), 'saati çoktan geçen sorulmaz');
+    assert.strictEqual(await page.evaluate(() => window.EKA.reminders.next()), null);
+    assert.deepStrictEqual(page.errors, []);
+  },
   async 'ana: kanal adları yalnız istenince telefona gider'() {
     const page = await openMain();
     const names = () => reportsOf('EkaTV kanal adları');
-    await press(page, 't', ...Array(8).fill('ArrowDown'));
+    await press(page, 't', ...Array(10).fill('ArrowDown'));
     assert.ok((await text(page, '#settings .row.focus')).includes('Kanal adlarını gönder'));
     assert.strictEqual(names().length, 0);
     await press(page, 'Enter');

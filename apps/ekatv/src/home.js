@@ -112,10 +112,11 @@ EKA.homeScreen = (function () {
   }
   function tick() {
     var d = new Date();
+    var r = EKA.reminders.next();
     ui.setText(node.hclock, EKA.util.clock(d));
     ui.setText(node.hweather, EKA.weather.text());
     if (node.home.style.display === 'block') { EKA.weather.update(weather); }
-    ui.setText(node.hdate, EKA.text.date(d) + (online === false ? '  ·  Ağ yok' : ''));
+    ui.setText(node.hdate, EKA.text.date(d) + (online === false ? '  ·  Ağ yok' : '') + (r && r.channel ? '  ·  ' + EKA.util.clock(new Date(r.t)) + ' ' + D.title(r.channel) : ''));
   }
   /* Televizyonun kendi ağ denetimi; dakikada en çok bir kez. */
   function net() {
@@ -165,6 +166,7 @@ EKA.homeScreen = (function () {
       if (ev.name === 'RED') { EKA.app.go('search'); }
       if (ev.name === 'CHLIST' || ev.name === 'GUIDE') { EKA.app.go('list'); }
       if (ev.name === 'TOOLS') { EKA.app.go('settings'); }
+      if (ev.name === 'GREEN' && !row.actions && !row.groups) { EKA.channelMenu.open(row.items[row.i], fill); }
       if (ev.name === 'YELLOW' && !row.actions && !row.groups) { EKA.live.favourite(row.items[row.i]); fill(); }
     }
   };

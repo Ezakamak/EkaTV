@@ -18,7 +18,7 @@ EKA.live = (function () {
   function later(id, fn, ms) { clearTimeout(timers[id]); timers[id] = setTimeout(fn, ms); }
   function show(n, on) { n.style.display = on ? 'block' : 'none'; }
   function init() {
-    var ids = ['banner', 'bnumber', 'blogo', 'bname', 'binfo', 'bclock', 'bnext', 'bprev', 'bstar', 'bbar', 'bfill', 'digits', 'toast'];
+    var ids = ['banner', 'bnumber', 'blogo', 'bname', 'binfo', 'bclock', 'bnext', 'bprev', 'bstar', 'bbar', 'bfill', 'cclock', 'digits', 'toast'];
     for (var i = 0; i < ids.length; i += 1) { node[ids[i]] = document.getElementById(ids[i]); }
   }
 
@@ -157,9 +157,15 @@ EKA.live = (function () {
     toast(D.title(c) + (D.toggleFav(c) ? ' favorilere eklendi' : ' favorilerden çıkarıldı'));
   }
 
+  /* Köşedeki saat yalnız tam ekran yayında ve ayar açıksa görünür. */
+  function corner() {
+    var on = D.setting('clock') && !EKA.app.covers();
+    if (on) { ui.setText(node.cclock, EKA.util.clock(new Date())); }
+    show(node.cclock, on);
+  }
   var screen = {
-    open: function () { sync(); banner(target || cur); },
-    close: hideBanner,
+    open: function () { sync(); banner(target || cur); corner(); },
+    close: function () { hideBanner(); show(node.cclock, false); },
     onKey: function (ev) {
       var n = ev.name;
       if (digitKey(ev)) { return; }
@@ -184,7 +190,7 @@ EKA.live = (function () {
   }
 
   return {
-    init: init, screen: screen, open: open, sync: sync, toast: toast, digitKey: digitKey, clearDigits: clearDigits, favourite: favourite,
+    init: init, screen: screen, corner: corner, open: open, sync: sync, toast: toast, digitKey: digitKey, clearDigits: clearDigits, favourite: favourite,
     programInfo: programInfo, stop: stop, current: function () { return cur; },
     /* Açılmakta olan kanal, yoksa açık olan. */
     heading: function () { return target || cur; }

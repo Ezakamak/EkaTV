@@ -7,14 +7,24 @@ EKA.app = (function () {
   var active = null;
   var via = null;
   var loading = true;
+  var top = null;            // açık menü ya da soru; tuşlar önce ona gider
   function go(name, arg) {
     var next = screens[name];
+    if (top && !top.stays) { top.close(); }
     if (active === next && !arg) { return; }
     if (active) { active.close(); }
     active = next;
     active.open(arg);
   }
+  /* modal(h): h öne geçer. modal(null, h): yalnız h öndeyse kapanır. */
+  function modal(h, from) {
+    if (!h) { if (top === from) { top = null; } return; }
+    var old = top;
+    top = h;
+    if (old && old !== h) { old.close(); }
+  }
   return {
+    modal: modal,
     init: function () {
       screens = { live: EKA.live.screen, list: EKA.listScreen, home: EKA.homeScreen, search: EKA.searchScreen, settings: EKA.settingsScreen };
       EKA.live.init();
@@ -22,12 +32,13 @@ EKA.app = (function () {
       EKA.homeScreen.init();
       EKA.searchScreen.init();
       EKA.settingsScreen.init();
+      EKA.channelMenu.init();
     },
     go: go,
     /* Tam ekran veya soldaki panel açıkken bilgi paneli çizilmez. */
     covers: function () { return active !== screens.live; },
     changed: function () { if (active && active.refresh) { active.refresh(); } },
-    onKey: function (ev) { if (active) { active.onKey(ev); } return true; },
+    onKey: function (ev) { var h = top || active; if (h) { h.onKey(ev); } return true; },
     loaded: function (v) { loading = false; via = v; if (active && active.refresh) { active.refresh(); } },
     loading: function () { return loading; },
     listVia: function () { return via; }
@@ -61,6 +72,7 @@ EKA.main = (function () {
     EKA.journal = new EKA.Journal(EKA.store);
     EKA.data.init();
     EKA.weather.init();
+    EKA.reminders.init();
     O.keys.init();
     window.onHide = function () { EKA.log.add('onHide'); };
     document.getElementById('anchor').focus();
@@ -77,7 +89,7 @@ EKA.main = (function () {
     /* TV kaynağında açılmadıysak yayını getir; çıkışta eski kaynağa dönülür. */
     if (!O.video.isTv(O.video.original())) { safely('goruntu.setsource', O.video.strategies[1].run); }
     EKA.app.go(EKA.data.setting('start') === 'home' ? 'home' : 'live');
-    ticker = setInterval(function () { EKA.homeScreen.tick(); }, 20000);
+    ticker = setInterval(function () { EKA.homeScreen.tick(); EKA.live.corner(); EKA.reminders.check(new Date().getTime()); }, 20000);
     O.channel.loadFast(EKA.journal, function (r) {
       if (r.ok) { EKA.data.setChannels(r.channels); }
       EKA.live.sync();

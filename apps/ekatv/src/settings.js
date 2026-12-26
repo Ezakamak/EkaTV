@@ -55,6 +55,10 @@ EKA.settingsScreen = (function () {
       { title: 'Son izlenenleri temizle', value: armed === 'recents' ? 'Emin misin? OK' : String(D.recents().length), help: 'Ana ekrandaki geçmişi siler.',
         run: function () { sure('recents', D.clearRecents, 'Son izlenenler temizlendi'); } }
     ];
+    out.push({ title: 'Gizli kanallar', value: armed === 'hidden' ? 'Hepsi dönsün mü? OK' : String(D.hiddenCount()), help: 'Listede yeşil tuşla gizlediklerin. Tek tek geri almak için Tümü sekmesinde yeşil tuşa bas.',
+      run: function () { sure('hidden', D.showAll, 'Gizli kanallar geri geldi'); } });
+    out.push({ title: 'Köşede saat', value: D.setting('clock') ? 'Açık' : 'Kapalı', help: 'Yayın izlerken sağ üstte saat durur.',
+      run: function () { D.setSetting('clock', !D.setting('clock')); } });
     out.push({ title: 'Ses gelmiyorsa', value: 'Sabitle', help: 'Televizyon, "Diğer Uygulamalar"dan açılınca sesi vermiyor. EkaTV\'yi Smart Hub\'ın ilk ekranına sabitle ve oradan aç.',
       run: function () {} });
     out.push({ title: 'Kanal adlarını gönder', value: sent || 'Telefona', help: 'Logosu eksik kanalları tamamlamak için. Telefonda kurulum aracı açık olmalı. Yalnız numara, ad ve yayın kimliği gider; internete çıkmaz.',

@@ -40,7 +40,7 @@ EKA.logos = (function () {
       one = one || w[i];
       out += /^[0-9]+$/.test(w[i]) ? w[i] : w[i].charAt(0);
     }
-    return (out.length > 1 ? out : one).substring(0, 3) || String(name || '').substring(0, 3);
+    return (out.length > 1 ? out.substring(0, 4) : one.substring(0, 3)) || String(name || '').substring(0, 3);
   }
   return {
     id: id, short: short,

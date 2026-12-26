@@ -9,6 +9,13 @@ Not yet tried on a real TV.
 - "Sent" is shown only after the TV acknowledges the key
 - Manual Azure pipeline: simulator tests against a fake TV, then a signed ad hoc IPA
 
+## 0.5.0 — 2026-12-26
+
+- Green button opens a channel menu: favourite, hide from the list, remind
+- Hidden channels leave the list, groups and Channel +/-; the All tab, search and their number still reach them
+- Reminders ask at the chosen half hour whether to open the channel; they work only while EkaTV is open
+- Optional clock in the corner during live TV
+
 ## 0.4.2 — 2026-12-26
 
 - Channel list shows the logo of each channel, or a short name badge when there is none

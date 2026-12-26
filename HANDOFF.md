@@ -3,6 +3,8 @@
 **Nerede kaldık:** Diagnostics UE46F8000'de geçti (bkz. `HARDWARE_TESTS.md`). Ana uygulama `apps/ekatv` televizyonda
 çalışıyor. "Diğer Uygulamalar"dan açılınca ses yok; denenen dört yöntem işe yaramadı ve kaldırıldı, ilk ekrana sabitleyip oradan açmak çözüyor. GitHub Release henüz yok; paketler elle veriliyor.
 
+**Logolar:** `node tools/logos/hazirla.js`, sonra `node tools/build/build.js --logolar`. Kullanıcıya giden paket budur; yayınlanan pakete ve depoya logo girmez. Eksikleri tamamlamak için kullanıcıdan Ayarlar > Kanal adlarını gönder dosyası bekleniyor.
+
 **Rapor gelince:** `HARDWARE_TESTS.md` içindeki karar tablosunu uygula, sonucu aynı dosyaya ve `COMPATIBILITY.md`'ye yaz.
 Önce şu satırlara bak: `C.tam`, `B.liste`, `B.modlar`, `B.degistir`, `A.webapis`, `F.upnp`.
 
