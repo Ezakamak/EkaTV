@@ -1,5 +1,14 @@
 # Changelog
 
+## iPhone remote 0.1.0 — 2026-12-26
+
+Not yet tried on a real TV.
+
+- Native iPhone remote for 2010–2015 Samsung sets over the legacy protocol (TCP 55000): touch surface, arrow ring, digits, colour keys, hand-entered channels
+- Finds the TV on the local network and walks through the approval shown on the TV
+- "Sent" is shown only after the TV acknowledges the key
+- Manual Azure pipeline: simulator tests against a fake TV, then a signed ad hoc IPA
+
 ## 0.3.0 — 2026-12-26
 
 Simulator only so far; not yet run on a TV.

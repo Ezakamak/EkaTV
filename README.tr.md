@@ -13,6 +13,7 @@ henüz sürüm yok; aşağıdaki kurulum komutu sürüm yayınlanınca çalış�
 | Otomatik başlatma (ticker) | Çalışmıyor: `ticker=y` bu Avrupa UE46F8000'e kurulmuyor |
 | iPhone kurulum aracı | iPhone'dan televizyona paket yükledi |
 | EkaTV ana uygulama | UE46F8000'de çalışıyor; "Diğer Uygulamalar"dan açılınca ses gelmiyor |
+| [iPhone kumandası](apps/ios-remote/README.md) | Benzeticide sınanıyor; gerçek televizyonda denenmedi |
 
 İlk hedef cihaz: **UE46F8000**, firmware T-FXPDEUC-1136.0, dahili DVB-S2.
 
