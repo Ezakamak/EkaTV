@@ -4,6 +4,6 @@
 - `EkaTVTickerTest_*.zip`: Auto Ticker denemesi (isteğe bağlı, varsayılan kurulumda yok)
 - `ekatv-install.py`: iPhone / a-Shell kurulum aracı
 
-Kurulum: [INSTALLATION.md](https://github.com/Ezakamak/EkaTV/blob/main/INSTALLATION.md)
+Kurulum: [INSTALLATION.md](https://github.com/Ezakamak/EkaTV/blob/v0.1.0/INSTALLATION.md)
 
 First hardware-feasibility build. Not yet verified on any real TV.
