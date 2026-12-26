@@ -10,7 +10,7 @@ henüz sürüm yok; aşağıdaki kurulum komutu sürüm yayınlanınca çalış�
 | Parça | Durum |
 |---|---|
 | EkaTV Diagnostics | UE46F8000'de çalıştı |
-| EkaTV Ticker Test | Avrupa modeli UE46F8000'e kurulamadı |
+| Otomatik başlatma (ticker) | Çalışmıyor: `ticker=y` bu Avrupa UE46F8000'e kurulmuyor |
 | iPhone kurulum aracı | iPhone'dan televizyona paket yükledi |
 | EkaTV ana uygulama | UE46F8000'de çalışıyor; "Diğer Uygulamalar"dan açılınca ses gelmiyor |
 

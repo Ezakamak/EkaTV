@@ -57,8 +57,11 @@ açılışın saatini kaydeder.
 
 - [ ] Ses (0.2.1): "Diğer Uygulamalar"dan aç, Ayarlar > Ses gelmiyorsa. Hangi yöntem sesi getirdi, "Açılışta" satırı ne yazıyor?
 - [x] Ticker Test 0.2.1: **kurulamadı.** Televizyon paketi indirdi, kurulum hatası verdi, listedeki sonraki uygulamayı
-  istemedi. Aynı liste Ticker Test olmadan kuruldu. Hata kodu görülmedi. Avrupa televizyonunda aynı engeli yaşayanlar var:
-  <https://forum.samygo.tv/viewtopic.php?p=54749>. `ticker` dışında üç ayar daha farklıydı; tek başına sebep olduğu kanıtlanmadı.
+  istemedi. Aynı liste Ticker Test olmadan kuruldu.
+- [x] **Kesin test:** Çalışan EkaTV paketinin yalnızca `ticker` değeri `y` yapıldı; çözünürlük (1280x720) ve diğer her
+  ayar aynı, kod bayt bayt aynı. `ticker=y` paketi **kurulmadı**, `ticker=n` olan kuruldu. Yani engel tek başına `ticker`.
+  Avrupa televizyonunda aynısını yaşayanlar: <https://forum.samygo.tv/viewtopic.php?p=54749>.
+- **Sonuç:** Bu cihazda root olmadan otomatik başlatmanın bilinen bir yolu yok. P4 kapandı.
 
 - [ ] Açılışta ana ekran geliyor, arkada yayın kesilmeden sürüyor
 - [ ] Kartlar arasında gezinme akıcı

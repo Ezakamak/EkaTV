@@ -4,6 +4,7 @@
 
 - Settings entry that tries four ways to bring live sound back when the app is opened from "More Apps"; the chosen one runs at every start. Which one works on the TV is not known yet
 - Ticker Test: blue key tries to open the main app
+- Confirmed on the real UE46F8000 that a `ticker=y` package is refused while the identical `ticker=n` build installs; root-free auto-start is not possible on this set
 
 ## 0.2.0 — 2026-12-26
 
