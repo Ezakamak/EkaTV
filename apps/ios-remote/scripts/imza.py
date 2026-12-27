@@ -4,6 +4,7 @@
     imza.py hazirlik TÜR       kayıtlı aygıt ya da mağaza kaydı ve anahtara uyan sertifika var mı; App ID yoksa kaydeder
     imza.py profil-sil         bu uygulamanın ad hoc profillerini siler (yeni aygıt eklenince)
     imza.py dogrula TÜR <ipa>  imzayı, kimliği ve profili denetler
+    imza.py anahtar <dosya>    App Store Connect anahtarını altool'un okuduğu düzenli PEM olarak yazar
 
 Sertifika oluşturmaz, başka uygulamanın kimliğine ya da profiline dokunmaz, UDID ve anahtar yazdırmaz.
 """
@@ -117,6 +118,14 @@ def verify(kind, path):
     print('İmza ve kimlik doğru, mağaza profili.' if store else 'İmza, kimlik ve aygıt listesi doğru; kayıtlı bütün iPhone\'lar profilde.')
 
 
+def write_key(path):
+    from cryptography.hazmat.primitives import serialization as s
+    text = os.environ['APP_STORE_CONNECT_PRIVATE_KEY'].replace('\\n', '\n')
+    key = s.load_pem_private_key(text.encode(), password=None)
+    with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'wb') as out:
+        out.write(key.private_bytes(s.Encoding.PEM, s.PrivateFormat.PKCS8, s.NoEncryption()))
+
+
 if __name__ == '__main__':
     command = sys.argv[1:]
     if command in (['hazirlik', 'telefon'], ['hazirlik', 'magaza']):
@@ -125,5 +134,7 @@ if __name__ == '__main__':
         delete_profiles()
     elif command[:1] == ['dogrula'] and command[1:2] in (['telefon'], ['magaza']) and len(command) == 3:
         verify(command[1], command[2])
+    elif command[:1] == ['anahtar'] and len(command) == 2:
+        write_key(command[1])
     else:
         raise SystemExit(__doc__)

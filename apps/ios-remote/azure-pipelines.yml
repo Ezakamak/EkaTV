@@ -136,7 +136,9 @@ stages:
               - ${{ if eq(parameters.paket, 'magaza') }}:
                   - script: |
                       set -euo pipefail
-                      app-store-connect publish --path "build/out/*.ipa" --enable-package-validation --no-color
+                      python3 scripts/imza.py anahtar /tmp/asc_key.p8
+                      app-store-connect publish --path "build/out/*.ipa" --enable-package-validation \
+                        --private-key @file:/tmp/asc_key.p8 --no-color
                     displayName: App Store Connect'e yükle
                     workingDirectory: $(DIR)
                     env:
@@ -145,7 +147,7 @@ stages:
                       APP_STORE_CONNECT_PRIVATE_KEY: $(ASC_PRIVATE_KEY)
               - script: |
                   keychain use-login --no-color || true
-                  rm -rf "$HOME/Library/codemagic-cli-tools/keychains" /tmp/dist_cert_key
+                  rm -rf "$HOME/Library/codemagic-cli-tools/keychains" /tmp/dist_cert_key /tmp/asc_key.p8
                 displayName: İmza bilgilerini sil
                 condition: always()
               - ${{ if eq(parameters.paket, 'telefon') }}:
