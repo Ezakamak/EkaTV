@@ -43,7 +43,14 @@ final class RemoteModel {
     /// Son gönderilen kanal; listede işaretlenir.
     private(set) var lastChannel: Int?
     private(set) var address: String?
-    private(set) var channels = ChannelList()
+    /// Denemede örnek kanallar görünür; kullanıcının listesine dokunulmaz.
+    var channels: ChannelList { practice == nil ? saved : samples }
+    private var saved = ChannelList()
+    private var samples = PracticeTV.channels
+    /// Televizyonsuz deneme. Doluyken ağa hiçbir şey gitmez.
+    private(set) var practice: PracticeTV?
+    /// Kullanıcının televizyonuna verdiği ad.
+    private(set) var name: String
     private(set) var importing = Import.off
     private(set) var log: [String] = []
 
@@ -77,8 +84,9 @@ final class RemoteModel {
         #endif
         usesArrows = defaults.bool(forKey: "oklar")
         address = defaults.string(forKey: "adres")
-        if let data = defaults.data(forKey: "kanallar"), let saved = try? JSONDecoder().decode(ChannelList.self, from: data) {
-            channels = saved
+        name = defaults.string(forKey: "ad") ?? Self.defaultName
+        if let data = defaults.data(forKey: "kanallar"), let list = try? JSONDecoder().decode(ChannelList.self, from: data) {
+            saved = list
         }
     }
 
@@ -87,6 +95,7 @@ final class RemoteModel {
     /// Uygulama öne geldi. İzin penceresi kapanınca da buraya düşülür.
     func wake() {
         active = true
+        guard practice == nil else { return }
         if importing == .waiting && receiver == nil { startImport() }
         if status != .connected && status != .waitingForApproval || link == nil { reconnect() }
     }
@@ -95,6 +104,7 @@ final class RemoteModel {
         active = false
         receiver?.close()
         receiver = nil
+        guard practice == nil else { return }
         drop()
         if status == .connected || status.busy { status = .connecting }
     }
@@ -206,6 +216,44 @@ final class RemoteModel {
         return made
     }
 
+    // MARK: Ad
+
+    static let defaultName = "Televizyon"
+
+    /// Boş bırakılırsa ilk ada döner.
+    func rename(_ text: String) {
+        let text = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(24))
+        name = text.isEmpty ? Self.defaultName : text
+        defaults.set(text.isEmpty ? nil : text, forKey: "ad")
+    }
+
+    // MARK: Televizyonsuz deneme
+
+    func startPractice() {
+        stopImport()
+        drop()
+        samples = PracticeTV.channels
+        practice = PracticeTV()
+        forgetLast()
+        status = .connected
+        note("deneme başladı")
+    }
+
+    func endPractice() {
+        guard practice != nil else { return }
+        stopImport()
+        practice = nil
+        forgetLast()
+        note("deneme bitti")
+        reconnect()
+    }
+
+    private func forgetLast() {
+        lastTitle = ""
+        lastResult = ""
+        lastChannel = nil
+    }
+
     // MARK: Tuşlar
 
     func press(_ key: TVKey) { send([key], title: key.title) }
@@ -222,6 +270,12 @@ final class RemoteModel {
     private func send(_ keys: [TVKey], title: String) -> Bool {
         guard !keys.isEmpty else { return false }
         lastTitle = title
+        if practice != nil {
+            var worked = true
+            for key in keys { worked = practice?.press(key) ?? false }
+            lastResult = worked ? "denendi" : "gönderilemedi: sanal televizyon kapalı"
+            return worked
+        }
         guard status == .connected || (status == .connecting && link != nil) else {
             lastResult = "gönderilemedi: bağlı değil"
             return false
@@ -267,7 +321,7 @@ final class RemoteModel {
     func startImport() {
         receiver?.close()
         receiver = nil
-        guard let address else { importing = .failed; return }
+        guard practice == nil, let address else { importing = .failed; return }
         importing = .waiting
         do {
             receiver = try ReportReceiver(port: reportPort, television: address) { [weak self] event in self?.handle(event) }
@@ -309,8 +363,9 @@ final class RemoteModel {
     }
 
     private func change(_ edit: (inout ChannelList) -> Void) {
-        edit(&channels)
-        if let data = try? JSONEncoder().encode(channels) { defaults.set(data, forKey: "kanallar") }
+        guard practice == nil else { return edit(&samples) }
+        edit(&saved)
+        if let data = try? JSONEncoder().encode(saved) { defaults.set(data, forKey: "kanallar") }
     }
 
     // MARK: Bağlantı kaydı

@@ -39,6 +39,8 @@ public enum TVKey: String, CaseIterable, Sendable {
         }
     }
 
+    public var digit: Int? { Int(rawValue.dropFirst(4)) }
+
     /// Kanal numarasının tuş dizisi; sondaki Tamam, televizyonun beklemeden geçmesi içindir.
     public static func channel(_ number: Int) -> [TVKey] {
         guard (1...9999).contains(number) else { return [] }

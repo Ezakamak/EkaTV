@@ -35,9 +35,16 @@ extension PadStyle where S == Capsule {
 struct PageHeader: View {
     let title: String
     let close: () -> Void
+    var edit: (() -> Void)?
     var body: some View {
         HStack {
-            Text(title).font(.system(size: 32, weight: .bold)).accessibilityAddTraits(.isHeader)
+            Text(title).font(.system(size: 32, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
+            if let edit {
+                Button(action: edit) { Image(systemName: "pencil").font(.system(size: 18, weight: .semibold)).frame(width: 44, height: 44).contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.quiet)
+                    .accessibilityLabel("Adını değiştir")
+            }
             Spacer()
             Button(action: close) { Image(systemName: "xmark").font(.system(size: 18, weight: .semibold)) }
                 .buttonStyle(PadStyle(shape: Circle()))

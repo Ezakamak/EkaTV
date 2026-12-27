@@ -37,6 +37,30 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(TVKey.digit7.title, "7")
     }
 
+    func testPracticeTelevision() {
+        var tv = PracticeTV()
+        XCTAssertEqual([tv.channel, tv.volume], [1, 12])
+        TVKey.channel(24).forEach { tv.press($0) }
+        XCTAssertEqual(tv.channel, 24)
+        tv.press(.channelUp)
+        XCTAssertEqual(tv.channel, 1)
+        tv.press(.channelDown)
+        XCTAssertEqual(tv.channel, PracticeTV.channels.channels.last?.number)
+        // Yarım kalan numara başka tuşa basınca unutulur.
+        tv.press(.digit5); tv.press(.right); tv.press(.ok)
+        XCTAssertEqual(tv.channel, 8)
+        XCTAssertEqual(tv.lastKey, .ok)
+        tv.press(.mute)
+        XCTAssertTrue(tv.isMuted)
+        for _ in 0..<20 { tv.press(.volumeDown) }
+        XCTAssertEqual(tv.volume, 0)
+        XCTAssertFalse(tv.isMuted)
+        XCTAssertTrue(tv.press(.powerOff))
+        XCTAssertFalse(tv.press(.volumeUp))
+        XCTAssertEqual(tv.volume, 0)
+        XCTAssertFalse(tv.isOn)
+    }
+
     func testNeighbours() {
         XCTAssertEqual(Subnet.neighbours(of: "172.20.10.1", mask: "255.255.255.240"), (2...14).map { "172.20.10.\($0)" })
         XCTAssertEqual(Subnet.neighbours(of: "192.168.1.9", mask: "255.255.255.0").count, 253)

@@ -1,5 +1,13 @@
 # Changelog
 
+## iPhone remote 0.3.0 — unreleased
+
+- Practice mode: every screen works against a virtual TV on the phone, marked "Deneme modu"; nothing goes to the network
+- The TV can be given a name; "Salon TV" is gone
+- Links to the privacy and support pages on ekatech.net
+- The channel import says that EkaTV must be installed on the TV
+- `tools/build/icons.js logo.png` makes the TV and iPhone icons from one square image
+
 ## 0.5.2 — 2026-12-26
 
 - About 110 more channels matched to official logos. Sources: the channel's own site or app, or the channel list of a licensed carrier. Channels whose identity could not be confirmed stay without a logo

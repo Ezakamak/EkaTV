@@ -5,6 +5,7 @@ Samsung'un eski kumanda protokolünü (TCP 55000) konuşur.
 
 Bağlantı ve tuşlar gerçek bir UE46F8000 üzerinde doğrulandı; televizyondan kanal listesi alma gerçek televizyonda henüz denenmedi. Benzeticide, belgelenmiş yanıtları taklit eden `scripts/sahte_tv.py` ile sınanır.
 
+- **Televizyonsuz dene:** Televizyon olmadan bütün ekranları gezmek için sanal televizyon. Ekranda "Deneme modu" yazar, ağa hiçbir şey göndermez.
 - Kapalı televizyonu açamaz; açık olan kanalı ve ses seviyesini bilemez.
 - Giden komutu ekrana yazmaz; televizyon yanıt vermezse yazar. Tuşu gönderilmiş saymak için televizyonun kabulünü bekler.
 - Kanal listesi telefonda durur. Elle eklenir ya da **Televizyondan al** ile EkaTV'nin gönderdiği listeden alınır (iPhone erişim noktası, kapı 80; yalnız beklerken açıktır). Televizyondaki listeye dokunulmaz.

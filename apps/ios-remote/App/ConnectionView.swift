@@ -1,3 +1,4 @@
+import EkaRemoteCore
 import SwiftUI
 
 struct ConnectionView: View {
@@ -7,13 +8,15 @@ struct ConnectionView: View {
     @State private var asksAddress = false
     @State private var typed = ""
     @State private var badAddress = false
+    @State private var renaming = false
+    @State private var newName = ""
 
     var body: some View {
         VStack(spacing: 0) {
-            PageHeader(title: "Salon TV") { dismiss() }
+            PageHeader(title: model.practice == nil ? model.name : "Sanal televizyon", close: { dismiss() }, edit: model.practice == nil ? startRenaming : nil)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Television(status: model.status).padding(.top, 28)
+                    Television(status: model.status, practice: model.practice).padding(.top, 28)
                     Text(title).font(.system(size: 27, weight: .bold)).padding(.top, 30).accessibilityAddTraits(.isHeader)
                     Text(text).foregroundStyle(Color(hex: 0xC3C9D2)).lineSpacing(3).padding(.top, 8)
                     if model.status == .unreachable { checks.padding(.top, 18) }
@@ -43,13 +46,26 @@ struct ConnectionView: View {
         } message: {
             Text("Televizyonda Ağ Durumu ekranında yazar.")
         }
+        .alert("Televizyonun adı", isPresented: $renaming) {
+            TextField(RemoteModel.defaultName, text: $newName)
+            Button("Kaydet") { model.rename(newName) }
+            Button("Vazgeç", role: .cancel) {}
+        } message: {
+            Text("Yalnızca bu telefonda görünür.")
+        }
         .alert("Bu bir ev ağı adresi değil", isPresented: $badAddress) { Button("Tamam") {} }
         .onChange(of: model.status) { old, status in
             if status == .connected && old != .connected { dismiss() }
         }
     }
 
+    private func startRenaming() {
+        newName = model.name == RemoteModel.defaultName ? "" : model.name
+        renaming = true
+    }
+
     private var title: String {
+        if let tv = model.practice { return tv.isOn ? "Deneme modu" : "Sanal televizyon kapalı" }
         switch model.status {
         case .searching: return "Televizyon aranıyor"
         case .connecting: return "Bağlanıyor"
@@ -63,6 +79,9 @@ struct ConnectionView: View {
     }
 
     private var text: String {
+        if model.practice != nil {
+            return "Karşıda gerçek bir televizyon yok. Tuşlar yalnızca bu telefondaki sanal televizyonu değiştirir, hiçbir yere bir şey gönderilmez."
+        }
         switch model.status {
         case .searching: return "iPhone yerel ağ izni isterse izin ver. Televizyon açık ve aynı ağda olmalı."
         case .connecting: return model.address ?? "Televizyonun yanıtı bekleniyor."
@@ -99,6 +118,12 @@ struct ConnectionView: View {
     private var buttons: some View {
         VStack(spacing: 10) {
             switch model.status {
+            case .connected where model.practice != nil:
+                main(model.practice?.isOn == true ? "Kumandaya dön" : "Yeniden aç") {
+                    if model.practice?.isOn == false { model.startPractice() }
+                    dismiss()
+                }
+                other("Televizyonumu bul") { model.endPractice() }
             case .connected:
                 main("Kumandaya dön") { dismiss() }
                 other("Yeniden ara") { model.find() }
@@ -113,10 +138,25 @@ struct ConnectionView: View {
                 main("Yeniden dene") { model.reconnect() }
                 other("Adresi elle yaz") { asksAddress = true }
             }
-            ShareLink(item: model.logText) { Text("Bağlantı kaydını paylaş").font(.system(size: 15)).frame(maxWidth: .infinity, minHeight: 44) }
-                .foregroundStyle(Color.quiet)
+            if model.status != .connected && model.status != .waitingForApproval {
+                Button { model.startPractice() } label: { Text("Televizyonsuz dene").font(.system(size: 17, weight: .semibold)).frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.amber)
+            }
+            HStack(spacing: 0) {
+                Link(destination: Self.privacy) { small("Gizlilik") }
+                Link(destination: Self.support) { small("Destek") }
+                ShareLink(item: model.logText) { small("Bağlantı kaydı") }
+            }
         }
         .padding(.top, 12)
+    }
+
+    private static let privacy = URL(string: "https://ekatech.net/ekatv/privacy")!
+    private static let support = URL(string: "https://ekatech.net/ekatv/support")!
+
+    private func small(_ title: String) -> some View {
+        Text(title).font(.system(size: 15)).foregroundStyle(Color.quiet).frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
     }
 
     private func main(_ title: String, action: @escaping () -> Void) -> some View {
@@ -133,6 +173,7 @@ struct ConnectionView: View {
 /// Televizyonun o anki durumunu gösteren çizim.
 private struct Television: View {
     let status: RemoteModel.Status
+    let practice: PracticeTV?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -141,7 +182,8 @@ private struct Television: View {
                     ? LinearGradient(colors: [Color(hex: 0x24507A), Color(hex: 0x173350)], startPoint: .top, endPoint: .bottom)
                     : LinearGradient(colors: [Color(hex: 0x08090B)], startPoint: .top, endPoint: .bottom))
                 if status == .waitingForApproval { question }
-                if status == .connected { Image(systemName: "checkmark").font(.system(size: 54, weight: .semibold)) }
+                if practice != nil { if lit { Text("Deneme").font(.system(size: 30, weight: .semibold)) } }
+                else if status == .connected { Image(systemName: "checkmark").font(.system(size: 54, weight: .semibold)) }
             }
             .padding(7)
             .background(LinearGradient(colors: [Color(hex: 0x4A505B), Color(hex: 0x2A2E35)], startPoint: .top, endPoint: .bottom),
@@ -155,7 +197,7 @@ private struct Television: View {
         .accessibilityHidden(true)
     }
 
-    private var lit: Bool { status == .waitingForApproval || status == .connected }
+    private var lit: Bool { practice.map(\.isOn) ?? (status == .waitingForApproval || status == .connected) }
 
     private var question: some View {
         VStack(spacing: 12) {

@@ -64,7 +64,7 @@ struct ChannelsView: View {
         VStack(spacing: 8) {
             Text(query.isEmpty ? "Henüz kanal yok" : "Bu adda kayıtlı kanal yok").font(.system(size: 20, weight: .semibold))
             if query.isEmpty {
-                Text("Hepsini televizyondan al ya da numarasını ve adını yaz. İlk üç kanal kumandada kısayol olur.")
+                Text("Numarasını ve adını yaz. Televizyonunda EkaTV kuruluysa hepsini oradan da alabilirsin. İlk üç kanal kumandada kısayol olur.")
                     .foregroundStyle(Color.quiet).multilineTextAlignment(.center)
             }
         }
@@ -102,8 +102,10 @@ struct ChannelsView: View {
     private var importHelp: String {
         switch model.importing {
         case .received: return "Kısayolların yerinde kaldı. Sırasını değiştirmek için kanalı sağa kaydır."
-        case .failed: return model.address == nil ? "Önce televizyona bağlan." : "a-Shell açıksa tamamen kapat, sonra yeniden dene."
-        default: return "Televizyonda EkaTV > Ayarlar > Kanal adlarını gönder. Kumandaya dönebilirsin, beklemeye devam eder. Televizyon bu iPhone'un internetine bağlı olmalı."
+        case .failed:
+            if model.practice != nil { return "Deneme modunda televizyon yok, örnek kanallar hazır geldi." }
+            return model.address == nil ? "Önce televizyona bağlan." : "Başka bir uygulama aynı kapıyı kullanıyor olabilir. Açık uygulamaları kapatıp yeniden dene."
+        default: return "Bunun için televizyonda da EkaTV kurulu olmalı ve televizyon bu iPhone’un internetine bağlanmalı. Televizyonda EkaTV > Ayarlar > Kanal adlarını gönder’e bas. EkaTV yoksa kanalları elle ekle."
         }
     }
 

@@ -17,6 +17,7 @@ struct RemoteView: View {
             let width = space.size.width - 48
             VStack(spacing: 0) {
                 header
+                if let tv = model.practice { PracticeScreen(tv: tv, channels: model.channels).padding(.top, 14) }
                 Group {
                     if model.usesArrows { ArrowPad(press: press) } else { TouchPad(press: press) }
                 }
@@ -63,10 +64,10 @@ struct RemoteView: View {
                     Circle().fill(dot).frame(width: 10, height: 10)
                     VStack(alignment: .leading, spacing: 1) {
                         HStack(spacing: 5) {
-                            Text("Salon TV").font(.system(size: 20, weight: .semibold))
+                            Text(model.practice == nil ? model.name : "Sanal televizyon").font(.system(size: 20, weight: .semibold)).lineLimit(1)
                             Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold))
                         }
-                        Text(model.status == .connected ? model.problem ?? model.status.short : model.status.short).font(.system(size: 14)).foregroundStyle(Color.quiet)
+                        Text(subtitle).font(.system(size: 14)).foregroundStyle(Color.quiet)
                     }
                 }
                 .frame(height: 52)
@@ -84,7 +85,13 @@ struct RemoteView: View {
         }
     }
 
+    private var subtitle: String {
+        if model.practice != nil { return "Deneme modu" }
+        return model.status == .connected ? model.problem ?? model.status.short : model.status.short
+    }
+
     private var dot: Color {
+        if model.practice != nil { return .amber }
         switch model.status {
         case .connected: return Color(hex: 0x54C98A)
         case .searching, .connecting, .waitingForApproval: return .amber
