@@ -6,7 +6,7 @@ pr: none
 parameters:
   - { name: sinama, displayName: Benzeticide sınama, type: boolean, default: true }
   - { name: paket, displayName: "Paket (telefon: ad hoc IPA, magaza: App Store Connect'e yükle)", type: string, default: telefon, values: [yok, telefon, magaza] }
-  - { name: sayfa, displayName: App Store sayfasını doldur, type: boolean, default: false }
+  - { name: sayfa, displayName: App Store sayfası, type: string, default: yok, values: [yok, durum, doldur] }
   - { name: derleme, displayName: Sürüme bağlanacak derleme numarası, type: string, default: yok }
   - { name: profilYenile, displayName: Ad hoc profili yenile (yeni aygıt kaydedince), type: boolean, default: false }
 
@@ -162,7 +162,7 @@ stages:
                   - task: PublishBuildArtifacts@1
                     inputs: { PathtoPublish: "$(DIR)/build/out", ArtifactName: "ekatv-kumanda-ipa" }
 
-  - ${{ if or(eq(parameters.sayfa, true), ne(parameters.derleme, 'yok')) }}:
+  - ${{ if or(ne(parameters.sayfa, 'yok'), ne(parameters.derleme, 'yok')) }}:
       - stage: sayfa
         displayName: App Store sayfası
         dependsOn: []
@@ -180,7 +180,7 @@ stages:
                   python3 -m venv /tmp/v
                   /tmp/v/bin/pip install --disable-pip-version-check -q pyjwt cryptography requests
                   sonuc=0
-                  if [ "${{ parameters.sayfa }}" = "True" ]; then /tmp/v/bin/python scripts/magaza.py doldur || sonuc=1; fi
+                  if [ "${{ parameters.sayfa }}" = "doldur" ]; then /tmp/v/bin/python scripts/magaza.py doldur || sonuc=1; fi
                   if [ "${{ parameters.derleme }}" != "yok" ]; then /tmp/v/bin/python scripts/magaza.py derleme "${{ parameters.derleme }}" || sonuc=1; fi
                   /tmp/v/bin/python scripts/magaza.py durum || sonuc=1
                   exit $sonuc

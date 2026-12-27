@@ -697,6 +697,26 @@ def show_builds(api, app, version, plan):
         say('  Yüklenmiş derleme yok')
 
 
+def show_testflight(api, app, version, plan):
+    """Deneme grupları ve paketlerin denemedeki durumu. Kişilerin adı ve adresi okunmaz, yalnız sayılır."""
+    query = {'fields[betaGroups]': 'name,isInternalGroup,hasAccessToAllBuilds', 'limit': 50}
+    groups = list(api.each('/v1/apps/%s/betaGroups' % app['id'], query))
+    for group in groups:
+        people = list(api.each('/v1/betaGroups/%s/betaTesters' % group['id'], {'fields[betaTesters]': 'state', 'limit': 200}))
+        states = ', '.join(sorted(str(attributes(p).get('state')) for p in people)) or 'kimse yok'
+        kind = 'iç grup' if attributes(group).get('isInternalGroup') else 'dış grup'
+        builds = 'bütün paketler' if attributes(group).get('hasAccessToAllBuilds') else 'paketler elle ekleniyor'
+        say('  %s (%s, %s): %s' % (attributes(group).get('name'), kind, builds, states))
+    if not groups:
+        say('  Deneme grubu yok')
+    query = {'filter[app]': app['id'], 'include': 'buildBetaDetail', 'sort': '-uploadedDate', 'limit': 5,
+             'fields[builds]': 'version,buildBetaDetail', 'fields[buildBetaDetails]': 'internalBuildState,externalBuildState'}
+    page = api.call('GET', '/v1/builds', query)
+    details = {d['id']: attributes(d) for d in page.get('included', [])}
+    for build in page['data']:
+        say('  %s: %s' % (attributes(build).get('version'), details.get(related(build, 'buildBetaDetail'), {}).get('internalBuildState')))
+
+
 def show_todo(api, app, version, plan):
     """API'nin yazamadıkları. İletişim bilgisinin yalnız dolu mu boş mu olduğuna bakılır."""
     page = 'Apps > %s > ' % attributes(app).get('name')
@@ -717,7 +737,7 @@ def status(api, plan):
     version, _ = find_version(api, app, name)
     say('%s (%s), ana dil: %s' % (attributes(app).get('name'), BUNDLE_ID, attributes(app).get('primaryLocale')))
     for title, part in (('Uygulama bilgisi', show_info), ('Sürüm ' + name, show_version), ('Fiyat ve ülkeler', show_sales),
-                        ('Yüklenen derlemeler', show_builds), ('Senin dolduracakların', show_todo)):
+                        ('Yüklenen derlemeler', show_builds), ('TestFlight', show_testflight), ('Senin dolduracakların', show_todo)):
         say('\n' + title)
         attempt(api, title, part, app, version, plan)
 
