@@ -5,6 +5,7 @@ pr: none
 
 parameters:
   - { name: sinama, displayName: Benzeticide sınama, type: boolean, default: true }
+  - { name: yalnizYansitma, displayName: Sınamada yalnız ekran yansıtma (kısa sürer), type: boolean, default: false }
   - { name: paket, displayName: "Paket (telefon: ad hoc IPA, magaza: App Store Connect'e yükle)", type: string, default: telefon, values: [yok, telefon, magaza] }
   - { name: sayfa, displayName: App Store sayfası, type: string, default: yok, values: [yok, durum, doldur, deneme] }
   - { name: derleme, displayName: Sürüme bağlanacak derleme numarası, type: string, default: yok }
@@ -44,15 +45,17 @@ stages:
                   mkdir -p build/logs
                   (cd Core && swift test 2>&1 | tail -5)
                   python3 scripts/sahte_tv.py build/logs/tuslar.txt 55000 6 8099 > build/logs/liste.txt 2>&1 & TV=$!
-                  trap 'kill $TV' EXIT
+                  python3 scripts/sahte_oynatici.py build/logs/yansit.ts > build/logs/oynatici.txt 2>&1 & OYNATICI=$!
+                  trap 'kill $TV $OYNATICI' EXIT
                   UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; c=[x for r in sorted(d) if "iOS" in r for x in d[r] if x["name"].endswith("Pro Max")]; print(c[-1]["udid"])')
                   xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" >/dev/null
                   xcrun simctl status_bar "$UDID" override --time 21:41 --batteryLevel 100 --wifiBars 3 || true
                   set +e
-                  xcodebuild test -project EkaTVRemote.xcodeproj -scheme EkaTVRemote -destination "platform=iOS Simulator,id=$UDID" \
+                  YALNIZ=(); if [ "${{ parameters.yalnizYansitma }}" = "True" ]; then YALNIZ=(-only-testing:EkaTVMirrorTests); fi
+                  xcodebuild test -project EkaTVRemote.xcodeproj -scheme EkaTVRemote -destination "platform=iOS Simulator,id=$UDID" ${YALNIZ[@]+"${YALNIZ[@]}"} \
                     -derivedDataPath build/dd -resultBundlePath build/sonuc.xcresult CODE_SIGNING_ALLOWED=NO > build/logs/test.log 2>&1
                   RESULT=$?
-                  grep -nE "error:|warning: .*App/|Test Case.*(passed|failed)|TEST (SUCCEEDED|FAILED|BUILD)" build/logs/test.log | head -60
+                  grep -nE "error:|warning: .*(App|Mirror|Shared)/|Test Case.*(passed|failed)|TEST (SUCCEEDED|FAILED|BUILD)|yansıt:" build/logs/test.log | head -90
                   mkdir -p build/logs/ekran
                   xcrun xcresulttool export attachments --path build/sonuc.xcresult --output-path build/logs/ekran || true
                   exit $RESULT
@@ -68,6 +71,10 @@ stages:
                   grep -q 'liste yanıtı: {"ok":true}' build/logs/liste.txt
                   diff build/logs/tuslar.txt UITests/beklenen_tuslar.txt
                 displayName: Sahte televizyona ulaşan tuşlar
+                condition: and(succeeded(), eq('${{ parameters.yalnizYansitma }}', 'False'))
+                workingDirectory: $(DIR)
+              - script: tail -5 build/logs/oynatici.txt; python3 scripts/sahte_oynatici.py denetle build/logs/yansit.ts
+                displayName: Yansıtma akışı
                 workingDirectory: $(DIR)
               - task: PublishBuildArtifacts@1
                 condition: always()
@@ -114,8 +121,10 @@ stages:
                   python3 scripts/imza.py hazirlik ${{ parameters.paket }}
                   if [ "${{ parameters.profilYenile }}" = "True" ]; then python3 scripts/imza.py profil-sil; fi
                   keychain initialize
-                  app-store-connect fetch-signing-files net.ekatech.ekatv --platform IOS --type $(PROFIL) \
-                    --strict-match-identifier --certificate-key=@file:/tmp/dist_cert_key --create --no-color
+                  for id in net.ekatech.ekatv net.ekatech.ekatv.yansit; do
+                    app-store-connect fetch-signing-files $id --platform IOS --type $(PROFIL) \
+                      --strict-match-identifier --certificate-key=@file:/tmp/dist_cert_key --create --no-color
+                  done
                   keychain add-certificates
                   xcode-project use-profiles --no-color
                 displayName: App ID, profil, sertifika

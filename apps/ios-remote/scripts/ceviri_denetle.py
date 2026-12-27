@@ -22,6 +22,9 @@ ESCAPES = {'n': '\n', 'r': '\r', 't': '\t', '0': '\0'}
 # Ekrana çıkmayanlar: simge, kimlik ve saklama adları, protokol sözcükleri. Görünür yerdeki metin bunlara benzese de aranır.
 TECHNICAL = re.compile(r'[a-z0-9.:/%{}"\0-]+|[A-Z]+|CFBundle\w+|.*(?:_|\r\n).*', re.S)
 VISIBLE = ('localized: ', 'Text(', 'Button(', 'note(', 'finish(', 'rejected(')
+# Ekrana çıkmayan işler: yalnız "localized:" ile yazılan metin aranır, gerisi protokol ve günlüktür.
+BACKSTAGE = ('Shared', 'Mirror')
+PROTOCOL = {'Renderer.swift', 'TransportStream.swift', 'H264.swift', 'StreamClock.swift'}
 # Televizyonla konuşulan ya da hiçbir dilde değişmeyen metinler.
 FIXED = {'EkaTV Kumanda', 'EkaTV kanal adları', '(ad yok)', 'Error', 'ı'}
 
@@ -80,9 +83,11 @@ def literals(source):
 def check_code(errors):
     keys = {SPECIFIER.sub(HOLE, key): key for key in load('Localizable')}
     unused = set(keys.values())
-    for path in sorted([*(ROOT / 'App').glob('*.swift'), *(ROOT / 'Core' / 'Sources').rglob('*.swift')]):
+    sources = [path for name in ('App', *BACKSTAGE) for path in (ROOT / name).glob('*.swift')] + [*(ROOT / 'Core' / 'Sources').rglob('*.swift')]
+    for path in sorted(sources):
+        backstage = path.parent.name in BACKSTAGE or path.name in PROTOCOL
         for line, before, text in literals(path.read_text('utf-8')):
-            technical = text in FIXED or not before.endswith(VISIBLE) and TECHNICAL.fullmatch(text)
+            technical = not before.endswith('localized: ') if backstage else text in FIXED or not before.endswith(VISIBLE) and TECHNICAL.fullmatch(text)
             if text in keys:
                 unused.discard(keys[text])
             elif not technical and any(letter.isalpha() for letter in text):

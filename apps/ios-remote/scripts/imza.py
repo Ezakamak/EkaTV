@@ -17,6 +17,8 @@ import sys
 import tempfile
 
 BUNDLE_ID = 'net.ekatech.ekatv'
+# Uygulama ve içindeki ekran yansıtma eklentisi; ikisinin de kendi App ID'si ve profili vardır.
+BUNDLES = {BUNDLE_ID: 'EkaTV Kumanda', BUNDLE_ID + '.yansit': 'EkaTV Ekran Yansitma'}
 KEY_FILE = '/tmp/dist_cert_key'
 
 
@@ -42,8 +44,8 @@ def phones():
     return [d for d in asc('devices', 'list', '--platform', 'IOS', '--status', 'ENABLED') if attr(d, 'deviceClass') == 'IPHONE']
 
 
-def app_ids():
-    return asc('bundle-ids', 'list', '--bundle-id-identifier', BUNDLE_ID, '--strict-match-identifier', '--platform', 'IOS')
+def app_ids(bundle):
+    return asc('bundle-ids', 'list', '--bundle-id-identifier', bundle, '--strict-match-identifier', '--platform', 'IOS')
 
 
 def prepare(kind):
@@ -72,15 +74,15 @@ def prepare(kind):
         break
     else:
         fail('Anahtara uyan dağıtım sertifikası yok. Bu hat sertifika oluşturmaz.')
-    if app_ids():
-        print('App ID kayıtlı: ' + BUNDLE_ID)
-    else:
-        asc('bundle-ids', 'create', BUNDLE_ID, '--name', 'EkaTV Kumanda', '--platform', 'IOS')
-        print('App ID kaydedildi: ' + BUNDLE_ID)
+    for bundle, name in BUNDLES.items():
+        known = app_ids(bundle)
+        if not known:
+            asc('bundle-ids', 'create', bundle, '--name', name, '--platform', 'IOS')
+        print('App ID %s: %s' % ('kayıtlı' if known else 'kaydedildi', bundle))
 
 
 def delete_profiles():
-    for app in app_ids():
+    for app in (app for bundle in BUNDLES for app in app_ids(bundle)):
         for profile in asc('bundle-ids', 'profiles', app['id']):
             if attr(profile, 'profileType') == 'IOS_APP_ADHOC':
                 asc('profiles', 'delete', profile['id'])
@@ -92,30 +94,41 @@ def verify(kind, path):
         subprocess.run(['ditto', '-xk', path, work], check=True)
         payload = os.path.join(work, 'Payload')
         app = os.path.join(payload, next(n for n in os.listdir(payload) if n.endswith('.app')))
-        with open(os.path.join(app, 'Info.plist'), 'rb') as src:
-            info = plistlib.load(src)
-        raw = subprocess.run(['security', 'cms', '-D', '-i', os.path.join(app, 'embedded.mobileprovision')], capture_output=True, check=True)
-        profile = plistlib.loads(raw.stdout)
-        binary = os.path.join(app, info['CFBundleExecutable'])
-        archs = subprocess.run(['lipo', '-archs', binary], capture_output=True, text=True).stdout.split()
-        signed = subprocess.run(['codesign', '--verify', '--deep', '--strict', app], capture_output=True, text=True)
-        with open(binary, 'rb') as src:
-            test_code = b'EKATV_TEST_HOST' in src.read()
+        parts = [app] + [os.path.join(app, 'PlugIns', n) for n in os.listdir(os.path.join(app, 'PlugIns')) if n.endswith('.appex')]
+        if len(parts) != len(BUNDLES):
+            fail('Pakette %d parça var, %d olmalı' % (len(parts), len(BUNDLES)))
+        for part, bundle in zip(parts, BUNDLES):
+            verify_part(kind, part, bundle)
+    print('İmza ve kimlikler doğru, mağaza profili.' if kind == 'magaza' else 'İmza, kimlikler ve aygıt listesi doğru; kayıtlı bütün iPhone\'lar profilde.')
+
+
+def verify_part(kind, app, bundle):
+    with open(os.path.join(app, 'Info.plist'), 'rb') as src:
+        info = plistlib.load(src)
+    raw = subprocess.run(['security', 'cms', '-D', '-i', os.path.join(app, 'embedded.mobileprovision')], capture_output=True, check=True)
+    profile = plistlib.loads(raw.stdout)
+    binary = os.path.join(app, info['CFBundleExecutable'])
+    archs = subprocess.run(['lipo', '-archs', binary], capture_output=True, text=True).stdout.split()
+    signed = subprocess.run(['codesign', '--verify', '--deep', '--strict', app], capture_output=True, text=True)
+    rights = subprocess.run(['codesign', '-d', '--entitlements', '-', '--xml', app], capture_output=True).stdout
+    shared = any(group.endswith('.' + BUNDLE_ID) for group in (plistlib.loads(rights) if rights else {}).get('keychain-access-groups', []))
+    with open(binary, 'rb') as src:
+        test_code = b'EKATV_TEST_HOST' in src.read()
     listed = set(profile.get('ProvisionedDevices', []))
     store = kind == 'magaza'
     missing = [] if store else [d for d in phones() if attr(d, 'udid') not in listed]
     print('%s %s (%s), en az iOS %s, %s, profil bitişi %s, %d aygıt' % (
         info['CFBundleIdentifier'], info['CFBundleShortVersionString'], info['CFBundleVersion'], info['MinimumOSVersion'],
         ' '.join(archs), profile.get('ExpirationDate'), len(listed)))
-    for bad, message in ((info['CFBundleIdentifier'] != BUNDLE_ID, 'Kimlik yanlış'), ('arm64' not in archs, 'arm64 yok'),
+    for bad, message in ((info['CFBundleIdentifier'] != bundle, 'Kimlik yanlış'), ('arm64' not in archs, 'arm64 yok'),
+                         (not shared, 'Ortak anahtarlık izni yok; uygulama ile eklenti haberleşemez'),
                          (signed.returncode, 'İmza geçersiz: ' + signed.stderr.strip()),
                          (store == bool(listed), 'Profil türü yanlış'),
                          (profile.get('Entitlements', {}).get('get-task-allow'), 'Geliştirme profiliyle imzalanmış'),
                          (test_code, 'Sınama kodu Release yapıya girmiş'),
                          (missing, '%d kayıtlı iPhone profilde yok; hattı profilYenile ile çalıştır' % len(missing))):
         if bad:
-            fail(message)
-    print('İmza ve kimlik doğru, mağaza profili.' if store else 'İmza, kimlik ve aygıt listesi doğru; kayıtlı bütün iPhone\'lar profilde.')
+            fail('%s: %s' % (bundle, message))
 
 
 def write_key(path):

@@ -1,0 +1,61 @@
+import Foundation
+
+/// Akışın saati. Hızı 1'in altına inince televizyona saniyede bir saniyeden az görüntü gider; televizyon kendi hızında oynattığı için
+/// biriktirdiği fazlalık erir ve görüntü telefona yaklaşır.
+public struct StreamClock {
+    public private(set) var rate = 1.0
+    private var wall: Double, media = 0.0
+
+    public init(start: Double) { wall = start }
+
+    public func time(at now: Double) -> Double { media + (now - wall) * rate }
+
+    public mutating func change(rate new: Double, at now: Double) {
+        media = time(at: now)
+        wall = now
+        rate = new
+    }
+}
+
+/// Televizyonun kaç saniye geriden oynattığını ölçer ve akış saatinin hızını seçer.
+public struct LatencyControl {
+    static let slow = 0.85, limit = 2.5
+
+    public private(set) var delay: Double?
+    public private(set) var rate = 1.0
+    public private(set) var target = 1.0
+    private var gaveUp = false
+    private var samples: [Double] = []
+    private var last: (position: Double, seen: Double)?
+    private var moved = 0.0
+    private var precise = false
+
+    public init() {}
+
+    /// position: televizyonun söylediği yer. first: televizyona giden ilk karenin akış zamanı. clock: sorunun ortasındaki saat.
+    public mutating func add(position: Double, first: Double, now: Double, clock: StreamClock) {
+        defer { if last?.position != position { moved = now; last = (position, now) } else { last?.seen = now } }
+        if position != position.rounded() { precise = true }
+        guard let previous = last else { moved = now; return }
+        if position == previous.position {
+            // Oynatıcı takıldı: tampon bu kadar küçülmeye dayanmıyor.
+            if rate < 1, now - moved > 2.5 { samples = []; raise(0.5); moved = now }
+            return
+        }
+        guard position > previous.position, position - previous.position < 3 else { samples = []; return }
+        // Tam saniye söyleyen televizyonda saniye iki sorunun arasında değişmiştir.
+        let sample = clock.time(at: precise ? now : (previous.seen + now) / 2) - first - position
+        if let delay, samples.count >= 3, sample > delay + 1 { samples = []; raise(0.25) }
+        samples = (samples + [sample]).suffix(5)
+        let middle = samples.sorted()[samples.count / 2]
+        delay = middle
+        guard samples.count >= 3, !gaveUp else { return }
+        if middle > target + 0.3 { rate = Self.slow } else if middle < target + 0.05 { rate = 1 }
+    }
+
+    private mutating func raise(_ step: Double) {
+        rate = 1
+        target += step
+        if target > Self.limit { gaveUp = true }
+    }
+}

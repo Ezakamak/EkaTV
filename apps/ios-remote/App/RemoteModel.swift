@@ -26,6 +26,9 @@ final class RemoteModel {
     /// Televizyondan kanal listesi alma.
     enum Import: Equatable { case off, waiting, received(Int), failed }
 
+    /// Ekran yansıtma: televizyonda ekranı açacak oynatıcı.
+    enum Mirror: Equatable { case searching, ready, missing }
+
     /// Son komutun sonucu. "sent" yalnızca televizyon yanıt verince olur.
     enum Outcome: Equatable {
         case waiting, sent, practiced, dropped, notConnected, practiceOff, noAnswer, listReceived(Int)
@@ -85,6 +88,7 @@ final class RemoteModel {
     /// Kullanıcının televizyonuna verdiği ad.
     private(set) var name: String
     private(set) var importing = Import.off
+    private(set) var mirror = Mirror.searching
     private(set) var log: [String] = []
 
     var usesArrows: Bool { didSet { defaults.set(usesArrows, forKey: "oklar") } }
@@ -400,6 +404,19 @@ final class RemoteModel {
         }
     }
 
+    // MARK: Ekran yansıtma
+
+    /// Televizyonun oynatıcısını bulur ve ekran yayını eklentisine bildirir.
+    func prepareMirror() async {
+        guard practice == nil, let address else { return }
+        mirror = .searching
+        let player = await TelevisionPlayer.find(on: address)
+        guard address == self.address else { return }
+        Handoff.target = .init(host: address, player: player)
+        mirror = player == nil ? .missing : .ready
+        note(player.map { "oynatıcı bulundu: \(String($0.renderer.port))" } ?? "oynatıcı bulunamadı")
+    }
+
     private func change(_ edit: (inout ChannelList) -> Void) {
         guard practice == nil else { return edit(&samples) }
         edit(&saved)
@@ -412,7 +429,8 @@ final class RemoteModel {
     var logText: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
-        return ([String(localized: "EkaTV Kumanda \(version) (\(build)) · \(status.short)")] + log).joined(separator: "\n")
+        let mirror = Handoff.log
+        return ([String(localized: "EkaTV Kumanda \(version) (\(build)) · \(status.short)")] + log + (mirror.isEmpty ? [] : ["", String(localized: "Ekranı yansıt"), mirror])).joined(separator: "\n")
     }
 
     private func note(_ text: String.LocalizationValue) {

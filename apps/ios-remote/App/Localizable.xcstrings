@@ -194,22 +194,6 @@
         }
       }
     },
-    "arama: %@ · %@ adres" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "search: %@ · addresses: %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "arama: %@ · %@ adres"
-          }
-        }
-      }
-    },
     "Aranıyor" : {
       "localizations" : {
         "en" : {
@@ -239,6 +223,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Araçlar"
+          }
+        }
+      }
+    },
+    "Ayarlar › Gizlilik ve Güvenlik › Yerel Ağ" : {
+      "comment" : "İngilizcesi bütün iOS sürümlerinde geçerli yolu gösterir.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings › Privacy & Security › Local Network"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarlar › Gizlilik ve Güvenlik › Yerel Ağ"
           }
         }
       }
@@ -308,6 +309,22 @@
         }
       }
     },
+    "Bazı film uygulamaları görüntüsünü gizler, televizyonda siyah çıkar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some movie apps hide their picture, so the TV shows black."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bazı film uygulamaları görüntüsünü gizler, televizyonda siyah çıkar."
+          }
+        }
+      }
+    },
     "Bağlan" : {
       "localizations" : {
         "en" : {
@@ -336,22 +353,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bağlantı kaydı"
-          }
-        }
-      }
-    },
-    "bağlanılıyor: %@:%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "connecting: %@:%@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "bağlanılıyor: %@:%@"
           }
         }
       }
@@ -536,34 +537,50 @@
         }
       }
     },
-    "bulunamadı" : {
+    "Bu televizyonda ekranı açacak oynatıcı bulunamadı." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "not found"
+            "value" : "This TV has no media player that can show the screen."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bulunamadı"
+            "value" : "Bu televizyonda ekranı açacak oynatıcı bulunamadı."
           }
         }
       }
     },
-    "bulundu: %@" : {
+    "Bu uygulama 2010–2013 model Samsung televizyonlarla çalışır. Seninki öyleyse şunlara bak:" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "found: %@"
+            "value" : "This app works with Samsung TVs from 2010 to 2013. If yours is one of them, check these:"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bulundu: %@"
+            "value" : "Bu uygulama 2010–2013 model Samsung televizyonlarla çalışır. Seninki öyleyse şunlara bak:"
+          }
+        }
+      }
+    },
+    "Bunun için gerçek bir televizyon gerekir." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You need a real TV for this."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bunun için gerçek bir televizyon gerekir."
           }
         }
       }
@@ -601,38 +618,6 @@
         }
       }
     },
-    "deneme başladı" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "practice mode started"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "deneme başladı"
-          }
-        }
-      }
-    },
-    "deneme bitti" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "practice mode ended"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "deneme bitti"
-          }
-        }
-      }
-    },
     "Deneme modu" : {
       "localizations" : {
         "en" : {
@@ -649,6 +634,22 @@
         }
       }
     },
+    "Deneme modunda ekran yansıtılmaz" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No mirroring in practice mode"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deneme modunda ekran yansıtılmaz"
+          }
+        }
+      }
+    },
     "Deneme modunda televizyon yok, örnek kanallar hazır geldi." : {
       "localizations" : {
         "en" : {
@@ -661,22 +662,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deneme modunda televizyon yok, örnek kanallar hazır geldi."
-          }
-        }
-      }
-    },
-    "denendi" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sent to the virtual TV"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "denendi"
           }
         }
       }
@@ -746,6 +731,22 @@
         }
       }
     },
+    "Düğmeye bas, açılan pencerede yayını başlat. Televizyon izin sorarsa kendi kumandasıyla izin ver." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the button and start the broadcast in the window that opens. If the TV asks, choose Allow with its own remote."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Düğmeye bas, açılan pencerede yayını başlat. Televizyon izin sorarsa kendi kumandasıyla izin ver."
+          }
+        }
+      }
+    },
     "EkaTV Kumanda %@ (%@) · %@" : {
       "comment" : "Bağlantı kaydının başlığı: sürüm, derleme, durum.",
       "localizations" : {
@@ -775,6 +776,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ekranda bir pencere çıktı. Televizyonun kendi kumandasıyla izin ver. Bunu bir kez yaparsın."
+          }
+        }
+      }
+    },
+    "Ekranı yansıt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mirror the screen"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekranı yansıt"
+          }
+        }
+      }
+    },
+    "Ekranın yayında" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your screen is live"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekranın yayında"
+          }
+        }
+      }
+    },
+    "Ekranını televizyonda gör" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See your screen on the TV"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekranını televizyonda gör"
           }
         }
       }
@@ -844,22 +893,6 @@
         }
       }
     },
-    "gönderildi" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sent"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "gönderildi"
-          }
-        }
-      }
-    },
     "Gönderilemedi" : {
       "localizations" : {
         "en" : {
@@ -876,66 +909,18 @@
         }
       }
     },
-    "gönderilemedi" : {
+    "Görüntü bir iki saniye geriden gelir. İlk saniyelerde ses çıkmaz." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "not sent"
+            "value" : "The picture runs a second or two behind. There’s no sound for the first few seconds."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "gönderilemedi"
-          }
-        }
-      }
-    },
-    "gönderilemedi: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "couldn’t send: %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "gönderilemedi: %@"
-          }
-        }
-      }
-    },
-    "gönderilemedi: bağlı değil" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "not sent: not connected"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "gönderilemedi: bağlı değil"
-          }
-        }
-      }
-    },
-    "gönderilemedi: sanal televizyon kapalı" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "not sent: the virtual TV is off"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "gönderilemedi: sanal televizyon kapalı"
+            "value" : "Görüntü bir iki saniye geriden gelir. İlk saniyelerde ses çıkmaz."
           }
         }
       }
@@ -969,86 +954,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Henüz kanal yok"
-          }
-        }
-      }
-    },
-    "iPhone yerel ağ izni isterse izin ver. Televizyon açık ve aynı ağda olmalı." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If iPhone asks for local network access, tap Allow. The TV must be turned on and connected to the same network."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iPhone yerel ağ izni isterse izin ver. Televizyon açık ve aynı ağda olmalı."
-          }
-        }
-      }
-    },
-    "iPhone’un erişim noktası ya da aynı Wi-Fi." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Same Wi-Fi, or this iPhone’s hotspot."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iPhone’un erişim noktası ya da aynı Wi-Fi."
-          }
-        }
-      }
-    },
-    "istek reddedildi: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "request refused: %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "istek reddedildi: %@"
-          }
-        }
-      }
-    },
-    "İzin ver" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "İzin ver"
-          }
-        }
-      }
-    },
-    "kabul edilmedi: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "not accepted: %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "kabul edilmedi: %@"
           }
         }
       }
@@ -1151,6 +1056,22 @@
         }
       }
     },
+    "Kanal durur, yansıtma bitince geri gelir." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The channel stops and comes back when mirroring ends."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanal durur, yansıtma bitince geri gelir."
+          }
+        }
+      }
+    },
     "Kanal ekle" : {
       "localizations" : {
         "en" : {
@@ -1167,38 +1088,6 @@
         }
       }
     },
-    "kanal listesi bekleniyor: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "waiting for the channel list on port %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "kanal listesi bekleniyor: %@"
-          }
-        }
-      }
-    },
-    "kanal listesi geldi: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "channel list received: %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "kanal listesi geldi: %@"
-          }
-        }
-      }
-    },
     "Kanal listesi geldi: %@ kanal" : {
       "localizations" : {
         "en" : {
@@ -1211,22 +1100,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kanal listesi geldi: %@ kanal"
-          }
-        }
-      }
-    },
-    "kanal listesi okunamadı" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "couldn’t read the channel list"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "kanal listesi okunamadı"
           }
         }
       }
@@ -1379,22 +1252,6 @@
         }
       }
     },
-    "kapı açık, yerel adres %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "port open, local address %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "kapı açık, yerel adres %@"
-          }
-        }
-      }
-    },
     "Karşıda gerçek bir televizyon yok. Tuşlar yalnızca bu telefondaki sanal televizyonu değiştirir, hiçbir yere bir şey gönderilmez." : {
       "localizations" : {
         "en" : {
@@ -1440,22 +1297,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kaynak"
-          }
-        }
-      }
-    },
-    "koptu: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "connection lost: %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "koptu: %@"
           }
         }
       }
@@ -1542,22 +1383,6 @@
         }
       }
     },
-    "liste kapısı açılamadı: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "couldn’t open the channel list port: %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "liste kapısı açılamadı: %@"
-          }
-        }
-      }
-    },
     "Mavi" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1637,22 +1462,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oklar"
-          }
-        }
-      }
-    },
-    "okunamadı: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "couldn’t read: %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "okunamadı: %@"
           }
         }
       }
@@ -2004,22 +1813,6 @@
         }
       }
     },
-    "süre doldu" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "timed out"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "süre doldu"
-          }
-        }
-      }
-    },
     "Tamam" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2086,22 +1879,6 @@
         }
       }
     },
-    "televizyon bağlantıyı kapattı" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "the TV closed the connection"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "televizyon bağlantıyı kapattı"
-          }
-        }
-      }
-    },
     "Televizyon bağlı" : {
       "localizations" : {
         "en" : {
@@ -2118,6 +1895,22 @@
         }
       }
     },
+    "Televizyon bağlı değil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The TV isn’t connected"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Televizyon bağlı değil"
+          }
+        }
+      }
+    },
     "Televizyon bekleniyor" : {
       "localizations" : {
         "en" : {
@@ -2130,6 +1923,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Televizyon bekleniyor"
+          }
+        }
+      }
+    },
+    "Televizyon ekranı açmadı. EkaTV’de Bağlantı kaydını paylaş, nedeni orada yazar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The TV didn’t open the screen. Share the Connection log in EkaTV to see why."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Televizyon ekranı açmadı. EkaTV’de Bağlantı kaydını paylaş, nedeni orada yazar."
+          }
+        }
+      }
+    },
+    "Televizyon hazırlanıyor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getting the TV ready"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Televizyon hazırlanıyor"
           }
         }
       }
@@ -2178,22 +2003,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Televizyon yanıt vermedi"
-          }
-        }
-      }
-    },
-    "televizyon yanıt vermedi" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "no response from the TV"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "televizyon yanıt vermedi"
           }
         }
       }
@@ -2294,6 +2103,22 @@
         }
       }
     },
+    "Televizyonla bağlantı koptu." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lost the connection to the TV."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Televizyonla bağlantı koptu."
+          }
+        }
+      }
+    },
     "Televizyonsuz dene" : {
       "localizations" : {
         "en" : {
@@ -2322,6 +2147,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Televizyonu kapat"
+          }
+        }
+      }
+    },
+    "Televizyonu kapatıp aç, sonra yeniden dene. Olmazsa bağlantı sayfasından Bağlantı kaydını paylaş." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn the TV off and on, then try again. If that doesn’t help, share the Connection log from the connection page."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Televizyonu kapatıp aç, sonra yeniden dene. Olmazsa bağlantı sayfasından Bağlantı kaydını paylaş."
           }
         }
       }
@@ -2374,6 +2215,38 @@
         }
       }
     },
+    "Televizyonun oynatıcısı aranıyor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looking for the TV’s media player."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Televizyonun oynatıcısı aranıyor."
+          }
+        }
+      }
+    },
+    "Televizyonun oynatıcısı bulunamadı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t find the TV’s media player"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Televizyonun oynatıcısı bulunamadı"
+          }
+        }
+      }
+    },
     "Televizyonun yanıtı bekleniyor." : {
       "localizations" : {
         "en" : {
@@ -2386,38 +2259,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Televizyonun yanıtı bekleniyor."
-          }
-        }
-      }
-    },
-    "tuş: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "key: %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "tuş: %@"
-          }
-        }
-      }
-    },
-    "ulaşılamadı: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "couldn’t reach the TV: %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ulaşılamadı: %@"
           }
         }
       }
@@ -2470,98 +2311,66 @@
         }
       }
     },
-    "yanıt: bilinmeyen %@" : {
+    "Yansıtma başlatılamadı." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "reply: unknown %@"
+            "value" : "Mirroring couldn’t start."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "yanıt: bilinmeyen %@"
+            "value" : "Yansıtma başlatılamadı."
           }
         }
       }
     },
-    "yanıt: izin verildi" : {
+    "Yansıtma televizyondan kapatıldı." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "reply: access granted"
+            "value" : "Mirroring was closed on the TV."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "yanıt: izin verildi"
+            "value" : "Yansıtma televizyondan kapatıldı."
           }
         }
       }
     },
-    "yanıt: onay iptal ya da süre doldu" : {
+    "Yansıtmayı başlat" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "reply: approval canceled or timed out"
+            "value" : "Start mirroring"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "yanıt: onay iptal ya da süre doldu"
+            "value" : "Yansıtmayı başlat"
           }
         }
       }
     },
-    "yanıt: reddedildi" : {
+    "Yansıtmayı durdur" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "reply: denied"
+            "value" : "Stop mirroring"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "yanıt: reddedildi"
-          }
-        }
-      }
-    },
-    "yanıt: televizyonda onay bekleniyor" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "reply: waiting for approval on the TV"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "yanıt: televizyonda onay bekleniyor"
-          }
-        }
-      }
-    },
-    "yanıt: tuş kabul edildi" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "reply: key accepted"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "yanıt: tuş kabul edildi"
+            "value" : "Yansıtmayı durdur"
           }
         }
       }
@@ -2713,6 +2522,582 @@
         }
       }
     },
+    "arama: %@ · %@ adres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "search: %@ · addresses: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "arama: %@ · %@ adres"
+          }
+        }
+      }
+    },
+    "bağlanılıyor: %@:%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "connecting: %@:%@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bağlanılıyor: %@:%@"
+          }
+        }
+      }
+    },
+    "bulunamadı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not found"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bulunamadı"
+          }
+        }
+      }
+    },
+    "bulundu: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "found: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bulundu: %@"
+          }
+        }
+      }
+    },
+    "deneme başladı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "practice mode started"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "deneme başladı"
+          }
+        }
+      }
+    },
+    "deneme bitti" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "practice mode ended"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "deneme bitti"
+          }
+        }
+      }
+    },
+    "denendi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sent to the virtual TV"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "denendi"
+          }
+        }
+      }
+    },
+    "gönderildi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sent"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gönderildi"
+          }
+        }
+      }
+    },
+    "gönderilemedi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not sent"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gönderilemedi"
+          }
+        }
+      }
+    },
+    "gönderilemedi: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "couldn’t send: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gönderilemedi: %@"
+          }
+        }
+      }
+    },
+    "gönderilemedi: bağlı değil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not sent: not connected"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gönderilemedi: bağlı değil"
+          }
+        }
+      }
+    },
+    "gönderilemedi: sanal televizyon kapalı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not sent: the virtual TV is off"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gönderilemedi: sanal televizyon kapalı"
+          }
+        }
+      }
+    },
+    "iPhone yerel ağ izni isterse izin ver. Televizyon açık ve aynı ağda olmalı." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If iPhone asks for local network access, tap Allow. The TV must be turned on and connected to the same network."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone yerel ağ izni isterse izin ver. Televizyon açık ve aynı ağda olmalı."
+          }
+        }
+      }
+    },
+    "iPhone’un erişim noktası ya da aynı Wi-Fi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same Wi-Fi, or this iPhone’s hotspot."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone’un erişim noktası ya da aynı Wi-Fi."
+          }
+        }
+      }
+    },
+    "istek reddedildi: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "request refused: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "istek reddedildi: %@"
+          }
+        }
+      }
+    },
+    "kabul edilmedi: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not accepted: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kabul edilmedi: %@"
+          }
+        }
+      }
+    },
+    "kanal listesi bekleniyor: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "waiting for the channel list on port %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kanal listesi bekleniyor: %@"
+          }
+        }
+      }
+    },
+    "kanal listesi geldi: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "channel list received: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kanal listesi geldi: %@"
+          }
+        }
+      }
+    },
+    "kanal listesi okunamadı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "couldn’t read the channel list"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kanal listesi okunamadı"
+          }
+        }
+      }
+    },
+    "kapı açık, yerel adres %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "port open, local address %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kapı açık, yerel adres %@"
+          }
+        }
+      }
+    },
+    "koptu: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "connection lost: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "koptu: %@"
+          }
+        }
+      }
+    },
+    "liste kapısı açılamadı: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "couldn’t open the channel list port: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "liste kapısı açılamadı: %@"
+          }
+        }
+      }
+    },
+    "okunamadı: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "couldn’t read: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "okunamadı: %@"
+          }
+        }
+      }
+    },
+    "oynatıcı bulunamadı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no media player found"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "oynatıcı bulunamadı"
+          }
+        }
+      }
+    },
+    "oynatıcı bulundu: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "media player found: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "oynatıcı bulundu: %@"
+          }
+        }
+      }
+    },
+    "süre doldu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "timed out"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "süre doldu"
+          }
+        }
+      }
+    },
+    "televizyon bağlantıyı kapattı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the TV closed the connection"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "televizyon bağlantıyı kapattı"
+          }
+        }
+      }
+    },
+    "televizyon yanıt vermedi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no response from the TV"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "televizyon yanıt vermedi"
+          }
+        }
+      }
+    },
+    "tuş: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "key: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tuş: %@"
+          }
+        }
+      }
+    },
+    "ulaşılamadı: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "couldn’t reach the TV: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ulaşılamadı: %@"
+          }
+        }
+      }
+    },
+    "yanıt: bilinmeyen %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reply: unknown %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yanıt: bilinmeyen %@"
+          }
+        }
+      }
+    },
+    "yanıt: izin verildi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reply: access granted"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yanıt: izin verildi"
+          }
+        }
+      }
+    },
+    "yanıt: onay iptal ya da süre doldu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reply: approval canceled or timed out"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yanıt: onay iptal ya da süre doldu"
+          }
+        }
+      }
+    },
+    "yanıt: reddedildi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reply: denied"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yanıt: reddedildi"
+          }
+        }
+      }
+    },
+    "yanıt: televizyonda onay bekleniyor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reply: waiting for approval on the TV"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yanıt: televizyonda onay bekleniyor"
+          }
+        }
+      }
+    },
+    "yanıt: tuş kabul edildi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reply: key accepted"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yanıt: tuş kabul edildi"
+          }
+        }
+      }
+    },
     "Çocuk" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2747,6 +3132,22 @@
         }
       }
     },
+    "Önce EkaTV’de televizyona bağlan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to your TV in EkaTV first."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önce EkaTV’de televizyona bağlan."
+          }
+        }
+      }
+    },
     "Önce televizyona bağlan." : {
       "localizations" : {
         "en" : {
@@ -2763,35 +3164,34 @@
         }
       }
     },
-    "Bu uygulama 2010–2013 model Samsung televizyonlarla çalışır. Seninki öyleyse şunlara bak:" : {
+    "İstediğin uygulamayı aç, televizyonda görünür. Durdurmak için aşağıdaki düğmeye bas." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This app works with Samsung TVs from 2010 to 2013. If yours is one of them, check these:"
+            "value" : "Open any app and it shows on the TV. To stop, tap the button below."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu uygulama 2010–2013 model Samsung televizyonlarla çalışır. Seninki öyleyse şunlara bak:"
+            "value" : "İstediğin uygulamayı aç, televizyonda görünür. Durdurmak için aşağıdaki düğmeye bas."
           }
         }
       }
     },
-    "Ayarlar › Gizlilik ve Güvenlik › Yerel Ağ" : {
-      "comment" : "İngilizcesi bütün iOS sürümlerinde geçerli yolu gösterir.",
+    "İzin ver" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Settings › Privacy & Security › Local Network"
+            "value" : "Allow"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ayarlar › Gizlilik ve Güvenlik › Yerel Ağ"
+            "value" : "İzin ver"
           }
         }
       }

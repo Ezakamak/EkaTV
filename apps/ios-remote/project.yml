@@ -18,12 +18,14 @@ targets:
   EkaTVRemote:
     type: application
     platform: iOS
-    sources: [App]
+    sources: [App, Shared]
     dependencies:
       - package: EkaRemoteCore
+      - target: EkaTVMirror
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: net.ekatech.ekatv
+        CODE_SIGN_ENTITLEMENTS: Shared/EkaTV.entitlements
         PRODUCT_NAME: EkaTV
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -36,6 +38,36 @@ targets:
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: "EkaTV uses this to find your TV, send it button presses, and get its channel list. Nothing is sent anywhere else."
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         ENABLE_USER_SCRIPT_SANDBOXING: YES
+  # Ekran yayını eklentisi: uygulama arkadayken de çalışır, belleği 50 MB ile sınırlıdır.
+  EkaTVMirror:
+    type: app-extension
+    platform: iOS
+    sources: [Mirror, Shared, App/Localizable.xcstrings, App/InfoPlist.xcstrings]
+    dependencies:
+      - package: EkaRemoteCore
+      - sdk: ReplayKit.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: net.ekatech.ekatv.yansit
+        PRODUCT_NAME: EkaTVMirror
+        CODE_SIGN_ENTITLEMENTS: Shared/EkaTV.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: Mirror/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: EkaTV
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "EkaTV uses this to find your TV, send it button presses, and get its channel list. Nothing is sent anywhere else."
+        ENABLE_USER_SCRIPT_SANDBOXING: YES
+  EkaTVMirrorTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [MirrorTests, Mirror, Shared, App/Localizable.xcstrings]
+    dependencies:
+      - package: EkaRemoteCore
+      - sdk: ReplayKit.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: net.ekatech.ekatv.mirrortests
+        GENERATE_INFOPLIST_FILE: YES
   EkaTVRemoteUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -52,8 +84,9 @@ schemes:
       targets:
         EkaTVRemote: all
         EkaTVRemoteUITests: [test]
+        EkaTVMirrorTests: [test]
     test:
       config: Debug
-      targets: [EkaTVRemoteUITests]
+      targets: [EkaTVMirrorTests, EkaTVRemoteUITests]
     archive:
       config: Release

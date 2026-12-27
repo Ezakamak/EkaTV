@@ -60,6 +60,13 @@ final class RemoteUITests: XCTestCase {
         wait(pad, contains: "Ses + gönderildi")
         shot("3-ses")
 
+        // Sahte oynatıcı 7676 numaralı kapıda. Yayın penceresi benzeticide yoktur; akışı MirrorTests sınar.
+        app.buttons["Ekranı yansıt"].tap()
+        XCTAssertTrue(app.staticTexts["Ekranını televizyonda gör"].waitForExistence(timeout: 20))
+        sleep(1)
+        shot("20-yansitma")
+        app.buttons["Kumandaya dön"].tap()
+
         app.buttons["Rakamlar ve diğer tuşlar"].tap()
         app.buttons["2"].tap()
         app.buttons["4"].tap()
@@ -208,6 +215,10 @@ final class RemoteUITests: XCTestCase {
         app.buttons["Channel up"].tap()
         wait(screen, contains: "Channel 2, Sports, volume 12")
         try assertEnglish("en-3-remote")
+        app.buttons["Mirror the screen"].tap()
+        XCTAssertTrue(app.staticTexts["No mirroring in practice mode"].waitForExistence(timeout: 5))
+        try assertEnglish("en-10-mirror")
+        app.buttons["Back to remote"].tap()
         app.buttons["Arrows"].tap()
         app.buttons["Down"].tap()
         wait(app.buttons["sonuc"], contains: "Down sent to the virtual TV")

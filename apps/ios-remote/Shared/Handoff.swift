@@ -1,0 +1,34 @@
+import Foundation
+import Security
+
+/// Uygulama ile ekran yayını eklentisi ayrı çalışır; ortak anahtarlıktan haberleşirler. Televizyonun adresi eklentiye, eklentinin günlüğü uygulamaya geçer.
+enum Handoff {
+    struct Target: Codable, Equatable { let host: String; var player: TelevisionPlayer? }
+
+    static var target: Target? {
+        get { read("televizyon").flatMap { try? JSONDecoder().decode(Target.self, from: $0) } }
+        set { write("televizyon", newValue.flatMap { try? JSONEncoder().encode($0) }) }
+    }
+    static var log: String {
+        get { read("gunluk").map { String(decoding: $0, as: UTF8.self) } ?? "" }
+        set { write("gunluk", Data(newValue.utf8)) }
+    }
+
+    private static func query(_ name: String) -> [CFString: Any] {
+        [kSecClass: kSecClassGenericPassword, kSecAttrService: "ekatv.yansit", kSecAttrAccount: name]
+    }
+
+    private static func read(_ name: String) -> Data? {
+        var found: CFTypeRef?
+        SecItemCopyMatching(query(name).merging([kSecReturnData: true]) { $1 } as CFDictionary, &found)
+        return found as? Data
+    }
+
+    private static func write(_ name: String, _ data: Data?) {
+        guard let data else { SecItemDelete(query(name) as CFDictionary); return }
+        let value: [CFString: Any] = [kSecValueData: data, kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+        if SecItemUpdate(query(name) as CFDictionary, value as CFDictionary) == errSecItemNotFound {
+            SecItemAdd(query(name).merging(value) { $1 } as CFDictionary, nil)
+        }
+    }
+}
