@@ -6,7 +6,7 @@ pr: none
 parameters:
   - { name: sinama, displayName: Benzeticide sınama, type: boolean, default: true }
   - { name: paket, displayName: "Paket (telefon: ad hoc IPA, magaza: App Store Connect'e yükle)", type: string, default: telefon, values: [yok, telefon, magaza] }
-  - { name: sayfa, displayName: App Store sayfası, type: string, default: yok, values: [yok, durum, doldur] }
+  - { name: sayfa, displayName: App Store sayfası, type: string, default: yok, values: [yok, durum, doldur, deneme] }
   - { name: derleme, displayName: Sürüme bağlanacak derleme numarası, type: string, default: yok }
   - { name: profilYenile, displayName: Ad hoc profili yenile (yeni aygıt kaydedince), type: boolean, default: false }
 
@@ -180,7 +180,7 @@ stages:
                   python3 -m venv /tmp/v
                   /tmp/v/bin/pip install --disable-pip-version-check -q pyjwt cryptography requests
                   sonuc=0
-                  if [ "${{ parameters.sayfa }}" = "doldur" ]; then /tmp/v/bin/python scripts/magaza.py doldur || sonuc=1; fi
+                  case "${{ parameters.sayfa }}" in doldur|deneme) /tmp/v/bin/python scripts/magaza.py "${{ parameters.sayfa }}" || sonuc=1;; esac
                   if [ "${{ parameters.derleme }}" != "yok" ]; then /tmp/v/bin/python scripts/magaza.py derleme "${{ parameters.derleme }}" || sonuc=1; fi
                   /tmp/v/bin/python scripts/magaza.py durum || sonuc=1
                   exit $sonuc

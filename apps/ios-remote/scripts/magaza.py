@@ -4,6 +4,7 @@
     magaza.py durum            sayfanın şu anki hâlini gösterir, hiçbir şey yazmaz
     magaza.py doldur [--kuru]  dosyalardan farklı olan alanları yazar; --kuru yalnızca neyin yazılacağını gösterir
     magaza.py derleme <no>     yüklenen derleme işlenene kadar bekler (en çok 30 dakika), sonra sürüme bağlar
+    magaza.py deneme           TestFlight'ta iç grup yoksa açar ve yalnız hesabın sahibini ekler
 
 Yalnızca BUNDLE_ID uygulamasının düzenlenebilir sürümüne yazar. İncelemeye göndermez, yayınlamaz; ekran görüntüsü
 dışında bir şey silmez. İletişim bilgilerine dokunmaz; onları ve anahtarı yazdırmaz.
@@ -36,7 +37,7 @@ FINISHED = ('READY_FOR_DISTRIBUTION', 'REPLACED_WITH_NEW_VERSION')
 # Gönderilebilen bütün yazma istekleri. İncelemeye gönderme ve yayınlama adresleri bilerek yok.
 WRITES = {
     'POST': ('appInfoLocalizations', 'appStoreVersions', 'appStoreVersionLocalizations', 'appStoreReviewDetails',
-             'appPriceSchedules', 'appAvailabilities', 'appScreenshotSets', 'appScreenshots'),
+             'appPriceSchedules', 'appAvailabilities', 'appScreenshotSets', 'appScreenshots', 'betaGroups', 'betaTesters'),
     'PATCH': ('apps', 'appInfos', 'appInfoLocalizations', 'ageRatingDeclarations', 'appStoreVersions',
               'appStoreVersionLocalizations', 'appStoreReviewDetails', 'territoryAvailabilities', 'appScreenshotSets', 'appScreenshots'),
     'DELETE': ('appScreenshots',),
@@ -632,6 +633,40 @@ def attach_build(api, plan, number):
 
 # --- durum ---
 
+def account_holder(api):
+    query = {'filter[roles]': 'ACCOUNT_HOLDER', 'fields[users]': 'username,firstName,lastName', 'limit': 2}
+    try:
+        people = api.call('GET', '/v1/users', query)['data']
+    except Refusal as refusal:
+        if refusal.status == 403:
+            raise Problem('Bu anahtar hesaptaki kişileri göremiyor; kendini TestFlight sayfasından grubun içine ekle') from None
+        raise
+    if len(people) != 1:
+        raise Problem('Hesabın sahibi bulunamadı')
+    return attributes(people[0])
+
+
+def open_testing(api, plan):
+    """TestFlight'ta iç grup yoksa açar ve hesabın sahibini ekler. Başkasını çağırmaz; kişinin adını ve adresini yazdırmaz."""
+    app = find_app(api)
+    query = {'fields[betaGroups]': 'name,isInternalGroup', 'limit': 50}
+    group = next((g for g in api.each('/v1/apps/%s/betaGroups' % app['id'], query) if attributes(g).get('isInternalGroup')), None)
+    if not group:
+        wanted = {'name': 'Ekip', 'isInternalGroup': True, 'hasAccessToAllBuilds': True}
+        group = api.write('POST', '/v1/betaGroups', {'type': 'betaGroups', 'attributes': wanted, 'relationships': {'app': ref('apps', app)}})['data']
+        say('TestFlight iç grubu açıldı')
+    if list(api.each('/v1/betaGroups/%s/betaTesters' % group['id'], {'fields[betaTesters]': 'state', 'limit': 200})):
+        return say('Grupta zaten deneyen var; kimse eklenmedi')
+    owner = account_holder(api)
+    person = {'email': owner['username'], 'firstName': owner.get('firstName'), 'lastName': owner.get('lastName')}
+    member = {'type': 'betaTesters', 'attributes': person, 'relationships': {'betaGroups': {'data': [{'type': 'betaGroups', 'id': group['id']}]}}}
+    try:
+        api.write('POST', '/v1/betaTesters', member)
+    except Refusal as refusal:
+        raise Problem('Hesabın sahibi gruba eklenemedi: %s' % str(refusal).replace(person['email'], '(adres)')) from None
+    say('Hesabın sahibi gruba eklendi')
+
+
 def show(name, value):
     say('  %s: %s' % (LABELS.get(name, name), shown(value)))
 
@@ -743,7 +778,7 @@ def status(api, plan):
 
 
 def main(command):
-    known = command in (['durum'], ['doldur'], ['doldur', '--kuru'])
+    known = command in (['durum'], ['doldur'], ['doldur', '--kuru'], ['deneme'])
     if not known and not (len(command) == 2 and command[0] == 'derleme' and re.fullmatch(r'[0-9.]+', command[1])):
         raise SystemExit(__doc__)
     problems = []
@@ -753,7 +788,7 @@ def main(command):
         if command[0] == 'derleme':
             attach_build(api, plan, command[1])
         else:
-            (status if command == ['durum'] else fill)(api, plan)
+            {'durum': status, 'doldur': fill, 'deneme': open_testing}[command[0]](api, plan)
     except Problem as problem:
         problems.append(str(problem))
     for problem in problems:
