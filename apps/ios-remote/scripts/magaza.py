@@ -663,7 +663,7 @@ def open_testing(api, plan):
     try:
         api.write('POST', '/v1/betaTesters', member)
     except Refusal as refusal:
-        raise Problem('Hesabın sahibi gruba eklenemedi: %s' % str(refusal).replace(person['email'], '(adres)')) from None
+        raise Problem('Hesabın sahibi gruba eklenemedi (HTTP %d); kendini TestFlight sayfasından grubun içine ekle' % refusal.status) from None
     say('Hesabın sahibi gruba eklendi')
 
 
