@@ -18,7 +18,31 @@ EKA.ui = {
   },
   toggle: function (node, cls, on) {
     var name = (' ' + node.className + ' ').replace(' ' + cls + ' ', ' ').replace(/^\s+|\s+$/g, '');
-    node.className = on ? (name ? name + ' ' : '') + cls : name;
+    name = on ? (name ? name + ' ' : '') + cls : name;
+    if (node.className !== name) { node.className = name; }
+  },
+  /* Metni kelime sınırında, `lines` satıra sığacak yerden "…" ile keser. Tuvalde ölçülür; sayfa yerleşimi hesaplatılmaz. */
+  clip: function (text, width, lines, font) {
+    var g = EKA.ui.pen;
+    if (g === undefined) { g = EKA.ui.pen = EKA.util.attempt(function () { return document.createElement('canvas').getContext('2d'); }).value || null; }
+    if (!g) { return text; }
+    g.font = font;
+    var words = String(text).split(' ');
+    var line = '';
+    var used = 1;
+    for (var i = 0; i < words.length; i += 1) {
+      var next = line ? line + ' ' + words[i] : words[i];
+      if (line && g.measureText(next).width > width) {
+        if (used === lines) {
+          while (line.indexOf(' ') > 0 && g.measureText(line + '…').width > width) { line = line.substring(0, line.lastIndexOf(' ')); i -= 1; }
+          return words.slice(0, i).join(' ').replace(/[\s,;:.\-–(“"'‘]+$/, '') + '…';
+        }
+        used += 1;
+        next = words[i];
+      }
+      line = next;
+    }
+    return text;
   }
 };
 

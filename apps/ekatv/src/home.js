@@ -1,173 +1,484 @@
-/* Ana ekran: arkada tam ekran canlı yayın, üstte sekmeler, altta favori, son izlenen ve tür kartları. */
+/*
+ * Ana ekran: üstte yayının göründüğü pencere, açık kanal ve saat; altta favoriler, bugün (maç, haber, hava),
+ * son izlenen ve türler. İki satır görünür, aşağı inince içerik kayar. Kartlar kimlikleriyle saklanır:
+ * veri gelince yalnız değişen kart yeniden çizilir, odak yerinden oynamaz.
+ */
 EKA.homeScreen = (function () {
   var D = EKA.data;
+  var F = EKA.festive;
+  var M = EKA.orsay.music;
   var ui = EKA.ui;
   var IDLE = 180000;                // sabit görüntü ekranda uzun kalmasın
-  var PER_ROW = 6;
-  var TONES = 6;
+  var QUIET = 600;                  // tuşlara basılırken gelen veri bu kadar bekler
+  var CALM = 6000;                  // açık bırakılmış müzik bu kadar tuşsuz kalınca başlar
+  var LEFT = 64;
+  var RIGHT = 1216;
+  var GAP = 18;
+  var HEAD = 38;                    // başlıktan karta; kartın üstündeki karın payı da bunun içinde
+  var BETWEEN = 22;
   var ACTIONS = [
     { title: 'Canlı TV', run: function () { EKA.app.go('live'); } },
     { title: 'Kanallar', run: function () { EKA.app.go('list'); } },
     { title: 'Ara', run: function () { EKA.app.go('search'); } },
-    { title: 'Ayarlar', run: function () { EKA.app.go('settings'); } },
-    { title: 'Smart Hub', run: function () { EKA.main.exit(false); } },
-    { title: 'Çıkış', run: function () { EKA.main.exit(true); } }
+    { title: 'Ayarlar', quiet: true, run: function () { EKA.app.go('settings'); } },
+    { title: 'Smart Hub', quiet: true, run: function () { EKA.main.exit(false); } },
+    { title: 'Çıkış', quiet: true, run: function () { EKA.main.exit(true); } }
   ];
   var rows = [];
-  var at = 0;
+  var at = 0;                       // odaktaki satır; 0 sekmeler
+  var head = 1;                     // görünen iki satırın üstteki
   var idle = null;
+  var timers = {};
   var node = {};
-  var online = null;
-  var checked = 0;
+  var wanted = false;               // izleyen müzik istiyor
+  var starting = false;             // müzik başlatıldı, daha duyulmadı
+  var failed = false;               // başlamadı ya da yarıda kaldı; artık yalnız tuşla denenir
+  var touched = 0;                  // ekran açıldığından beri son tuşun anı
 
+  function later(id, fn, ms) { clearTimeout(timers[id]); timers[id] = setTimeout(fn, ms); }
   function init() {
-    var ids = ['home', 'hweather', 'hclock', 'hdate', 'hname', 'hprogram', 'hactions', 'hfavs', 'hrecents', 'hgroups'];
+    var ids = ['home', 'hactions', 'hnow', 'hlogo', 'hno', 'hname', 'hprogram', 'hfrom', 'hbar', 'hfill', 'hto', 'hnext', 'hclock', 'hdate', 'hleft', 'hclabel', 'hcvalue', 'hhint', 'hrows', 'hmore'];
     for (var i = 0; i < ids.length; i += 1) { node[ids[i]] = document.getElementById(ids[i]); }
     rows = [
-      { box: node.hactions, items: ACTIONS, i: 0, top: 0, actions: true },
-      { box: node.hfavs, items: [], i: 0, top: 0, empty: 'Kanal listesinde sarı tuşla favori ekleyebilirsin.' },
-      { box: node.hrecents, items: [], i: 0, top: 0, empty: 'İzlediğin kanallar burada görünür.' },
-      { box: node.hgroups, items: [], i: 0, top: 0, empty: 'Adı okunan kanal yok.', groups: true }
+      { items: ACTIONS, i: 0, cells: [] },
+      { id: 'favs', h: 108, key: D.key, sig: D.title, card: channelCard, channels: true },
+      { id: 'today', title: 'Bugün', h: 146, key: function (t) { return t.key; }, sig: function (t) { return t.sig; }, card: todayCard },
+      { id: 'recents', title: 'Son izlenen', h: 108, key: D.key, sig: D.title, card: channelCard, channels: true },
+      { id: 'groups', title: 'Türler', h: 108, key: function (g) { return g.id; }, sig: function (g) { return g.items.length; }, card: groupCard }
     ];
-  }
-  function tone(c) {
-    var n = Number(c.program) || Number(c.major) || 0;
-    return 't' + (n % TONES);
-  }
-  function tile(cls, title, note, logo) {
-    var t = ui.el('div', 'tile ' + cls);
-    if (logo) {
-      ui.toggle(t, 'haslogo', true);
-      var img = ui.el('img', 'tlogo');
-      img.src = logo;
-      t.appendChild(img);
-      t.appendChild(ui.el('div', 'tcap', note + '  ' + title));
-      return t;
+    for (i = 0; i < ACTIONS.length; i += 1) {
+      rows[0].cells.push(node.hactions.appendChild(ui.el('span', ACTIONS[i].quiet ? 'action quiet' : 'action', ACTIONS[i].title)));
     }
-    t.appendChild(ui.el('div', 'tname', title));
-    t.appendChild(ui.el('div', 'tno', note));
+    for (i = 1; i < rows.length; i += 1) {
+      var r = rows[i];
+      r.n = i;
+      r.i = r.top = 0;
+      r.items = [];
+      r.cells = {};
+      r.node = node.hrows.appendChild(ui.el('div', 'hrow'));
+      r.head = r.node.appendChild(ui.el('div', 'hhead', r.title || ''));
+    }
+  }
+
+  /* ---- Kartlar ---- */
+  function guideNow(c) { var g = EKA.orsay.guide.peek(c); return g && g.now ? g.now.title : ''; }
+  /* Kartta ve başlıkta "HD" yazmaz. */
+  function plain(c) { return D.title(c).replace(/ (HD|FHD|UHD|4K)$/i, ''); }
+  /* Program biliniyorsa o, bilinmiyorsa numara ve ad. İkisi bir arada yazılmaz: "4 Sinema" kanal adı sanılır. Sığmayan addan numara düşer. */
+  function caption(t, c) {
+    var p = guideNow(c);
+    var name = t.file ? plain(c) : '';
+    ui.setText(t.cap, p || (name.length > 11 ? name : D.number(c) + (name ? '  ' + name : '')));
+    ui.toggle(t.cap, 'air', Boolean(p));
+  }
+  function nameOf(text) { return ui.el('div', text.length < 13 ? 'tname one' : 'tname', text); }
+  function channelCard(c) {
+    var t = ui.el('div', 'tile');
+    var file = EKA.logos.file(D.name(c));
+    if (file) {
+      var img = t.appendChild(ui.el('img', 'tlogo'));
+      img.onerror = function () { t.replaceChild(nameOf(plain(c)), img); };
+      img.src = file;
+    } else { t.appendChild(nameOf(plain(c))); }
+    t.file = file;
+    t.cap = t.appendChild(ui.el('div', 'tcap'));
+    caption(t, c);
     return t;
   }
-  /* Satırı baştan kurar. Yalnız içerik veya kaydırma değişince çağrılır. */
-  function drawRow(r) {
-    var row = rows[r];
-    ui.clear(row.box);
-    row.cells = [];
-    if (!row.items.length) { row.box.appendChild(ui.el('div', 'hempty muted small', row.empty)); return; }
-    for (var i = row.top; i < row.items.length && i < row.top + PER_ROW; i += 1) {
-      var t;
-      if (row.actions) {
-        t = ui.el('div', 'action', row.items[i].title);
-      } else {
-        var it = row.items[i];
-        t = row.groups ? tile('t' + (i % TONES), it.title, it.items.length + ' kanal') : tile(tone(it), D.title(it), D.number(it), EKA.logos.file(D.name(it)));
-      }
-      row.cells.push(t);
-      row.box.appendChild(t);
-    }
-    mark(r);
+  function groupCard(g) {
+    var t = ui.el('div', 'tile');
+    t.appendChild(nameOf(g.title));
+    t.appendChild(ui.el('div', 'tcap', g.items.length + ' kanal'));
+    return t;
   }
-  /* Odak yalnızca sınıf değiştirir; geçiş animasyonu böylece çalışır ve DOM yeniden kurulmaz. */
-  function mark(r) {
+  /* İki yazılı satır: solda metin, sağda isteğe bağlı ikinci metin. */
+  function line(cls, text, side, sideCls) {
+    var n = ui.el('div', cls);
+    if (side) {
+      var s = n.appendChild(ui.el('span', 'side' + (sideCls ? ' ' + sideCls : '')));
+      if (sideCls) { s.appendChild(ui.el('span', 'livedot')); }
+      s.appendChild(document.createTextNode(side));
+    }
+    n.appendChild(document.createTextNode(text));
+    return n;
+  }
+  /* Arma yerine iki renk; rengi bilinmeyen takımda hiç konmaz. */
+  function badge(team) {
+    if (!team.colors) { return null; }
+    var b = ui.el('span', 'badge');
+    var c = team.colors;
+    b.style.background = c[0];
+    b.style.background = '-webkit-linear-gradient(left, ' + c[0] + ' 50%, ' + c[1] + ' 50%)';
+    return b;
+  }
+  function teamLine(team, cls, badgeLast) {
+    var n = ui.el('div', 'team ' + cls);
+    var b = badge(team);
+    if (b && !badgeLast) { n.appendChild(b); }
+    n.appendChild(document.createTextNode(team.name));
+    if (b && badgeLast) { n.appendChild(b); }
+    return n;
+  }
+  function matchCard(t, x) {
+    var v = x.view;
+    var on = v.live || v.state === 'half';
+    var side = v.stale || v.status;
+    var foot = v.today ? v.network : (v.clock ? v.when.replace(' ' + v.clock, '') : v.when);
+    t.appendChild(line('ttop', v.league, side, on && !v.stale ? 'livetext' : ''));
+    t.appendChild(teamLine(v.home, 'ev'));
+    t.appendChild(teamLine(v.away, 'dep', x.full));
+    if (v.hs !== null && x.full) {
+      t.appendChild(ui.el('div', 'bigscore', v.hs + ' - ' + v.as));
+    } else if (v.hs !== null) {
+      t.appendChild(ui.el('div', 'goals ev', v.hs));
+      t.appendChild(ui.el('div', 'goals dep', v.as));
+    } else if (v.clock) { t.appendChild(ui.el('div', 'kick', v.clock)); }
+    t.appendChild(line('tfoot', foot, x.more ? x.more + ' maç daha' : ''));
+  }
+  function weatherCard(t, w) {
+    var then = w.eve ? 'Yılbaşı gecesi ' + w.eve.sky + ', ' + w.eve.min + '°' : (w.tomorrow ? 'Yarın ' + w.tomorrow.sky + ', ' + w.tomorrow.max + '° / ' + w.tomorrow.min + '°' : '');
+    t.appendChild(line('ttop', w.city));
+    t.appendChild(ui.el('div', 'team ev', w.sky));
+    t.appendChild(ui.el('div', 'team dep', w.max + '° / ' + w.min + '°' + (w.rain ? '  ·  yağış %' + w.rain : ''))).style.fontWeight = 'normal';
+    t.appendChild(ui.el('div', 'kick', w.now));
+    t.appendChild(line('tfoot', then));
+  }
+  function todayCard(x) {
+    var t = ui.el('div', x.full ? 'tile full' : 'tile wide');
+    if (x.view) { matchCard(t, x); }
+    if (x.weather) { weatherCard(t, x.weather); }
+    if (x.title) {
+      t.appendChild(ui.el('div', 'ttitle', ui.clip(x.title, 336, 3, 'bold 24px Arial, Helvetica, sans-serif')));
+      t.appendChild(line('tfoot', x.foot));
+    }
+    return t;
+  }
+  /* Bugün satırı: takımının ya da günün maçı, haberler, hava. Sorulmamış iki şey için birer kart; seçilince kaybolurlar. */
+  function today() {
+    var out = [];
+    var v = EKA.matches.main();
+    var news = EKA.news.list();
+    var w = EKA.weather.day();
+    if (v) {
+      var more = Math.max(0, EKA.matches.list().length - 1);
+      var full = v.mine && (v.live || v.state === 'half') && v.hs !== null;
+      out.push({ key: 'mac', view: v, full: full, more: more, sig: [v.id, v.state, v.live, v.status, v.stale, v.hs, v.as, v.clock, v.when, full, more].join('|'),
+        run: function () { EKA.app.go('reader', { page: 'matches', id: v.id }); } });
+    } else if (EKA.matches.team() === '') {
+      out.push({ key: 'takim', title: 'Takımını seç', foot: 'Maçı, skoru ve golleri burada gör', sig: '', run: function () { EKA.app.go('settings', 'team'); } });
+    } else if (EKA.matches.empty()) {
+      var e = EKA.matches.empty();
+      out.push({ key: 'mac', title: e.name, foot: e.text, sig: e.text, run: function () { EKA.app.go('settings', 'team'); } });
+    }
+    function add(n) {
+      out.push({ key: 'h' + n.link + n.title, title: n.title, foot: n.short, sig: n.short, run: function () { EKA.app.go('reader', { page: 'news', id: n.link }); } });
+    }
+    for (var i = 0; i < news.length; i += 1) { add(news[i]); }
+    if (w) {
+      out.push({ key: 'hava', weather: w, sig: [w.city, w.now, w.sky, w.max, w.min, w.rain].join('|'), run: function () { EKA.app.go('settings', 'city'); } });
+    } else if (!D.setting('city')) {
+      out.push({ key: 'il', title: 'Hava için ilini seç', foot: 'Bugünün ve yarının havası', sig: '', run: function () { EKA.app.go('settings', 'city'); } });
+    }
+    return out;
+  }
+
+  /* ---- Satırlar ---- */
+  function width(row, item) { return row.id === 'today' ? (item.full ? 762 : 372) : 177; }
+  /* Karın biçimi karttaki sıraya bağlıdır; komşu kartlarda hiç aynı olmaz. İki kart enindeki kartta iki örtü durur. */
+  function dress(t, row, k) {
+    if (t.k === k) { return; }
+    t.k = k;
+    for (var i = 0; i < t.caps.length; i += 1) { t.caps[i].className = 'cap ' + (row.id === 'today' ? 'g g' + ((k + i) % 3 + 1) : 'c' + ((k * 2 + row.n) % 5 + 1)); }
+  }
+  function build(row, item) {
+    var t = row.card(item);
+    t.caps = [];
+    for (var i = 0; i < (item.full ? 2 : 1); i += 1) {
+      t.caps.push(t.appendChild(ui.el('div', 'cap')));
+      t.caps[i].style.left = i * 390 + 'px';
+    }
+    return t;
+  }
+  /* Görünen kartları yerleştirir. Aynı kart yeniden üretilmez; televizyon logoyu bir daha açmaz. */
+  function layout(r) {
     var row = rows[r];
-    for (var i = 0; row.cells && i < row.cells.length; i += 1) { ui.toggle(row.cells[i], 'focus', r === at && row.top + i === row.i); }
+    var x = LEFT;
+    var shown = {};
+    for (var k = row.top; k < row.items.length && x < 1280; k += 1) {
+      var item = row.items[k];
+      var id = 'k' + row.key(item);
+      var sig = row.sig(item);
+      var t = row.cells[id];
+      if (!t || t.sig !== sig) {
+        if (t) { row.node.removeChild(t); }
+        t = row.cells[id] = build(row, item);
+        t.sig = sig;
+        row.node.appendChild(t);
+      } else if (t.cap) { caption(t, item); }
+      dress(t, row, k);
+      var w = width(row, item);
+      t.style.left = x + 'px';
+      ui.toggle(t, 'peek', x + w > RIGHT);
+      ui.toggle(t, 'focus', r === at && k === row.i);
+      shown[id] = true;
+      x += w + GAP;
+    }
+    for (var old in row.cells) { if (row.cells.hasOwnProperty(old) && !shown[old]) { row.node.removeChild(row.cells[old]); delete row.cells[old]; } }
+  }
+  function tab(on) { for (var i = 0; i < ACTIONS.length; i += 1) { ui.toggle(rows[0].cells[i], 'focus', on && i === rows[0].i); } }
+  /* from ilk görünen kartken to'nun sağ kenarı */
+  function end(row, from, to) {
+    var x = LEFT - GAP;
+    for (var k = from; k <= to; k += 1) { x += GAP + width(row, row.items[k]); }
+    return x;
+  }
+  /* Odaktaki kart bütünüyle görünene kadar satırı kaydırır. */
+  function scroll(row) {
+    if (row.i < row.top) { row.top = row.i; }
+    while (row.top < row.i && end(row, row.top, row.i) > RIGHT) { row.top += 1; }
+    /* Satır kısaldıysa sağda boşluk bırakmadan geri kayar. */
+    while (row.top > 0 && end(row, row.top - 1, row.items.length - 1) <= RIGHT) { row.top -= 1; }
   }
   function moveIn(next) {
     var row = rows[at];
     if (next < 0 || next >= row.items.length) { return; }
     row.i = next;
-    if (next < row.top) { row.top = next; drawRow(at); } else if (next >= row.top + PER_ROW) { row.top = next - PER_ROW + 1; drawRow(at); } else { mark(at); }
+    if (at === 0) { tab(true); return; }
+    scroll(row);
+    layout(at);
+  }
+  function neighbour(r, dir) {
+    do { r += dir; } while (rows[r] && !rows[r].items.length);
+    return rows[r] ? r : -1;
   }
   function moveTo(dir) {
-    var next = at + dir;
-    while (rows[next] && !rows[next].items.length) { next += dir; }
-    if (!rows[next]) { return; }
-    var old = at;
+    var next = neighbour(at, dir);
+    if (next < 0) { return; }
     at = next;
-    mark(old);
-    mark(at);
+    tab(at === 0);
     place();
+    hint();
   }
-  function place() { ui.toggle(node.home, 'low', Boolean(rows[at].groups)); }
-  /* Bir türe basınca listede o tür açılır. */
-  function choose(row) {
-    var it = row.items[row.i];
-    if (row.actions) { it.run(); } else if (row.groups) { EKA.app.go('list', { group: it.id }); } else { EKA.app.go('live'); EKA.live.open(it); }
-  }
-  function fill() {
-    var c = EKA.live.current();
-    var p = c ? EKA.live.programInfo() : null;
-    ui.setText(node.hname, c ? D.title(c) : 'Kanal bilgisi yok');
-    ui.setText(node.hprogram, p ? p.title : (c && D.number(c) !== null ? 'Kanal ' + D.number(c) : ''));
-    rows[1].items = D.favs();
-    rows[2].items = D.recents();
-    rows[3].items = D.groups();
-    for (var r = 0; r < rows.length; r += 1) {
-      rows[r].i = Math.min(rows[r].i, Math.max(0, rows[r].items.length - 1));
-      rows[r].top = Math.min(rows[r].top, rows[r].i);
+  /* Satırların yeri, görünen iki satır ve altta kalanların adı. Görünmeyen satırın kartları çizilmez. */
+  function place() {
+    var y = 0;
+    var second;
+    var below = [];
+    if (at > 0) { if (at < head) { head = at; } else if (at !== head && at !== neighbour(head, 1)) { head = neighbour(at, -1) > 0 ? neighbour(at, -1) : at; } }
+    if (!rows[head].items.length) { head = neighbour(head, 1) > 0 ? neighbour(head, 1) : Math.max(1, neighbour(head, -1)); }
+    second = neighbour(head, 1);
+    for (var r = 1; r < rows.length; r += 1) {
+      var row = rows[r];
+      var on = row.items.length > 0 && (r === head || r === second);
+      ui.toggle(row.node, 'shown', on);
+      if (on) { layout(r); }
+      if (!row.items.length) { continue; }
+      row.y = y;
+      row.node.style.top = y + 'px';
+      y += HEAD + row.h + BETWEEN;
+      if (second > 0 && r > second) { below.push(row.title); }
     }
-    if (!rows[at].items.length) { at = 0; }
-    for (r = 0; r < rows.length; r += 1) { drawRow(r); }
+    var shift = 'translateY(' + -(rows[head].y || 0) + 'px)';
+    if (node.hrows.style.webkitTransform !== shift) { node.hrows.style.webkitTransform = shift; node.hrows.style.transform = shift; }
+    ui.clear(node.hmore);
+    if (below.length) {
+      node.hmore.appendChild(document.createTextNode(below.join('  ·  ')));
+      node.hmore.appendChild(ui.el('span', 'chev'));
+      node.hmore.style.top = 322 + rows[second].y - rows[head].y + 'px';
+    }
+  }
+  /* Verileri okur, satırları tazeler. Odak kartın kimliğini izler; kart gittiyse yerinde kalır. */
+  function fill() {
+    var favs = D.favs();
+    var fresh = [null, favs.length ? favs : D.suggested(), today(), D.recents(), D.groups()];
+    rows[1].title = favs.length ? 'Favoriler' : 'Kanallar';
+    ui.setText(rows[1].head, rows[1].title);
+    for (var r = 1; r < rows.length; r += 1) {
+      var row = rows[r];
+      /* Odağın üstüne satır eklenip görüntü kaymasın: yukarı çıkılınca ya da ekran yeniden açılınca gelir. */
+      if (row.id === 'today' && !row.items.length && at > r) { continue; }
+      /* Başında duran satır başında kalır: öne gelen maç ya da yeni haber solda saklı kalmaz. */
+      var start = row.top === 0;
+      var was = row.items[row.i] && (r === at || row.i > 0) ? row.key(row.items[row.i]) : null;
+      row.items = fresh[r];
+      for (var k = 0; was !== null && k < row.items.length; k += 1) { if (row.key(row.items[k]) === was) { row.top += start ? 0 : k - row.i; row.i = k; break; } }
+      row.i = Math.min(row.i, Math.max(0, row.items.length - 1));
+      row.top = Math.max(0, Math.min(row.top, row.i));
+      if (row.items.length) { scroll(row); }
+    }
+    /* Kanal listesi ekrandan sonra gelir: tuşa basılmadıysa odak yine ilk kanaldadır. */
+    if (!touched && rows[1].items.length) { at = head = 1; }
+    if (!rows[at].items.length) { at = Math.max(neighbour(at, 1), 0); }
+    tab(at === 0);
     place();
+    hint();
+    channel();
   }
-  function tick() {
-    var d = new Date();
+
+  /* ---- Üst bölüm ---- */
+  function put(id, value) { ui.setText(node[id], value); node[id].style.display = value === '' ? 'none' : (id === 'hfrom' || id === 'hto' ? 'inline' : 'block'); }
+  /* Logo, program ve sıradaki; program bilinmiyorsa kanal adı ve numara. Müzik çalarken parçanın künyesi. */
+  function channel() {
+    var c = EKA.live.current();
+    var p = c && !M.playing() ? EKA.live.programInfo() : null;
+    var song = M.playing() ? F.song() : null;
+    var file = c && !song ? EKA.logos.file(D.name(c)) : null;
+    var no = c && D.number(c) !== null ? 'Kanal ' + D.number(c) : '';
+    var bar = Boolean(p && p.part !== null);
+    ui.toggle(node.hnow, 'haslogo', Boolean(file));
+    ui.toggle(node.hnow, 'plain', !p);
+    if (file && node.hlogo.getAttribute('src') !== file) { node.hlogo.src = file; }
+    put('hno', file && p ? no : '');
+    put('hname', song ? song.title : (p ? p.title : (c ? plain(c) : 'Kanal bilgisi yok')));
+    put('hfrom', song ? song.by : (bar ? EKA.util.clock(new Date(p.start)) : (p ? (file ? '' : plain(c)) : no)));
+    put('hto', bar ? EKA.util.clock(new Date(p.end)) : '');
+    put('hnext', song ? 'Yayın durdu. Return ile kanala dönersin.' : (p && p.next ? 'Sonra ' + p.next.title : ''));
+    node.hbar.style.display = bar ? 'inline-block' : 'none';
+    if (bar) { node.hfill.style.width = Math.round(p.part * 100) + '%'; }
+    node.hprogram.style.display = node.hfrom.style.display === 'none' ? 'none' : 'block';
+  }
+  function key(box, cls, letter, text) {
+    box.appendChild(ui.el('span', 'keycap ' + cls, letter));
+    box.appendChild(document.createTextNode(text));
+  }
+  function hint() {
     var r = EKA.reminders.next();
-    ui.setText(node.hclock, EKA.util.clock(d));
-    ui.setText(node.hweather, EKA.weather.text());
-    if (node.home.style.display === 'block') { EKA.weather.update(weather); }
-    ui.setText(node.hdate, EKA.text.date(d) + (online === false ? '  ·  Ağ yok' : '') + (r && r.channel ? '  ·  ' + EKA.util.clock(new Date(r.t)) + ' ' + D.title(r.channel) : ''));
-  }
-  /* Televizyonun kendi ağ denetimi; dakikada en çok bir kez. */
-  function net() {
+    var row = rows[at];
+    var h = node.hhint;
+    ui.clear(h);
     var now = new Date().getTime();
-    if (now - checked < 60000 || EKA.journal.hasCrashed('ag.gecit')) { return; }
-    checked = now;
-    var r = EKA.journal.guard('ag.gecit', function () {
-      var S = EKA.orsay.system;
-      return Number(S.network('CheckGateway', Number(S.network('GetActiveType')) === 1 ? 1 : 0));
-    });
-    online = r.ok ? r.value === 1 : null;
-    tick();
+    if (r && r.channel && r.t > now && r.t - now < 86400000) { h.appendChild(ui.el('span', 'hint', EKA.reminders.label(r.t, now) + '  ' + (r.note || plain(r.channel)))); }
+    if (row.id === 'favs' && !D.favs().length) { key(h.appendChild(ui.el('span', 'hint')), 'yellow', 'C', 'Favoriye ekle'); }
+    if (!F.on()) { return; }
+    var m = h.appendChild(ui.el('span', 'hint'));
+    m.appendChild(ui.el('span', 'note'));
+    m.appendChild(document.createTextNode(wanted ? (M.playing() ? 'Müzik açık' : 'Müzik başlıyor') : 'Müzik kapalı'));
+    key(m, 'blue', 'D', wanted ? 'Kapat' : 'Aç');
   }
-  function weather() { ui.setText(node.hweather, EKA.weather.text()); }
-  function wake() { clearTimeout(idle); idle = setTimeout(function () { EKA.app.go('live'); }, IDLE); }
-  var netTimer = null;
+  function clock() {
+    var d = new Date();
+    var c = F.on() ? F.countdown(d) : null;
+    var big = Boolean(c && c.big);
+    var w = EKA.weather.text();
+    var day = EKA.text.date(d) + (w ? '  ·  ' + w : '');
+    ui.setText(node.hclock, EKA.util.clock(d));
+    ui.setText(node.hdate, big ? EKA.util.clock(d) + '  ·  ' + day : day);
+    ui.setText(node.hleft, c && !big ? c.label : '');
+    ui.toggle(node.home, 'counting', big);
+    ui.toggle(node.home, 'sparkle', big && Boolean(c.spark));
+    if (big) { ui.setText(node.hclabel, c.label); ui.setText(node.hcvalue, c.value); }
+    F.everySecond(big && !c.done ? clock : null);
+  }
+  function visible() { return node.home.style.display === 'block'; }
+  /* 20 saniyede bir; ağ istekleri de buradan sorulur. */
+  function tick() {
+    if (!visible()) { return; }
+    clock();
+    channel();
+    EKA.weather.update(refresh);
+    EKA.news.update(refresh);
+    EKA.matches.update(true, EKA.app.changed);
+  }
+  /* Tuşlara basılırken kartlar yeniden çizilmez; son tuştan az sonra bir kez çizilir. */
+  function refresh() {
+    if (!visible()) { return; }
+    var wait = touched + QUIET - new Date().getTime();
+    if (wait > 0 && wait <= QUIET) { later('refresh', refresh, wait); return; }
+    clock();
+    fill();
+  }
+
+  /* ---- Müzik ---- */
+  /* Yayınla kış gecesi arasındaki geçiş bitti. ok false: müzik başlamadı, kendiliğinden bitti ya da ekrandan çıkıldı. */
+  function scene(ok) {
+    starting = false;
+    if (ok === false) { wanted = false; }
+    ui.toggle(node.home, 'playing', M.playing());
+    if (!M.playing()) { ui.toggle(node.home, 'rest', false); EKA.live.sync(); }
+    if (visible()) { channel(); hint(); wake(); }
+    drive();
+  }
+  /* İstek geçişin ortasında değiştiyse geçiş bitince scene() yeniden buraya gelir. */
+  function drive() {
+    if (wanted === (starting || M.playing()) || (wanted && M.active())) { return; }
+    starting = F.music(wanted, function (ok) { failed = failed || !ok; scene(ok); }, function () { if (visible()) { channel(); } }) && wanted;
+  }
+  function music(on) { wanted = on; drive(); hint(); }
+  /* Takımının maçı oynanırken ya da başlamak üzereyken müzik kendiliğinden başlamaz. */
+  function matchTime() {
+    var v = EKA.matches.main();
+    return Boolean(v && v.mine && (v.live || v.state === 'half' || (v.state === 'pre' && v.timeKnown && v.time - new Date().getTime() < 900000)));
+  }
+  /* Müzik açık bırakıldıysa ana ekranda oyalanınca başlar; kanal seçmeye gelenin yayını kesilmez. */
+  function arm() {
+    clearTimeout(timers.music);
+    if (wanted || failed || !D.setting('music') || !F.on()) { return; }
+    later('music', function () { if (EKA.app.loading() || matchTime()) { arm(); } else { music(true); } }, CALM);
+  }
+
+  /* Boşta: müzik çalıyorsa yalnız manzara kalır, değilse yayına dönülür. Yılın son dakikalarında sayaç bırakılmaz. */
+  function rest() {
+    var c = F.on() ? F.countdown(new Date()) : null;
+    if (M.playing()) { ui.toggle(node.home, 'rest', true); } else if (c && c.near) { wake(); } else { EKA.app.go('live'); }
+  }
+  function wake() { clearTimeout(idle); idle = setTimeout(rest, IDLE); }
+  function choose() {
+    var row = rows[at];
+    var it = row.items[row.i];
+    if (it.run) { it.run(); } else if (row.id === 'groups') { EKA.app.go('list', { group: it.id }); } else { EKA.app.go('live'); EKA.live.open(it); }
+  }
 
   return {
     init: init,
-    open: function () {
+    /* arg.back: okuma ekranından dönüş; odak bırakıldığı kartta kalır. */
+    open: function (arg) {
       EKA.live.sync();
-      for (var r = 0; r < rows.length; r += 1) { rows[r].i = 0; rows[r].top = 0; }
-      at = D.favs().length ? 1 : (D.recents().length ? 2 : 0);
-      fill();
+      if (!(arg && arg.back)) {
+        for (var r = 0; r < rows.length; r += 1) { rows[r].i = rows[r].top = 0; }
+        at = head = 1;
+        touched = 0;
+      }
       node.home.style.display = 'block';
-      tick();
-      netTimer = setTimeout(net, 800);
+      ui.toggle(node.home, 'playing', M.playing());
+      F.show(node.home);
+      clock();
+      fill();
+      EKA.live.follow();
+      later('guide', function () { EKA.orsay.guide.refresh(refresh); }, 1500);
+      later('tick', tick, 300);
+      arm();
       wake();
     },
     close: function () {
       clearTimeout(idle);
-      clearTimeout(netTimer);
+      for (var k in timers) { if (timers.hasOwnProperty(k)) { clearTimeout(timers[k]); } }
+      F.hide();
+      EKA.news.stop();
+      ui.toggle(node.home, 'rest', false);
       node.home.style.display = 'none';
     },
-    refresh: fill, tick: tick,
+    refresh: refresh, tick: tick, visible: visible, scene: scene,
     onKey: function (ev) {
       var row = rows[at];
+      touched = new Date().getTime();
+      EKA.snow.key();
       wake();
+      arm();
+      if (/ rest( |$)/.test(' ' + node.home.className)) { ui.toggle(node.home, 'rest', false); return; }
       if (EKA.live.digitKey(ev)) { return; }
       if (ev.name === 'LEFT') { moveIn(row.i - 1); return; }
       if (ev.name === 'RIGHT') { moveIn(row.i + 1); return; }
       if (ev.name === 'UP') { moveTo(-1); return; }
       if (ev.name === 'DOWN') { moveTo(1); return; }
       if (ev.repeat) { return; }
-      if (ev.name === 'ENTER') { choose(row); return; }
+      if (ev.name === 'ENTER') { choose(); return; }
       if (ev.name === 'RETURN') { EKA.app.go('live'); }
       if (ev.name === 'RED') { EKA.app.go('search'); }
       if (ev.name === 'CHLIST' || ev.name === 'GUIDE') { EKA.app.go('list'); }
       if (ev.name === 'TOOLS') { EKA.app.go('settings'); }
-      if (ev.name === 'GREEN' && !row.actions && !row.groups) { EKA.channelMenu.open(row.items[row.i], fill); }
-      if (ev.name === 'YELLOW' && !row.actions && !row.groups) { EKA.live.favourite(row.items[row.i]); fill(); }
+      if (ev.name === 'BLUE' && F.on()) { D.setSetting('music', !wanted); music(!wanted); }
+      if (ev.name === 'GREEN' && row.channels) { EKA.channelMenu.open(row.items[row.i], fill); }
+      if (ev.name === 'YELLOW' && row.channels) { EKA.live.favourite(row.items[row.i]); fill(); }
     }
   };
 }());

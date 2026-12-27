@@ -17,8 +17,18 @@ const reports = [];
 // Testler yan yana koşar; her biri yalnız kendi uygulamasının raporunu sayar.
 const reportsOf = (app) => reports.filter((t) => t.startsWith(app));
 
-async function open(url) {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+/* Bugünden başlayan yedi günlük tahmin; günler Türkiye saatiyledir. */
+const forecast = () => JSON.stringify({
+  current: { temperature_2m: 11.6, weather_code: 61 },
+  daily: {
+    time: Array.from({ length: 7 }, (_, i) => new Date(Date.now() + 3 * 3600000 + i * 86400000).toISOString().slice(0, 10)),
+    weather_code: [61, 71, 3, 3, 3, 3, 3], temperature_2m_max: [13.2, 4.4, 5, 5, 5, 5, 5], temperature_2m_min: [6.7, -1.6, 1, 1, 1, 1, 1], precipitation_probability_max: [80, 40, 0, 0, 0, 0, 0]
+  }
+});
+/* time verilirse sayfanın saati o andan başlar. */
+async function open(url, time) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, timezoneId: 'Europe/Istanbul' });
+  if (time) await page.clock.install({ time: new Date(time) });
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
   /* Dış ağa çıkılmaz; HTTPS bilerek başarısız edilerek eski TLS durumu taklit edilir. */
@@ -26,7 +36,7 @@ async function open(url) {
     const u = r.request().url();
     const h = { 'Access-Control-Allow-Origin': '*' };
     if (u.startsWith('https:')) return r.abort('failed');
-    if (u.includes('api.open-meteo.com')) { page.weather = u; return r.fulfill({ status: page.weatherDown ? 500 : 200, headers: h, body: '{"current":{"temperature_2m":11.6,"weather_code":61}}' }); }
+    if (u.includes('api.open-meteo.com')) { page.weather = u; return r.fulfill({ status: page.weatherDown ? 500 : 200, headers: h, body: forecast() }); }
     if (u.includes('10.255.255.1')) return undefined;
     if (u.endsWith('/ekatv/report')) { reports.push(r.request().postData()); return r.fulfill({ status: 200, headers: h, body: '{"ok":true}' }); }
     if (u.includes('/smp_2_')) return r.fulfill({ headers: h, body: '<root><SCPDURL>/smp_3_</SCPDURL></root>' });
@@ -194,9 +204,17 @@ const tests = {
 const REAL = '?satmode=0&channels=529&nameless=1&epg=none';
 const press = async (page, ...keys) => { for (const k of keys) await page.keyboard.press(k); };
 const shown = (page, id) => page.evaluate((i) => window.getComputedStyle(document.getElementById(i)).display === 'block', id);
+/* Ayarlarda ya da listede adı geçen satıra iner. */
+const toRow = async (page, title) => {
+  for (let i = 0; i < 100; i++) {
+    if ((await text(page, '#settings .row.focus')).endsWith(title)) return;
+    await page.keyboard.press('ArrowDown');
+  }
+  throw new Error('satır yok: ' + title);
+};
 const tunedTo = (page, number) => page.waitForFunction((n) => window.EKA_SIM.state.at === n - 1 && window.EKA.live.current().major === n, number);
-async function openMain(query) {
-  const page = await open(MAIN + (query === undefined ? REAL : query));
+async function openMain(query, time) {
+  const page = await open(MAIN + (query === undefined ? REAL : query), time);
   await page.waitForFunction(() => window.EKA.app && !window.EKA.app.loading());
   assert.ok(await shown(page, 'home'), 'ana ekranla açılmalı');
   await page.keyboard.press('Backspace');
@@ -301,7 +319,7 @@ Object.assign(tests, {
     assert.strictEqual(await page.evaluate(() => window.EKA_SIM.calls.filter((c) => /SetChannel|SetSource|SetScreenRect/.test(c)).length), 0);
     for (let i = 0; i < 8; i++) await press(page, 'ArrowRight');
     assert.ok((await text(page, '#home .tile.focus')).includes('45'));
-    await press(page, 'ArrowDown');
+    await press(page, 'ArrowDown', 'ArrowDown');
     assert.strictEqual(await page.evaluate(() => document.querySelectorAll('#home .focus').length), 1);
     await press(page, 'ArrowRight', 'Enter');
     await tunedTo(page, 61);
@@ -315,12 +333,9 @@ Object.assign(tests, {
   },
   async 'ana: ana ekrandan türe, listede konum çubuğu'() {
     const page = await openMain();
-    await press(page, 'Backspace', 'ArrowDown');
+    await press(page, 'Backspace', 'ArrowDown', 'ArrowDown');
     assert.ok((await text(page, '#home .tile.focus')).includes('496 kanal'));
-    assert.ok(await page.evaluate(() => document.getElementById('home').className === 'low'));
-    await page.waitForTimeout(300);
-    const box = await page.locator('#home .tile.focus').boundingBox();
-    assert.ok(box.y > 400 && box.y + box.height < 690, 'tür kartı güvenli alanda');
+    await page.waitForFunction(() => { const b = document.querySelector('#home .tile.focus').getBoundingClientRect(); return b.top > 500 && b.bottom < 680; });
     await shot(page, '26-tur-karti');
     await press(page, 'Enter');
     assert.ok((await text(page, '#count')).includes('5 / 496'));
@@ -331,18 +346,25 @@ Object.assign(tests, {
     await press(page, 'Backspace');
     assert.ok(await shown(page, 'panel'), 'önce tür listesine döner');
     assert.ok(!(await shown(page, 'lbar')));
-    await press(page, 'Backspace', 'Backspace', 'ArrowUp');
-    assert.strictEqual(await page.evaluate(() => document.getElementById('home').className), '');
+    await press(page, 'Backspace', 'Backspace');
+    assert.strictEqual(await text(page, '#home .tile.focus'), 'Deneme Kanalı 11', 'favori yokken listenin başı önerilir');
     assert.deepStrictEqual(page.errors, []);
   },
-  async 'ana: logo eksikse yazılı kart ve numara kalır'() {
+  async 'ana: logo eksikse yazılı kart kalır, uzun addan numara düşer'() {
     const page = await openMain();
     await page.evaluate(() => { const D = window.EKA.data; D.toggleFav(D.all()[4]); });
     assert.strictEqual(await page.evaluate(() => document.getElementById('banner').className), '');
     await press(page, 'Backspace');
     assert.strictEqual(await page.evaluate(() => document.querySelectorAll('#home .tlogo').length), 0);
-    await page.evaluate(() => { window.EKA.logos.file = () => 'assets/icon_106x87.png'; window.EKA.app.go('live'); window.EKA.app.go('home'); });
-    assert.ok((await text(page, '#home .tile.focus .tcap')).includes('Deneme Kanalı 5'));
+    assert.strictEqual(await text(page, '#home .tile.focus'), 'Deneme Kanalı 55');
+    await page.evaluate(() => {
+      const D = window.EKA.data;
+      window.EKA.logos.file = (n) => (n === 'Deneme Kanalı 7' ? 'yok.png' : 'assets/icon_106x87.png');
+      D.toggleFav(D.all()[4]); D.toggleFav(D.all()[5]); D.toggleFav(D.all()[6]);
+      window.EKA.app.go('live'); window.EKA.app.go('home');
+    });
+    assert.strictEqual(await text(page, '#home .tile.focus .tcap'), 'Deneme Kanalı 6');
+    await page.waitForFunction(() => document.querySelectorAll('#home .tile .tname').length && document.querySelector('#home .tile .tname').textContent === 'Deneme Kanalı 7', null, { timeout: 5000 });
     await press(page, 'Enter');
     assert.ok((await page.evaluate(() => document.getElementById('banner').className)).includes('haslogo'));
     assert.deepStrictEqual(page.errors, []);
@@ -351,9 +373,12 @@ Object.assign(tests, {
     const page = await openMain();
     await press(page, 'Backspace');
     await shot(page, '23-ana-ekran-bos');
-    assert.strictEqual(await text(page, '#home .focus'), 'Canlı TV');
-    await press(page, 'ArrowDown', 'ArrowDown');
+    assert.strictEqual(await text(page, '#home .hrow.shown .hhead'), 'Kanallar');
+    assert.strictEqual(await text(page, '#home .focus'), 'Deneme Kanalı 11');
+    for (let i = 0; i < 6; i++) await press(page, 'ArrowDown');
     assert.strictEqual(await page.evaluate(() => document.querySelectorAll('#home .focus').length), 1);
+    for (let i = 0; i < 9; i++) await press(page, 'ArrowUp', 'ArrowRight');
+    assert.strictEqual(await text(page, '#home .focus'), 'Çıkış');
   },
   async 'ana: arama'() {
     const page = await openMain();
@@ -377,7 +402,8 @@ Object.assign(tests, {
     await press(page, 't', 'Enter');
     assert.ok((await text(page, '#settings .row.focus')).includes('Canlı yayın'));
     await shot(page, '25-ayarlar');
-    await press(page, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter');
+    await toRow(page, 'Favorileri temizle');
+    await press(page, 'Enter');
     assert.strictEqual(await page.evaluate(() => window.EKA.data.favs().length), 1);
     await press(page, 'Enter');
     assert.strictEqual(await page.evaluate(() => window.EKA.data.favs().length), 0);
@@ -401,7 +427,11 @@ Object.assign(tests, {
     await page.reload();
     await page.waitForFunction(() => window.EKA.app && !window.EKA.app.loading());
     assert.strictEqual(await page.evaluate(() => window.EKA.data.hiddenCount()), 1);
-    await press(page, 't', ...Array(7).fill('ArrowDown'), 'Enter', 'Enter', 'ArrowDown', 'Enter');
+    await press(page, 't');
+    await toRow(page, 'Gizli kanallar');
+    await press(page, 'Enter', 'Enter');
+    await toRow(page, 'Köşede saat');
+    await press(page, 'Enter');
     assert.strictEqual(await page.evaluate(() => window.EKA.data.named().length), 496);
     assert.ok(!(await shown(page, 'cclock')));
     await press(page, 'Backspace');
@@ -421,12 +451,16 @@ Object.assign(tests, {
     assert.ok((await text(page, '#remind')).includes('Deneme Kanalı 7'));
     await shot(page, '33-hatirlatma');
     await press(page, 'ArrowDown');
+    assert.ok(await shown(page, 'remind'), 'soru çıktığı anda basılan tuş sayılmaz');
+    await page.waitForTimeout(850);
+    await press(page, 'ArrowDown');
     assert.ok(!(await shown(page, 'remind')));
     assert.strictEqual(await page.evaluate(() => window.EKA_SIM.state.at), 4);
     await page.evaluate(() => { const D = window.EKA.data; window.EKA.reminders.add(D.all()[6], Date.now() + 1000); });
     await press(page, 'g');
     await fire();
     assert.ok(!(await shown(page, 'menu')), 'soru gelince menü kapanır');
+    await page.waitForTimeout(850);
     await press(page, 'Enter');
     await tunedTo(page, 7);
     await page.evaluate(() => { const D = window.EKA.data; window.EKA.reminders.add(D.all()[2], 1000); window.EKA.reminders.check(Date.now()); });
@@ -437,7 +471,8 @@ Object.assign(tests, {
   async 'ana: kanal adları yalnız istenince telefona gider'() {
     const page = await openMain();
     const names = () => reportsOf('EkaTV kanal adları');
-    await press(page, 't', ...Array(10).fill('ArrowDown'));
+    await press(page, 't');
+    await toRow(page, 'Kanal adlarını gönder');
     assert.ok((await text(page, '#settings .row.focus')).includes('Kanal adlarını gönder'));
     assert.strictEqual(names().length, 0);
     await press(page, 'Enter');
@@ -477,7 +512,9 @@ Object.assign(tests, {
     assert.ok(await shown(page, 'panel'), 'OK taşımayı bitirir, kanalı açmaz');
     await press(page, 'ArrowUp', 'b', 'ArrowUp', 'Backspace', 'Backspace');
     assert.strictEqual(await favs(), '4,3,2');
-    await press(page, 't', 'ArrowDown', 'ArrowDown', 'Enter', 'Backspace', 'PageUp');
+    await press(page, 't');
+    await toRow(page, 'Kanal tuşları');
+    await press(page, 'Enter', 'Backspace', 'PageUp');
     await tunedTo(page, 4);
     await press(page, 'PageDown');
     await tunedTo(page, 2);
@@ -491,21 +528,27 @@ Object.assign(tests, {
     await press(page, 'Backspace');
     await page.waitForTimeout(300);
     assert.strictEqual(page.weather, undefined);
-    assert.strictEqual(await text(page, '#hweather'), '');
-    await press(page, 't', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter');
+    assert.ok(!/°/.test(await text(page, '#hdate')));
+    await press(page, 't');
+    await toRow(page, 'Hava durumu');
+    await press(page, 'Enter');
     assert.strictEqual(await text(page, '#settings .row.focus'), 'Kapalı');
     await press(page, ...Array(7).fill('ArrowDown'));
     await shot(page, '30-il');
     await press(page, 'Enter');
     assert.strictEqual(await text(page, '#settings .row.focus'), 'AnkaraHava durumu');
     await press(page, 'Backspace', 'Backspace');
-    await page.waitForFunction(() => document.getElementById('hweather').textContent === '12° Yağmurlu');
-    assert.strictEqual(page.weather, 'http://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code&latitude=39.92&longitude=32.85');
+    await page.waitForFunction(() => document.getElementById('hdate').textContent.includes('12° Yağmurlu'));
+    /* Giden adreste ilin koordinatından başka kullanıcıya ait bir şey yoktur. */
+    assert.strictEqual(page.weather, 'http://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
+      '&timezone=Europe%2FIstanbul&forecast_days=7&latitude=39.92&longitude=32.85');
     await shot(page, '31-hava');
     page.weatherDown = true;
-    await press(page, 't', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter', 'ArrowDown', 'Enter', 'Backspace', 'Backspace');
+    await press(page, 't');
+    await toRow(page, 'Hava durumu');
+    await press(page, 'Enter', 'ArrowDown', 'Enter', 'Backspace', 'Backspace');
     await page.waitForFunction(() => window.EKA.weather.note().includes('500'));
-    assert.strictEqual(await text(page, '#hweather'), '', 'başka ilin değeri gösterilmez');
+    assert.ok(!/°/.test(await text(page, '#hdate')), 'başka ilin değeri gösterilmez');
     assert.deepStrictEqual(page.errors, []);
   },
   async 'ana: kanal değişmezse söyler, Exit her ekranda çıkar ve kanalda kalır'() {
@@ -544,14 +587,25 @@ if (fs.existsSync(path.join(ROOT, 'dist/sim/EkaTVTickerTest'))) {
   };
 }
 
+/* Ayrı dosyalardaki denemeler: her biri (araçlar) => { ad: async işlev } döndürür. */
+for (const f of fs.readdirSync(__dirname).filter((n) => n.endsWith('.e2e.js')).sort()) {
+  Object.assign(tests, require('./' + f)({ openMain, open, press, shown, text, shot, tunedTo, toRow, MAIN, REAL }));
+}
+
 (async () => {
   browser = await chromium.launch();
   let failed = 0;
   const only = process.argv[2];
-  await Promise.all(Object.entries(tests).filter(([n]) => !only || n.includes(only)).map(async ([name, fn]) => {
-    const t = Date.now();
-    try { await fn(); console.log('GEÇTİ  ' + name + '  (' + (Date.now() - t) + ' ms)'); } catch (e) { failed++; console.log('KALDI  ' + name + '\n       ' + String(e.message).split('\n').slice(0, 6).join('\n       ')); }
-  }));
+  const queue = Object.entries(tests).filter(([n]) => !only || n.includes(only));
+  /* Hepsi birden açılırsa makine yavaşlar, süreye bağlı denemeler yanılır. */
+  const worker = async () => {
+    while (queue.length) {
+      const [name, fn] = queue.shift();
+      const t = Date.now();
+      try { await fn(); console.log('GEÇTİ  ' + name + '  (' + (Date.now() - t) + ' ms)'); } catch (e) { failed++; console.log('KALDI  ' + name + '\n       ' + String(e.message).split('\n').slice(0, 6).join('\n       ')); }
+    }
+  };
+  await Promise.all(Array.from({ length: 12 }, worker));
   await browser.close();
   process.exit(failed ? 1 : 0);
 })();

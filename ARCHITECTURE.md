@@ -4,11 +4,12 @@
 apps/diagnostics        teşhis uygulaması (ekranlar ve test akışı)
 apps/ticker-test        Auto Ticker denemesi
 packages/core           platformdan bağımsız: sonuçlar, kara kutu, tuş yönlendirme, kanal modeli, ağ sınıflama
-packages/ui             sanal liste ve temel stiller
+packages/ui             sanal liste, kar ve temel stiller
 packages/platform-orsay Samsung eklentileriyle konuşan tek katman
 packages/platform-browser  tarayıcı simülatörü; ZIP'e girmez
 tools/build             derleme, ZIP yazıcı, paket denetimi, ikonlar
 tools/installer         iPhone / a-Shell kurulum aracı
+design                  uygulama simgeleri ve yılbaşı çizimlerini üreten betikler
 ```
 
 `apps/<ad>/app.json` hangi dosyaların tek `app.js` içinde birleşeceğini söyler. Modül yükleyici yoktur; her şey `EKA`
@@ -27,4 +28,9 @@ doğrulandıktan sonra eklendi; yayını kapatmaz, bütün ekranlarını saydam 
 - **Simülatör API düzeyinde.** Tarayıcıda gerçek `platform-orsay` kodu çalışır, yalnızca Samsung nesneleri sahtedir. TV
   paketinde sahte kanal bulunması derlemeyi durdurur.
 - **Exit engellenmez, ses tuşları kaydedilmez.** Ses her zaman televizyondadır. Çıkışta pencere ve kaynak geri yüklenir.
+- **Ağ istekleri seyrek ve kendi kaynağından.** Haber, maç ve hava cevapları saklanır, kaynak başına süre ve günlük sınır vardır.
+  Çözülemeyen cevapta ekrana hiçbir şey yazılmaz; eskimiş skor canlı gibi görünmez.
+- **Hareketli süs en önde durur.** Eski WebKit, hareketli bir katmandan sonra çizilen her konumlu kutuyu ayrı belleğe alır. Lamba,
+  maytap ve kar bu yüzden `#home` içinde en sondadır. Kar kendi hızını ölçer, televizyon zorlanırsa azalır.
+- **Müzik yayını durdurur.** Televizyonda tek oynatıcı var; çalarken kaynak MEDIA olur, her çıkış yolunda yayın kaynağı geri alınır.
 - **Sanal liste.** Kaç kanal olursa olsun DOM'da görünen satır kadar düğüm durur.

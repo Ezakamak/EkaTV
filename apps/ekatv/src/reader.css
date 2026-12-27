@@ -1,0 +1,104 @@
+/* Haberler ve Maçlar. Oda, arkadaki yayın bembeyazken de yazıyı okutacak kadar koyudur. */
+#reader { position: absolute; display: none; left: 0; top: 0; width: 1280px; height: 720px; overflow: hidden; color: #f6f3ee; background: rgba(12, 13, 16, 0.95);
+  background: -webkit-linear-gradient(top, rgba(12, 13, 16, 0.8) 0, rgba(12, 13, 16, 0.84) 70px, rgba(12, 13, 16, 0.95) 150px, rgba(12, 13, 16, 0.97) 720px);
+  background: linear-gradient(to bottom, rgba(12, 13, 16, 0.8) 0, rgba(12, 13, 16, 0.84) 70px, rgba(12, 13, 16, 0.95) 150px, rgba(12, 13, 16, 0.97) 720px); }
+.festive #reader { background: rgba(17, 14, 16, 0.95);
+  background: -webkit-linear-gradient(top, rgba(17, 14, 16, 0.8) 0, rgba(17, 14, 16, 0.84) 70px, rgba(17, 14, 16, 0.95) 150px, rgba(17, 14, 16, 0.97) 720px);
+  background: linear-gradient(to bottom, rgba(17, 14, 16, 0.8) 0, rgba(17, 14, 16, 0.84) 70px, rgba(17, 14, 16, 0.95) 150px, rgba(17, 14, 16, 0.97) 720px); }
+#reader .rbranch { display: none; position: absolute; left: 940px; top: -60px; width: 340px; height: 250px; }
+.festive #reader .rbranch { display: block; background: url(assets/dal-sag.png) no-repeat 0 0; }
+.rtabs { position: absolute; left: 64px; top: 40px; font-size: 40px; line-height: 48px; font-weight: bold; white-space: nowrap; }
+.rtab { display: inline-block; height: 55px; margin-right: 40px; color: #99a1ab; }
+.rtab.on { color: #f6f3ee; border-bottom: 4px solid #f2b84b; }
+.festive .rtab { color: #a79f98; }
+.festive .rtab.on { color: #f6f3ee; border-color: #ffc46b; }
+
+/* Altı satır: 88 + 4 px. Odak çerçevesi kutunun dışındadır. */
+.rlist { position: absolute; left: 64px; top: 126px; width: 440px; }
+.rlist .row { height: 88px; margin-bottom: 4px; padding: 0; line-height: 26px; white-space: normal; overflow: visible; color: #f6f3ee; border-radius: 10px; }
+.rlist .row.focus { background: #3a424e; color: #f6f3ee; -webkit-box-shadow: 0 0 0 4px #f5f5f7; box-shadow: 0 0 0 4px #f5f5f7; }
+.festive .rlist .row.focus { background: #4a4241; -webkit-box-shadow: 0 0 0 4px #fff3dc; box-shadow: 0 0 0 4px #fff3dc; }
+.rbar { position: absolute; left: 524px; top: 126px; width: 4px; height: 548px; border-radius: 2px; background: #2b3038; }
+.rthumb { position: absolute; left: 0; width: 4px; border-radius: 2px; background: #a3abb5; }
+.festive .rbar { background: #342f31; }
+.festive .rthumb { background: #b3aaa3; }
+.rnews { display: table-cell; vertical-align: middle; width: 408px; height: 88px; padding: 0 16px; }
+.rtitle { max-height: 52px; overflow: hidden; font-size: 22px; line-height: 26px; font-weight: bold; word-wrap: break-word; }
+.rnote { height: 22px; margin-top: 2px; font-size: 18px; line-height: 22px; color: #c3c9d0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.festive .rnote { color: #c9c1ba; }
+.rlist .focus .rnote { color: #f6f3ee; }
+
+.rgame { position: relative; height: 88px; }
+.rmark { display: table-cell; vertical-align: middle; width: 108px; height: 88px; padding-left: 16px; }
+.rmtext { font-size: 22px; line-height: 26px; white-space: pre-line; }
+.rmtext.rsmall { font-size: 18px; line-height: 23px; }
+.rlive { font-weight: bold; color: #ff9a90; }
+.rlive:before { content: ''; display: inline-block; vertical-align: middle; width: 11px; height: 11px; margin: -3px 8px 0 0; border-radius: 6px; background: #ff4d43; }
+.rline { position: absolute; left: 132px; top: 11px; width: 292px; height: 32px; font-size: 22px; line-height: 32px; font-weight: bold; }
+.rlow { top: 45px; }
+.rline .rteam { margin: 0 48px 0 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rnum { position: absolute; right: 0; top: 0; }
+/* Oynanmış ya da ertelenmiş maç geri planda kalır. */
+.rdone .rmtext, .rdone .rline { color: #a9b0b9; font-weight: normal; }
+.festive .rdone .rmtext, .festive .rdone .rline { color: #b3aaa3; }
+.rlist .rdone.focus .rmtext, .rlist .rdone.focus .rline { color: #f6f3ee; }
+.rdone .rbadge { opacity: 0.7; }
+#reader .raccent { color: #f2b84b; }
+.festive #reader .raccent { color: #ffc46b; }
+/* İki yarım daire: kırpma ya da eğim gerekmez. */
+.rbadge { position: absolute; left: 2px; top: 8px; width: 16px; height: 16px; border-radius: 8px; -webkit-box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25); }
+.rb1, .rb2 { position: absolute; left: 0; top: 0; width: 8px; height: 16px; border-radius: 8px 0 0 8px; }
+.rb2 { left: 8px; border-radius: 0 8px 8px 0; }
+.rb3 { display: none; }
+
+.rdetail { position: absolute; left: 568px; top: 132px; width: 648px; height: 544px; }
+.rsource { height: 26px; font-size: 20px; line-height: 26px; font-weight: bold; color: #f2b84b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.festive .rsource { color: #ffc46b; }
+.rtext { position: relative; }
+.rtext.dense { max-height: 352px; overflow: hidden; }
+.rhead { margin-top: 8px; font-size: 34px; line-height: 42px; font-weight: bold; word-wrap: break-word; }
+.rsum { margin-top: 14px; font-size: 26px; line-height: 38px; word-wrap: break-word; }
+.dense .rhead { font-size: 28px; line-height: 36px; }
+.dense .rsum { margin-top: 10px; font-size: 22px; line-height: 32px; }
+.rcode { display: none; position: absolute; right: 0; bottom: 0; background: #fff; border-radius: 8px; }
+.rcode canvas { display: block; }
+.rphone { display: none; position: absolute; left: 0; bottom: 0; width: 460px; }
+.rcall { font-size: 24px; line-height: 32px; font-weight: bold; }
+.rhint { height: 28px; font-size: 20px; line-height: 28px; color: #c3c9d0; white-space: nowrap; }
+.festive .rhint { color: #c9c1ba; }
+.rkey { display: inline-block; vertical-align: top; min-width: 10px; height: 26px; line-height: 26px; margin: 1px 10px 0 0; padding: 0 8px; border-radius: 5px; font-size: 16px; font-weight: bold; text-align: center; color: #1a1512; }
+.kok { background: #fbf1df; }
+.kc { background: #f0c22e; }
+.zoom .rtext { visibility: hidden; }
+.zoom .rcode { bottom: 90px; border-radius: 12px; }
+.zoom .rphone { width: 648px; text-align: center; }
+
+.rmatch { text-align: center; }
+.rmatch .rsource { color: #c3c9d0; }
+.festive .rmatch .rsource { color: #c9c1ba; }
+.rside { position: absolute; left: 0; top: 70px; width: 218px; }
+.raway { left: 430px; }
+.rside .rbadge { position: relative; left: 0; top: 0; width: 88px; height: 88px; margin: 0 auto 18px; border-radius: 44px; -webkit-box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.2); box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.2); }
+.rside .rb1, .rside .rb2 { width: 44px; height: 88px; border-radius: 44px 0 0 44px; }
+.rside .rb2 { left: 44px; border-radius: 0 44px 44px 0; }
+.rside .rb3 { display: block; position: absolute; left: 0; top: 0; width: 88px; font-size: 24px; line-height: 88px; font-weight: bold; }
+.rside .rteam { font-size: 24px; line-height: 30px; font-weight: bold; word-wrap: break-word; }
+.rgoals { max-height: 210px; margin-top: 14px; overflow: hidden; }
+.rgoal { font-size: 20px; line-height: 30px; word-wrap: break-word; }
+.rmin { color: #c3c9d0; }
+.festive .rmin { color: #c9c1ba; }
+/* Çizgi, rakamlar kaç haneli olursa olsun eksende durur. */
+.rscore { position: absolute; left: 194px; top: 66px; width: 260px; height: 96px; font-size: 84px; line-height: 96px; font-weight: bold; }
+.rhs, .ras, .rdash { position: absolute; top: 0; }
+.rhs { right: 160px; } .ras { left: 160px; } .rdash { left: 100px; width: 60px; }
+.rmid { position: absolute; left: 218px; top: 66px; width: 212px; }
+.rlarge { display: table-cell; vertical-align: middle; width: 212px; height: 96px; font-size: 30px; line-height: 38px; font-weight: bold; }
+.rlarge.rclock { font-size: 60px; line-height: 96px; }
+.rstate { margin-top: 14px; min-height: 28px; font-size: 20px; line-height: 28px; font-weight: bold; white-space: nowrap; }
+.rextra { font-size: 20px; line-height: 28px; color: #c3c9d0; white-space: nowrap; }
+.festive .rextra { color: #c9c1ba; }
+.rchannel { display: none; position: absolute; left: 114px; top: 272px; width: 420px; }
+.rchannel.rnarrow { left: 218px; width: 212px; }
+.rchannel img { width: 132px; height: 56px; margin: 0 auto 6px; }
+.rcname { margin-bottom: 10px; font-size: 22px; line-height: 28px; font-weight: bold; }
+.rpick { position: absolute; left: 0; bottom: 0; width: 648px; }

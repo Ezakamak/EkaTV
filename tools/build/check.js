@@ -46,6 +46,9 @@ function checkZip(p) {
   const css = files['app.css'].toString().replace(/\/\*[\s\S]*?\*\//g, '');
   for (const re of BAD_CSS) if (re.test(css)) fail(at('app.css'), 'eski motorda yok: ' + re);
 
+  for (const m of css.matchAll(/url\(([^)]+)\)/g)) if (!files[m[1]]) fail(at('app.css'), 'eksik dosya: ' + m[1]);
+  for (const m of code.matchAll(/'(assets\/[^']+\.[a-z0-9]+)'/g)) if (!files[m[1]]) fail(at('app.js'), 'eksik dosya: ' + m[1]);
+
   const html = files['index.html'].toString();
   if (/https?:\/\//.test(html)) fail(at('index.html'), 'uzak kaynak kullanıyor');
   for (const m of html.matchAll(/(?:src|href)="(?!\$MANAGER_WIDGET|javascript:)([^"#]+)"/g)) {

@@ -2,12 +2,12 @@
 EKA.settingsScreen = (function () {
   var D = EKA.data;
   var ui = EKA.ui;
-  var CITY_ROW = 3;
   var PHONE = '172.20.10.1';   // iOS kişisel erişim noktasının sabit adresi
   var WAIT = 'Gönderiliyor…';
   var sent = '';
   var armed = null;
-  var picking = false;       // il listesi açık
+  var picking = null;        // açık seçim listesi: 'city' ya da 'team'
+  var direct = false;        // ana ekrandaki karttan gelindi; seçince oraya dönülür
   var list, node, help;
 
   function cycle(key, values) {
@@ -44,9 +44,19 @@ EKA.settingsScreen = (function () {
       { title: 'Kanal tuşları', value: D.setting('zap') === 'favs' ? 'Yalnız favoriler' : 'Bütün kanallar',
         help: 'Kanal + ve - ile hangi kanallarda gezilsin. En az iki favori yoksa bütün kanallar gezilir.',
         run: function () { cycle('zap', ['all', 'favs']); } },
-      { title: 'Hava durumu', value: D.setting('city') || 'Kapalı',
-        help: 'Ana ekranda gösterilir. Seçtiğin ilin koordinatı Open-Meteo.com\'a gönderilir, başka bilgi gitmez.' + (EKA.weather.note() ? ' Son deneme: ' + EKA.weather.note() : ''),
-        run: function () { picking = true; } },
+      { id: 'team', title: 'Takımım', value: teamName(), help: 'Maçları, skoru ve golleri ana ekranda gösterir. Seçmeden hiçbir istek gönderilmez.' + tried(EKA.matches),
+        run: function () { picking = 'team'; } },
+      { title: 'Gol bildirimi', value: D.setting('goals') ? 'Açık' : 'Kapalı', help: 'Takımın oynarken başka kanaldaysan golü köşede gösterir. Skor yayından önce de gelebilir.',
+        run: function () { D.setSetting('goals', !D.setting('goals')); } },
+      { title: 'Haberler', value: D.setting('news') ? 'Açık' : 'Kapalı', help: 'Kaynaklar: BBC News Türkçe, Euronews, CNN Türk. Yalnız ana ekran açıkken, akşamda en çok yarım megabayt.' + tried(EKA.news),
+        run: function () { D.setSetting('news', !D.setting('news')); } },
+      { id: 'city', title: 'Hava durumu', value: D.setting('city') || 'Kapalı',
+        help: 'Ana ekranda gösterilir. Seçtiğin ilin koordinatı Open-Meteo.com\'a gönderilir, başka bilgi gitmez.' + tried(EKA.weather),
+        run: function () { picking = 'city'; } },
+      { title: 'Yılbaşı süsleri', value: D.setting('festive') ? 'Açık' : 'Kapalı', help: '10 Aralık ile 5 Ocak arasında ana ekranda çam dalları, kar ve geri sayım.',
+        run: function () { D.setSetting('festive', !D.setting('festive')); EKA.store.set('snow', null); EKA.snow.reset(); EKA.festive.apply(); } },
+      { title: 'Yılbaşı müziği', value: D.setting('music') ? 'Açık' : 'Kapalı', help: 'Ana ekranda mavi tuşla da açılır. Müzik çalarken yayın durur, kanala dönünce geri gelir. ' + credits(),
+        run: function () { D.setSetting('music', !D.setting('music')); } },
       { title: 'Adsız kanallar', value: D.setting('nameless') ? 'Göster' : 'Gizle',
         help: 'Televizyonun ad vermediği kayıtlar. Gizliyken de Tümü sekmesinde ve numarasıyla açılabilir.',
         run: function () { D.setSetting('nameless', !D.setting('nameless')); } },
@@ -67,22 +77,43 @@ EKA.settingsScreen = (function () {
       out.push({ title: 'Atlanan adımlar', value: 'Yeniden dene', help: 'Televizyonu donduran çağrılar atlanıyor: ' + EKA.journal.list().join(', '),
         run: function () { EKA.journal.clear(); } });
     }
-    out.push({ title: 'Hakkında', value: EKA.VERSION, help: D.all().length + ' kayıt, ' + D.named().length + ' tanesi listede. Kaynak: ' + (EKA.app.listVia() || 'okunamadı') + '. Kayıt yeri: ' + EKA.store.kind + '.',
+    out.push({ title: 'Hakkında', value: EKA.VERSION, help: D.all().length + ' kayıt, ' + D.named().length + ' tanesi listede. Kaynak: ' + (EKA.app.listVia() || 'okunamadı') + '. Kayıt yeri: ' + EKA.store.kind + '. Kar: ' + EKA.snow.stats() + '.',
       run: function () {} });
     return out;
   }
+  function tried(source) { return source.note() ? ' Son deneme: ' + source.note() : ''; }
+  function credits() {
+    var out = [];
+    for (var i = 0; i < EKA.festive.songs.length; i += 1) { out.push(EKA.festive.songs[i].title + ': ' + EKA.festive.songs[i].by); }
+    return out.join(' · ') + '.';
+  }
+  function teams() {
+    var out = [];
+    var all = EKA.matches.teams();
+    function add(t) { out.push({ id: t.key, title: t.name, value: '', help: 'Skorlar ESPN ve FIFA\'nın açık adreslerinden gelir; resmî bir hizmet değildir.', run: function () { EKA.matches.choose(t.key); done(); } }); }
+    for (var i = 0; i < all.length; i += 1) { add(all[i]); }
+    return out;
+  }
+  function teamName() {
+    var all = EKA.matches.teams();
+    for (var i = 0; i < all.length; i += 1) { if (all[i].key === EKA.matches.team()) { return all[i].key === 'yok' ? 'Kapalı' : all[i].name; } }
+    return 'Seç';
+  }
   function cities() {
     var out = [{ title: 'Kapalı', value: '', help: 'Hiçbir istek gönderilmez.', run: function () { choose(''); } }];
-    function add(c) { out.push({ title: c.name, value: '', help: 'Hava verisi: Open-Meteo.com', run: function () { choose(c.name); } }); }
+    function add(c) { out.push({ id: c.name, title: c.name, value: '', help: 'Hava verisi: Open-Meteo.com', run: function () { choose(c.name); } }); }
     for (var i = 0; i < EKA.cities.list.length; i += 1) { add(EKA.cities.list[i]); }
     return out;
   }
-  function choose(name) { EKA.weather.choose(name); picking = false; }
-  function chosen() {
-    for (var i = 0; i < EKA.cities.list.length; i += 1) { if (EKA.cities.list[i].name === D.setting('city')) { return i + 1; } }
-    return 0;
+  function choose(name) { EKA.weather.choose(name); done(); }
+  function done() { if (direct) { direct = false; EKA.app.go('home', { back: true }); } else { picking = null; } }
+  function find(all, id) { for (var i = 0; i < all.length; i += 1) { if (all[i].id === id) { return i; } } return 0; }
+  function chosen() { return picking === 'city' ? find(cities(), D.setting('city')) : find(teams(), EKA.matches.team()); }
+  function draw(i) {
+    ui.setText(document.getElementById('settitle'), picking === 'city' ? 'Hava durumu' : (picking ? 'Takımım' : 'Ayarlar'));
+    list.setItems(picking === 'city' ? cities() : (picking ? teams() : items()), i);
+    ui.setText(help, list.items[list.index].help);
   }
-  function draw(i) { ui.setText(document.getElementById('settitle'), picking ? 'Hava durumu' : 'Ayarlar'); list.setItems(picking ? cities() : items(), i); ui.setText(help, list.items[list.index].help); }
   return {
     init: function () {
       node = document.getElementById('settings');
@@ -91,16 +122,27 @@ EKA.settingsScreen = (function () {
         select: function (it, i) {
           var was = picking;
           it.run();
-          draw(picking === was ? i : (picking ? chosen() : CITY_ROW));
+          if (node.style.display !== 'block') { return; }
+          draw(picking === was ? i : (picking ? chosen() : find(items(), was)));
         }, move: function (it) { ui.setText(help, it.help); } });
       document.getElementById('setbox').appendChild(list.node);
     },
-    open: function () { armed = null; picking = false; if (sent !== WAIT) { sent = ''; } list.focus(true); draw(0); node.style.display = 'block'; },
+    /* arg: 'team' ya da 'city' doğrudan o seçimi açar. */
+    open: function (arg) {
+      armed = null;
+      picking = arg || null;
+      direct = Boolean(arg);
+      if (sent !== WAIT) { sent = ''; }
+      list.focus(true);
+      draw(picking ? chosen() : 0);
+      node.style.display = 'block';
+    },
     close: function () { node.style.display = 'none'; },
     onKey: function (ev) {
       if (ev.name === 'UP' || ev.name === 'DOWN') { if (armed) { armed = null; draw(list.index); } }
       if (list.onKey(ev) || ev.repeat) { return; }
-      if (ev.name === 'RETURN' && picking) { picking = false; draw(CITY_ROW); return; }
+      if (ev.name === 'RETURN' && direct) { done(); return; }
+      if (ev.name === 'RETURN' && picking) { var was = picking; picking = null; draw(find(items(), was)); return; }
       if (ev.name === 'RETURN' || ev.name === 'TOOLS') { EKA.app.go('live'); }
     }
   };

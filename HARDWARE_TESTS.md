@@ -30,6 +30,12 @@ Başka bir modelde denediysen raporu paylaşman çok işe yarar; önce [CONTRIBU
 - Kumanda: 28 tuş geldi. Basılı tutma tekrarı görülmedi. Play/Pause/Stop/RW/FF/Pre-Ch denenmedi.
 - Ağ: HTTP ve 4 HTTPS sunucusundan 3'ü açıldı. `F.upnp` bağlanamadı.
 
+### Diagnostics 0.5.4, 27.12.2026
+
+- Oynatma: telefondan MP4 ve MP3, paketin içindeki MP3 (sayfanın kendi klasörü, ilk yol) ve internetten HLS altışar saniye oynadı.
+  Görüntüyü ve sesi izleyen doğruladı. Kaynak MEDIA yapıldı (yayın durur), sonra televizyon kaynağına döndü.
+- Olay sırası her dosyada 9, 11, 13, 12, 7, 14. Başlama gecikmesi yaklaşık 1 saniye, HLS'te yaklaşık 3 saniye.
+
 ### EkaTV ana uygulama
 
 - [x] Uygulama çalışıyor, logolar görünüyor (0.4.0)
@@ -40,6 +46,18 @@ Başka bir modelde denediysen raporu paylaşman çok işe yarar; önce [CONTRIBU
 - [ ] Listede ve ana ekranda gezinme akıcılığı
 - [ ] 0.5.2'deki yeni logolar
 - [ ] 0.5.3'teki yeni uygulama simgesi
+
+0.6.0 ana ekranı, hiçbiri televizyonda denenmedi:
+
+- [ ] Kar akıcı mı, kumanda gecikiyor mu? Ayarlar > Hakkında satırındaki "Kar:" ölçüsü
+- [ ] Satırlar aşağı yukarı kayarken doğru kırpılıyor mu, kartların üstündeki kar yerinde mi?
+- [ ] Mavi tuş: müzik başlıyor mu, ikinci parçaya geçiyor mu, kapatınca yayının görüntüsü ve sesi dönüyor mu?
+- [ ] Müzik çalarken Exit, HDMI'ya geçiş ve kanal açma
+- [ ] Program adı: SEF `TV` eklentisi ve `GetCurrentProgramInformationURL` (0.1.0'da denenen kanalda boştu)
+- [ ] Haber kaynakları: BBC (HTTP), Euronews ve CNN Türk (HTTPS); Ayarlar > Haberler satırındaki not
+- [ ] Maçlar: ESPN ve FIFA adresleri açılıyor mu; gol kutusu
+- [ ] Haberin karekodu telefonla okunuyor mu, çizilmesi ne kadar sürüyor?
+- [ ] 31 Aralık geri sayımı
 
 ### iPhone kumandası
 

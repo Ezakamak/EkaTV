@@ -3,8 +3,10 @@
  * televizyonun kanal veritabanına hiçbir şey yazılmaz.
  */
 EKA.data = (function () {
-  var DEFAULTS = { start: 'home', banner: 5, nameless: false, zap: 'all', city: '', clock: false };
+  /* team: '' sorulmadı, 'yok' maç gösterme, 'hepsi' takım seçmeden göster, 'gs'... takım anahtarı (EKA.football.teams). */
+  var DEFAULTS = { start: 'home', banner: 5, nameless: false, zap: 'all', city: '', clock: false, news: true, team: '', goals: true, festive: true, music: false };
   var RECENT_MAX = 12;
+  var POPULAR = ['trt1', 'atv', 'kanald', 'showtv', 'startv', 'now', 'tv8', 'trthaber', 'ntv', 'cnnturk', 'haberturk', 'trtspor', 'aspor', 'kanal7', 'teve2', 'beyaztv', 'tv360', 'trtcocuk'];
   var all = [];
   var byKey = {};
   var names = {};
@@ -14,6 +16,7 @@ EKA.data = (function () {
   var settings = {};
   var anyNamed = false;
   var groups = null;
+  var picks = null;
 
   function listOf(v) { return v && typeof v === 'object' && v.length !== undefined ? v : []; }
   function init() {
@@ -33,7 +36,7 @@ EKA.data = (function () {
 
   function setChannels(list) {
     all = list;
-    groups = null;
+    groups = picks = null;
     byKey = {};
     anyNamed = false;
     for (var i = 0; i < all.length; i += 1) {
@@ -52,6 +55,21 @@ EKA.data = (function () {
   function fromKeys(keys) {
     var out = [];
     for (var i = 0; i < keys.length; i += 1) { if (byKey[keys[i]]) { out.push(byKey[keys[i]]); } }
+    return out;
+  }
+  /* Favori yokken ana ekranda duracak kanallar: en çok bilinenler, sonra listenin başı. HD olan yeğlenir. */
+  function suggested() {
+    if (picks) { return picks; }
+    var by = {};
+    var out = [];
+    var list = named();
+    for (var i = 0; i < list.length; i += 1) {
+      var id = EKA.logos.id(name(list[i]));
+      if (id && (!by[id] || (/ HD$/i.test(name(list[i])) && !/ HD$/i.test(name(by[id]))))) { by[id] = list[i]; }
+    }
+    for (i = 0; i < POPULAR.length && out.length < RECENT_MAX; i += 1) { if (by[POPULAR[i]]) { out.push(by[POPULAR[i]]); } }
+    for (i = 0; i < list.length && out.length < RECENT_MAX; i += 1) { if (find(out, list[i]) < 0) { out.push(list[i]); } }
+    picks = out;
     return out;
   }
   function indexOf(c) {
@@ -95,7 +113,7 @@ EKA.data = (function () {
   function learn(item, found) {
     if (item.name !== null || !found || found.name === null || names[key(item)] === found.name) { return; }
     names[key(item)] = found.name;
-    groups = null;
+    groups = picks = null;
     EKA.store.set('names', names);
   }
 
@@ -109,7 +127,7 @@ EKA.data = (function () {
   function toggleHidden(c) {
     var i = find(hidden, key(c));
     if (i >= 0) { hidden.splice(i, 1); } else { hidden.push(key(c)); }
-    groups = null;
+    groups = picks = null;
     EKA.store.set('hidden', hidden);
     return i < 0;
   }
@@ -148,17 +166,17 @@ EKA.data = (function () {
     EKA.store.set('recents', recents);
   }
   function setting(k) { return settings[k] === undefined ? DEFAULTS[k] : settings[k]; }
-  function setSetting(k, v) { settings[k] = v; if (k === 'nameless') { groups = null; } EKA.store.set('settings', settings); }
+  function setSetting(k, v) { settings[k] = v; if (k === 'nameless') { groups = picks = null; } EKA.store.set('settings', settings); }
 
   return {
     key: key, find: function (k) { return byKey[k] || null; },
     isHidden: isHidden, toggleHidden: toggleHidden, hiddenCount: function () { return hidden.length; },
-    showAll: function () { hidden = []; groups = null; EKA.store.set('hidden', hidden); },
+    showAll: function () { hidden = []; groups = picks = null; EKA.store.set('hidden', hidden); },
     init: init, setChannels: setChannels, indexOf: indexOf, step: step, byNumber: byNumber, search: search, learn: learn,
     name: name, number: number, title: title, isFav: isFav, toggleFav: toggleFav, watched: watched, setting: setting, setSetting: setSetting,
     moveFav: moveFav, saveFavs: function () { EKA.store.set('favs', favs); },
     groups: function () { if (!groups) { groups = EKA.groups.build(named(), name); } return groups; },
-    all: function () { return all; }, named: named, favs: function () { return fromKeys(favs); }, recents: recentShown,
+    all: function () { return all; }, named: named, suggested: suggested, favs: function () { return fromKeys(favs); }, recents: recentShown,
     clearFavs: function () { favs = []; EKA.store.set('favs', favs); },
     clearRecents: function () { recents = []; EKA.store.set('recents', recents); }
   };

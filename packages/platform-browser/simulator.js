@@ -57,10 +57,21 @@
     if (method === 'GetResolution') { return 5; }
     throw new Error('bilinmeyen yöntem ' + method);
   }
+  /* Program bilgisi: saat başı değişen iki örnek program. */
+  function epg(method, second) {
+    var start = Math.floor(new Date().getTime() / 3600000) * 3600;
+    if (opt.epg === 'none') { return method === 'GetProgramList_Size' ? 0 : -1; }
+    if (method === 'GetProgramList') { return 1; }
+    if (method === 'GetProgramList_Size') { return 2; }
+    if (/Title$/.test(method)) { return second ? 'Örnek sonraki' : 'Örnek program'; }
+    return /StartTime$/.test(method) ? start + (second ? 3600 : 0) : 3600;
+  }
   function execute(name, node, method, a, b, c, d) {
     calls.push(name + '.' + method);
     if (name === 'Window') { return windowPlugin(method, a, b, c, d); }
     if (name === 'TV' && method === 'SetEvent') { state.tvEvent = node; return 1; }
+    if (name === 'Time' && method === 'GetEpochTime') { return Math.floor(new Date().getTime() / 1000); }
+    if (name === 'TV' && /^Get(Present)?Program/.test(method)) { return epg(method, a); }
     if (name === 'AppCommon') {
       if (opt.keys === 'fail') { return -1; }
       if (method === 'RegisterKey') { state.keys[a] = true; return 1; }
@@ -72,7 +83,17 @@
     if (name === 'Audio' && method === 'GetVolume') { return state.volume; }
     if (name === 'Network') { return method === 'GetActiveType' ? 0 : 1; }
     if (name === 'Player') {
-      if (method === 'StartPlayback') { setTimeout(function () { if (node.OnEvent) { node.OnEvent(7); node.OnEvent(14, 1200); } }, 200); setTimeout(function () { if (node.OnEvent) { node.OnEvent(14, 6200); } }, 500); }
+      /* Oynatma saati on kat hızlı akar; parça 60 saniyedir, bitince 8 gelir. */
+      clearInterval(state.playing);
+      if (method === 'StartPlayback') {
+        state.played = 0;
+        state.playing = setInterval(function () {
+          state.played += 1000;
+          if (state.played > 60000) { clearInterval(state.playing); state.playing = null; }
+          if (node.OnEvent) { if (state.played === 1000) { node.OnEvent(7); } node.OnEvent(state.playing ? 14 : 8, state.played); }
+        }, 100);
+      } else { state.playing = null; }
+      if (method === 'InitPlayer') { state.file = a; }
       return 1;
     }
     throw new Error('bilinmeyen yöntem ' + name + '.' + method);

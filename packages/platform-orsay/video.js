@@ -4,6 +4,7 @@
  */
 EKA.orsay.video = (function () {
   var P = EKA.orsay.plugins;
+  var MEDIA = 43;            // televizyonun kendi oynatıcısı
   var original = null;
   var sourceTouched = false;
   var rectTouched = false;
@@ -13,11 +14,12 @@ EKA.orsay.video = (function () {
     return r.ok && !isNaN(r.value) && r.value >= 0 ? r.value : null;
   }
   function isTv(s) { return s !== null && s >= 0 && s <= 14; }
-  function init() { original = source(); return original; }
+  /* Uygulama müzik çalarken yarıda kaldıysa kaynak oynatıcıda kalmış olabilir; dönülecek yer yayındır. */
+  function init() { original = source(); if (original === MEDIA) { original = 0; } return original; }
 
   /* Kaynağı değiştiren herkes buradan geçer; restore() böylece geri almayı bilir. */
   function setSource(id) {
-    sourceTouched = true;
+    sourceTouched = id !== original;
     return P.exec('Window', 'SetSource', id);
   }
 
@@ -67,13 +69,14 @@ EKA.orsay.video = (function () {
   /* Uygulama kapanmadan önce televizyonu bulduğumuz gibi bırak. */
   function restore() {
     if (rectTouched) { resetRect(); }
-    if (sourceTouched && original !== null && source() !== original) {
-      EKA.util.attempt(function () { P.exec('Window', 'SetSource', original); });
+    var now = source();
+    if ((sourceTouched && original !== null && now !== original) || now === MEDIA) {
+      EKA.util.attempt(function () { P.exec('Window', 'SetSource', original || 0); });
     }
     sourceTouched = false;
   }
   return {
-    init: init, source: source, setSource: setSource, isTv: isTv, strategies: strategies, rects: rects, setRect: setRect, resetRect: resetRect,
+    MEDIA: MEDIA, init: init, source: source, setSource: setSource, isTv: isTv, strategies: strategies, rects: rects, setRect: setRect, resetRect: resetRect,
     rect: rect, resolution: resolution, restore: restore, original: function () { return original; }
   };
 }());

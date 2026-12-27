@@ -58,9 +58,23 @@ test('küçük pencere: 1280x720 tasarım 960x540 tabanına çevrilir, onHide ko
 test('hiçbir şeye dokunulmadıysa çıkışta kaynak değiştirilmez', () => {
   const w = load();
   w.EKA.orsay.video.init();
-  const before = w.EKA_SIM.calls.length;
+  const source = () => w.EKA_SIM.calls.filter((c) => c.includes('SetSource')).length;
   w.EKA.orsay.video.restore();
-  assert.strictEqual(w.EKA_SIM.calls.length, before);
+  assert.strictEqual(source(), 0);
+  /* Müzik yayını geri getirdi, sonra izleyen kumandadan HDMI seçti: ona dokunulmaz. */
+  w.EKA.orsay.video.setSource(43);
+  w.EKA.orsay.video.setSource(0);
+  w.EKA_SIM.state.source = 31;
+  w.EKA.orsay.video.restore();
+  assert.strictEqual(w.EKA_SIM.state.source, 31);
+});
+
+test('kaynak oynatıcıda kalmışsa çıkışta yayına dönülür', () => {
+  const w = load();
+  w.EKA_SIM.state.source = 43;
+  assert.strictEqual(w.EKA.orsay.video.init(), 0);
+  w.EKA.orsay.video.restore();
+  assert.strictEqual(w.EKA_SIM.state.source, 0);
 });
 
 test('kaynak kodunda tarama, silme veya düzenleme çağrısı yoktur', () => {

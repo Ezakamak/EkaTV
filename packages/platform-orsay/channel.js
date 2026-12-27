@@ -215,7 +215,7 @@ EKA.orsay.channel = (function () {
   /* Televizyon olaylarını numarasıyla kaydeder; sinyal var/yok kanıtı buradan gelir. */
   var events = [];
   var EVENTS = { 101: 'sinyal yok', 102: 'ayar başladı', 103: 'ayar başarılı', 110: 'desteklenmeyen sinyal', 113: 'kanal değişti',
-    114: 'kaynak değişti', 116: 'SetChannel bitti', 117: 'çözünürlük', 126: 'kaynak bağlandı', 204: 'program değişti' };
+    114: 'kaynak değişti', 116: 'SetChannel bitti', 117: 'çözünürlük', 126: 'kaynak bağlandı', 201: 'EPG tamam', 202: 'EPG değişti', 204: 'program değişti' };
   function listen() {
     return EKA.util.attempt(function () {
       var tv = P.sef('TV');
@@ -225,6 +225,7 @@ EKA.orsay.channel = (function () {
         if (!EVENTS[id]) { id = EVENTS[parseInt(a, 10)] ? parseInt(a, 10) : (isNaN(id) ? parseInt(a, 10) : id); }
         events.push({ id: id, time: new Date().getTime() });
         if (events.length > 60) { events.shift(); }
+        if (EKA.orsay.guide) { EKA.orsay.guide.event(id); }
       };
       for (var k in EVENTS) { if (EVENTS.hasOwnProperty(k)) { P.exec('TV', 'SetEvent', parseInt(k, 10)); } }
     });

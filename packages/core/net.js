@@ -1,10 +1,15 @@
 /* Ağ denemeleri. "Status 0" tek başına hiçbir şey söylemez; kontrol istekleriyle birlikte yorumlanır. */
 EKA.net = (function () {
+  var OFF = 600000;
+  var skew = null;           // sunucu saati - televizyon saati
+
+  /* opts: { url, method, type, body, timeout, headers }. Cevap: { kind, status, text, ms, error, date, etag }; 304 -> kind 'same'. */
   function request(opts, cb) {
     var xhr = new XMLHttpRequest();
     var start = new Date().getTime();
     var done = false;
     var timer;
+    function header(name) { return EKA.util.attempt(function () { return xhr.getResponseHeader(name); }).value || ''; }
     function finish(kind, extra) {
       if (done) { return; }
       done = true;
@@ -13,7 +18,7 @@ EKA.net = (function () {
       var status = 0;
       var text = '';
       EKA.util.attempt(function () { status = xhr.status; text = xhr.responseText || ''; });
-      cb({ kind: kind, status: status, text: text, ms: new Date().getTime() - start, error: extra || '' });
+      cb({ kind: kind, status: status, text: text, ms: new Date().getTime() - start, error: extra || '', date: Date.parse(header('Date')) || null, etag: header('ETag') });
     }
     timer = setTimeout(function () {
       finish('timeout');
@@ -22,13 +27,43 @@ EKA.net = (function () {
     var r = EKA.util.attempt(function () {
       xhr.open(opts.method || 'GET', opts.url, true);
       if (opts.type) { xhr.setRequestHeader('Content-Type', opts.type); }
+      for (var h in opts.headers) { if (opts.headers.hasOwnProperty(h)) { xhr.setRequestHeader(h, opts.headers[h]); } }
       xhr.onreadystatechange = function () {
-        if (xhr.readyState === 4) { finish(xhr.status >= 200 && xhr.status < 400 ? 'ok' : (xhr.status ? 'http' : 'zero')); }
+        if (xhr.readyState !== 4) { return; }
+        finish(xhr.status === 304 ? 'same' : (xhr.status >= 200 && xhr.status < 400 ? 'ok' : (xhr.status ? 'http' : 'zero')));
       };
       xhr.send(opts.body || null);
     });
     if (!r.ok) { finish('exception', r.error); }
     return { abort: function () { finish('abort'); EKA.util.attempt(function () { xhr.abort(); }); } };
+  }
+  /*
+   * Aynı bilginin farklı yollarını (http/https, parçalı/bütün) sırayla dener, her birini bir kez. from: geçen sefer çalışan yol.
+   * read(metin) çözemezse null döner; again(r) false derse sıradaki yola geçilmez. cb(cevap, okunan ya da null, yol).
+   */
+  function first(ways, from, read, again, cb) {
+    (function ask(n) {
+      var at = (from + n) % ways.length;
+      request(ways[at], function (r) {
+        sync(r.date);
+        var value = r.kind === 'ok' ? read(r.text) : null;
+        if (value === null && r.kind !== 'same' && n + 1 < ways.length && again(r)) { ask(n + 1); } else { cb(r, value, at); }
+      });
+    }(0));
+  }
+  /*
+   * Televizyonun saati bir saat, hatta bir gün şaşabiliyor; doğrusu cevapların Date başlığından öğrenilir ve saklanır.
+   * Küçük farklar önbellekten gelen eski başlık da olabilir, dikkate alınmaz.
+   */
+  function sync(date) {
+    var off = date - new Date().getTime();
+    if (!date || Math.abs(off - ahead()) < OFF) { return; }
+    skew = Math.abs(off) < OFF ? 0 : Math.round(off / 60000) * 60000;
+    EKA.store.set('skew', skew);
+  }
+  function ahead() {
+    if (skew === null) { skew = Number(EKA.store.get('skew')) || 0; }
+    return skew;
   }
   function describe(r) {
     if (r.kind === 'ok') { return 'HTTP ' + r.status + ', ' + r.ms + ' ms, ' + r.text.length + ' karakter'; }
@@ -36,6 +71,10 @@ EKA.net = (function () {
     if (r.kind === 'timeout') { return 'Cevap gelmedi (' + r.ms + ' ms): ağ, yönlendirme veya sunucu'; }
     if (r.kind === 'exception') { return 'İstek başlatılamadı: ' + r.error; }
     return 'Status 0, ' + r.ms + ' ms: bağlantı kurulamadı';
+  }
+  /* Ayarlar ekranı için kısası. 'ok' burada "geldi ama okunamadı" demektir. */
+  function brief(r) {
+    return { ok: 'cevap okunamadı', http: 'HTTP ' + r.status, timeout: 'cevap gelmedi' }[r.kind] || 'bağlantı kurulamadı';
   }
   /*
    * HTTPS başarısızlığını sınıflar. Aynı sunucunun HTTP hali çalışıyorsa DNS ve
@@ -50,5 +89,8 @@ EKA.net = (function () {
     if (https.kind === 'http') { return 'TLS kuruldu; sorun sunucunun cevabında (HTTP ' + https.status + ')'; }
     return 'HTTP de HTTPS de başarısız: internet bağlantısı veya DNS';
   }
-  return { request: request, describe: describe, explain: explain };
+  return {
+    request: request, first: first, describe: describe, brief: brief, explain: explain, sync: sync, ahead: ahead,
+    now: function () { return new Date().getTime() + ahead(); }
+  };
 }());

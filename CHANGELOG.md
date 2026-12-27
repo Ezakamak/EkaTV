@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.0 — 2026-12-27
+
+New home screen. Tried only in the simulator, not yet on a TV.
+
+- Rows for favourites, today, recently watched and genres; two are visible at a time and the focus never moves when data arrives
+- "Bugün": the followed team's match, news headlines and the weather. News come from BBC News Türkçe, Euronews and CNN Türk; scores need a
+  chosen team; a goal, kick-off or full time is announced while another channel is on
+- Reading screen for news and matches; the full story opens on the phone through a QR code
+- New Year look from 10 December to 5 January: branches, snow that measures its own speed, countdown, sparklers at midnight. The blue key
+  plays two songs over a winter night; the broadcast pauses meanwhile and comes back
+- Programme names from the TV's own guide, where the channel sends them
+- Without favourites the best known channels are shown first
+- The clock is corrected from the answers of the sources when the TV's own clock is more than ten minutes off
+
 ## 0.5.4 — 2026-12-27
 
 - Diagnostics: the playback test runs each file for 6 seconds so it can be seen and heard, tries music from inside the package, and checks that the broadcast comes back

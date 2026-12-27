@@ -23,6 +23,7 @@
 | Şifreli / radyo / favori bilgisi | Belgelenmiş alan bulunamadı |
 | Ticker ile otomatik başlatma | Kurulamadı: `ticker=y` olan paket reddedildi |
 | Modern HTTPS | **Televizyonda doğrulandı**: github.com, google.com, example.com açıldı; httpbin.org açılmadı |
+| Medya oynatma | **Televizyonda doğrulandı**: SEF Player ile MP4, MP3 ve HLS; paketteki MP3 de çalıyor. Oynarken yayın durur |
 | EkaTV ana uygulaması | **Televizyonda çalışıyor** (0.2.0 ve sonrası). "Diğer Uygulamalar" sayfasından açılınca yayın sesi gelmiyor, ilk ekrana sabitlenip oradan açılınca geliyor |
 
 Kaynaklar: [docs/research](docs/research/).

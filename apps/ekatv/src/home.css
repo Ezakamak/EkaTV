@@ -1,0 +1,156 @@
+/* Ana ekran: üstte yayının göründüğü pencere, altta koyu oda. body.festive yılbaşı görünümüdür; yerleşim iki görünümde aynıdır. */
+#home { color: #f6f3ee; font-size: 22px; line-height: 28px; }
+#hdeco, #hfront, #hscene, #hbar, #hlogo, #hcount { display: none; }
+/* Sekmelerin arkası bembeyaz yayında bile okunacak kadar koyu; pencere 110-215 arası açık. */
+#scrim { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; background: rgba(12, 13, 16, 0.6);
+  background: -webkit-linear-gradient(top, rgba(12, 13, 16, 0.76) 0, rgba(12, 13, 16, 0.72) 78px, rgba(12, 13, 16, 0.14) 136px, rgba(12, 13, 16, 0.2) 176px, rgba(12, 13, 16, 0.64) 214px, rgba(12, 13, 16, 0.8) 262px, rgba(12, 13, 16, 0.92) 326px, rgba(12, 13, 16, 0.97) 420px, rgba(12, 13, 16, 0.98) 720px);
+  background: linear-gradient(to bottom, rgba(12, 13, 16, 0.76) 0, rgba(12, 13, 16, 0.72) 78px, rgba(12, 13, 16, 0.14) 136px, rgba(12, 13, 16, 0.2) 176px, rgba(12, 13, 16, 0.64) 214px, rgba(12, 13, 16, 0.8) 262px, rgba(12, 13, 16, 0.92) 326px, rgba(12, 13, 16, 0.97) 420px, rgba(12, 13, 16, 0.98) 720px); }
+.festive #scrim { background: rgba(17, 14, 16, 0.6);
+  background: -webkit-linear-gradient(top, rgba(15, 13, 16, 0.76) 0, rgba(15, 13, 16, 0.72) 78px, rgba(15, 13, 16, 0.14) 136px, rgba(17, 14, 16, 0.2) 176px, rgba(18, 14, 15, 0.64) 214px, rgba(18, 14, 15, 0.8) 262px, rgba(18, 14, 15, 0.92) 326px, rgba(18, 14, 15, 0.97) 420px, rgba(18, 14, 15, 0.98) 720px);
+  background: linear-gradient(to bottom, rgba(15, 13, 16, 0.76) 0, rgba(15, 13, 16, 0.72) 78px, rgba(15, 13, 16, 0.14) 136px, rgba(17, 14, 16, 0.2) 176px, rgba(18, 14, 15, 0.64) 214px, rgba(18, 14, 15, 0.8) 262px, rgba(18, 14, 15, 0.92) 326px, rgba(18, 14, 15, 0.97) 420px, rgba(18, 14, 15, 0.98) 720px); }
+
+/* ---- Sekmeler ---- */
+#hactions { position: absolute; left: 0; top: 40px; width: 1280px; height: 44px; text-align: center; white-space: nowrap; font-size: 0; }
+.action { display: inline-block; height: 44px; line-height: 44px; margin: 0 1px; padding: 0 18px; border-radius: 22px; font-size: 22px; color: #f6f3ee; }
+.action.quiet { color: #cdc7bf; }
+.action.focus { background: #f5f5f7; color: #101216; }
+.festive .action.focus { background: #fbf1df; color: #1a1512; }
+
+/* ---- Açık kanal (sol) ve saat (sağ): ikisinin alt kenarı 310 ---- */
+#hnow { position: absolute; left: 64px; bottom: 410px; width: 640px; }
+#hnow.haslogo { left: 228px; width: 490px; }
+#hlogo { position: absolute; left: -164px; bottom: 31px; width: 132px; height: 56px; }
+.haslogo #hlogo { display: block; }
+#hno { position: absolute; left: -164px; bottom: 0; width: 132px; height: 26px; line-height: 26px; font-size: 20px; text-align: center; color: #d6d0c8; }
+#hnow.plain #hlogo { bottom: 14px; }
+#hname { height: 48px; line-height: 48px; font-size: 40px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hprogram, #hnext { height: 30px; line-height: 30px; color: #e4dfd8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hnext { color: #c9c1ba; }
+#hbar { vertical-align: middle; width: 240px; height: 5px; margin: 0 14px; border-radius: 3px; background: #6a6562; }
+#hfill { display: block; width: 0; height: 5px; border-radius: 3px; background: #f2b84b; }
+.festive #hfill { background: #ffc46b; }
+#hside { position: absolute; right: 64px; bottom: 410px; width: 480px; text-align: right; }
+#hclock { height: 56px; line-height: 56px; font-size: 52px; font-weight: bold; }
+#hdate { height: 30px; line-height: 30px; color: #e4dfd8; white-space: nowrap; }
+#hleft { display: none; height: 28px; font-weight: bold; color: #ffc46b; }
+.festive #hleft { display: block; }
+
+/* 31 Aralık akşamı: pencerenin ortasında tek büyük sayı; saat tarih satırına iner, program adı kısalır. */
+.counting #hcount { display: block; position: absolute; left: 340px; top: 98px; width: 600px; text-align: center; }
+#hclabel { font-size: 26px; line-height: 32px; font-weight: bold; color: #ffc46b; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9); }
+#hcvalue { font-size: 104px; line-height: 104px; font-weight: bold; color: #fffaf0; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8); }
+.counting #hname { width: 430px; }
+.counting .haslogo #hname { width: 268px; }
+.counting #hclock, .counting #hleft { display: none; }
+
+/* ---- Satırlar: iki satır görünür, aşağı inince içerik kayar; pencere ve saat yerinde kalır ---- */
+#hbox { position: absolute; left: 0; top: 312px; width: 1280px; height: 376px; overflow: hidden; }
+#hrows { position: absolute; left: 0; top: 10px; width: 1280px; -webkit-transition: -webkit-transform 0.2s ease-out; transition: transform 0.2s ease-out; }
+.hrow { position: absolute; left: 0; width: 1280px; height: 200px; visibility: hidden; }
+.hrow.shown { visibility: visible; }
+.hhead { position: absolute; left: 64px; top: 0; height: 24px; line-height: 24px; font-size: 20px; font-weight: bold; color: #c3c9d0; }
+.festive .hhead { color: #cfc7c0; }
+.tile { position: absolute; top: 38px; width: 177px; height: 108px; border-radius: 10px; background: #262b33; -webkit-transition: -webkit-transform 0.14s ease-out; transition: transform 0.14s ease-out; }
+.festive .tile { background: #302b2d; }
+.tile.wide { width: 372px; height: 146px; }
+.tile.full { width: 762px; height: 146px; }
+/* Sağ kenarda görünen parça: devamı var. */
+.tile.peek { opacity: 0.4; }
+.tile.focus { z-index: 2; background: #3a424e; -webkit-transform: scale(1.04); transform: scale(1.04); -webkit-box-shadow: 0 0 0 4px #f5f5f7; box-shadow: 0 0 0 4px #f5f5f7; }
+.festive .tile.focus { background: #4a4241; -webkit-box-shadow: 0 0 0 4px #fff3dc; box-shadow: 0 0 0 4px #fff3dc; }
+.tile.wide.focus, .tile.full.focus { -webkit-transform: scale(1.02); transform: scale(1.02); }
+.tlogo { position: absolute; left: 22px; top: 14px; width: 132px; height: 56px; }
+.tname { position: absolute; left: 12px; right: 12px; top: 14px; height: 56px; line-height: 28px; font-size: 22px; font-weight: bold; text-align: center; overflow: hidden; word-wrap: break-word; }
+.tname.one { line-height: 56px; }
+.tcap { position: absolute; left: 10px; right: 10px; top: 77px; height: 24px; line-height: 24px; font-size: 18px; text-align: center; color: #c3c9d0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.festive .tcap, .festive .tfoot, .festive .ttop { color: #c9c1ba; }
+/* Logolu kartın altında o an oynayan program: kanal adından parlak yazılır. */
+.tcap.air, .festive .tcap.air, .tile.focus .tcap, .tile.focus .tfoot, .tile.focus .ttop { color: #fbf6ee; }
+
+/* Kar kartın üstünde durur; odak gelince silkelenir. */
+.cap { display: none; }
+.festive .cap { display: block; position: absolute; left: 0; top: -17px; width: 177px; height: 26px; background-repeat: no-repeat; }
+.festive .cap.g { width: 372px; }
+.festive .tile.focus .cap { display: none; }
+.c1 { background-image: url(assets/kar-1.png); } .c2 { background-image: url(assets/kar-2.png); } .c3 { background-image: url(assets/kar-3.png); }
+.c4 { background-image: url(assets/kar-4.png); } .c5 { background-image: url(assets/kar-5.png); }
+.g1 { background-image: url(assets/kar-g1.png); } .g2 { background-image: url(assets/kar-g2.png); } .g3 { background-image: url(assets/kar-g3.png); }
+
+/* ---- Bugün kartları ---- */
+.ttitle { position: absolute; left: 18px; right: 18px; top: 15px; height: 87px; overflow: hidden; font-size: 24px; line-height: 29px; font-weight: bold; }
+.tfoot, .ttop { position: absolute; left: 18px; right: 18px; height: 24px; font-size: 18px; line-height: 24px; color: #c3c9d0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tfoot { top: 110px; }
+.ttop { top: 13px; }
+.ttop .side, .tfoot .side { float: right; padding-left: 14px; }
+.team { position: absolute; left: 18px; width: 236px; height: 34px; line-height: 34px; font-size: 24px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.team.ev { top: 40px; } .team.dep { top: 73px; }
+.goals.ev { top: 40px; } .goals.dep { top: 73px; }
+.goals { position: absolute; right: 18px; width: 60px; height: 34px; line-height: 34px; font-size: 32px; font-weight: bold; text-align: right; }
+.kick { position: absolute; right: 18px; top: 49px; font-size: 38px; line-height: 44px; font-weight: bold; }
+.badge { display: inline-block; vertical-align: middle; width: 20px; height: 20px; margin: -4px 12px 0 0; border-radius: 10px; border: 2px solid #77726f; }
+.livedot { display: inline-block; vertical-align: middle; width: 11px; height: 11px; margin: -3px 9px 0 0; border-radius: 6px; background: #ff4d43; }
+.livetext { color: #ff9a90; font-weight: bold; }
+/* Takımının maçı oynanırken kart iki kart genişliğindedir. */
+.full .team { top: 44px; width: 238px; height: 56px; line-height: 56px; font-size: 30px; }
+.full .team.ev { left: 18px; text-align: left; }
+.full .team.dep { left: auto; right: 18px; text-align: right; }
+.full .team.dep .badge { margin: -4px 0 0 12px; }
+.bigscore { position: absolute; left: 266px; top: 38px; width: 230px; height: 64px; line-height: 64px; font-size: 64px; font-weight: bold; text-align: center; white-space: nowrap; }
+
+/* ---- Köşe yazıları ve tuş kapakları ---- */
+#hhint { position: absolute; right: 64px; top: 321px; height: 26px; line-height: 26px; font-size: 18px; color: #d6d0c8; white-space: nowrap; }
+#hhint .hint { display: inline-block; margin-left: 26px; }
+#hhint .keycap { margin-left: 0; }
+#hhint .keycap.blue { margin-left: 16px; }
+#hhint .note { display: inline-block; vertical-align: top; width: 20px; height: 22px; margin: 2px 8px 0 0; background: url(assets/nota.png) no-repeat 0 0; }
+.keycap { display: inline-block; vertical-align: top; min-width: 22px; height: 22px; line-height: 22px; margin: 2px 8px 0 16px; border-radius: 4px; font-size: 16px; font-weight: bold; text-align: center; color: #fff; }
+.keycap.blue { background: #2a62c4; } .keycap.yellow { background: #f0c22e; color: #1a1512; }
+#hmore { position: absolute; right: 64px; height: 24px; line-height: 24px; font-size: 20px; color: #c3c9d0; white-space: nowrap; }
+.festive #hmore { color: #cfc7c0; }
+.chev { display: inline-block; vertical-align: top; width: 8px; height: 8px; margin: 5px 3px 0 12px; border-right: 2px solid #cfc7c0; border-bottom: 2px solid #cfc7c0; -webkit-transform: rotate(45deg); transform: rotate(45deg); }
+
+/* ---- Yılbaşı ---- */
+.festive #hdeco, .festive #hfront { display: block; }
+#bough1 { position: absolute; left: 0; top: 0; width: 330px; height: 212px; background: url(assets/dal-sol.png) no-repeat 0 0; }
+#bough2 { position: absolute; left: 940px; top: 0; width: 340px; height: 204px; background: url(assets/dal-sag.png) no-repeat 0 0; }
+#drift { position: absolute; left: 0; top: 636px; width: 1280px; height: 84px; background: url(assets/birikinti.png) no-repeat 0 0; }
+.lamp { position: absolute; -webkit-transform: translate3d(0, 0, 0); transform: translate3d(0, 0, 0); -webkit-animation: lamp 3.4s ease-in-out infinite; animation: lamp 3.4s ease-in-out infinite; }
+.lamp.l1 { -webkit-animation-duration: 4.3s; animation-duration: 4.3s; -webkit-animation-delay: -1.3s; animation-delay: -1.3s; }
+.lamp.l2 { -webkit-animation-duration: 5.1s; animation-duration: 5.1s; -webkit-animation-delay: -2.9s; animation-delay: -2.9s; }
+.calm .lamp { -webkit-animation: none; animation: none; -webkit-transform: none; transform: none; opacity: 0.25; }
+@-webkit-keyframes lamp { 0% { opacity: 0.08; } 50% { opacity: 0.4; } 100% { opacity: 0.08; } }
+@keyframes lamp { 0% { opacity: 0.08; } 50% { opacity: 0.4; } 100% { opacity: 0.08; } }
+/* Yılın son dakikasında ve gece yarısı sayının iki yanında maytap. */
+.spark { display: none; position: absolute; top: 85px; width: 150px; height: 150px; background: url(assets/kivilcim.png) no-repeat 0 0; -webkit-animation: spark 1.3s ease-in-out infinite; animation: spark 1.3s ease-in-out infinite; }
+.sparkle .spark { display: block; }
+.spark.s1 { left: 330px; }
+.spark.s2 { left: 800px; -webkit-animation-delay: -0.6s; animation-delay: -0.6s; }
+@-webkit-keyframes spark { 0% { opacity: 0.55; -webkit-transform: scale(0.86); } 50% { opacity: 1; -webkit-transform: scale(1); } 100% { opacity: 0.55; -webkit-transform: scale(0.86); } }
+@keyframes spark { 0% { opacity: 0.55; transform: scale(0.86); } 50% { opacity: 1; transform: scale(1); } 100% { opacity: 0.55; transform: scale(0.86); } }
+
+/* Kar yalnız pencerede yağar: yanlarda dalların arkasından gelip yazıya varmadan söner (sa), sekmelerin altında doğar (sb),
+   kanal adı ile saatin arasında satırlara kadar iner (sc). Yalnız transform ve opacity; kutu #home içinde en sonda durmalı. */
+.snowbox { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.snowbox img { position: absolute; top: 0; opacity: 0; -webkit-animation-timing-function: linear; animation-timing-function: linear; -webkit-animation-iteration-count: infinite; animation-iteration-count: infinite; }
+.snowbox .sa { -webkit-animation-name: snowa; animation-name: snowa; }
+.snowbox .sb { -webkit-animation-name: snowb; animation-name: snowb; }
+.snowbox .sc { -webkit-animation-name: snowc; animation-name: snowc; }
+.rest .snowbox img { -webkit-animation-name: snowfull; animation-name: snowfull; }
+@-webkit-keyframes snowa { 0% { -webkit-transform: translate3d(0, -20px, 0); opacity: 1; } 45% { -webkit-transform: translate3d(8px, 86px, 0); opacity: 0.95; } 100% { -webkit-transform: translate3d(-6px, 204px, 0); opacity: 0; } }
+@keyframes snowa { 0% { transform: translate3d(0, -20px, 0); opacity: 1; } 45% { transform: translate3d(8px, 86px, 0); opacity: 0.95; } 100% { transform: translate3d(-6px, 204px, 0); opacity: 0; } }
+@-webkit-keyframes snowb { 0% { -webkit-transform: translate3d(0, 88px, 0); opacity: 0; } 18% { opacity: 1; } 55% { -webkit-transform: translate3d(9px, 142px, 0); opacity: 0.95; } 100% { -webkit-transform: translate3d(-5px, 196px, 0); opacity: 0; } }
+@keyframes snowb { 0% { transform: translate3d(0, 88px, 0); opacity: 0; } 18% { opacity: 1; } 55% { transform: translate3d(9px, 142px, 0); opacity: 0.95; } 100% { transform: translate3d(-5px, 196px, 0); opacity: 0; } }
+@-webkit-keyframes snowc { 0% { -webkit-transform: translate3d(0, 88px, 0); opacity: 0; } 10% { opacity: 1; } 50% { -webkit-transform: translate3d(-11px, 206px, 0); opacity: 0.95; } 100% { -webkit-transform: translate3d(9px, 316px, 0); opacity: 0; } }
+@keyframes snowc { 0% { transform: translate3d(0, 88px, 0); opacity: 0; } 10% { opacity: 1; } 50% { transform: translate3d(-11px, 206px, 0); opacity: 0.95; } 100% { transform: translate3d(9px, 316px, 0); opacity: 0; } }
+@-webkit-keyframes snowfull { 0% { -webkit-transform: translate3d(0, -24px, 0); opacity: 1; } 30% { -webkit-transform: translate3d(18px, 210px, 0); } 65% { -webkit-transform: translate3d(-14px, 470px, 0); opacity: 0.95; } 100% { -webkit-transform: translate3d(8px, 724px, 0); opacity: 0.6; } }
+@keyframes snowfull { 0% { transform: translate3d(0, -24px, 0); opacity: 1; } 30% { transform: translate3d(18px, 210px, 0); } 65% { transform: translate3d(-14px, 470px, 0); opacity: 0.95; } 100% { transform: translate3d(8px, 724px, 0); opacity: 0.6; } }
+
+/* Müzik çalarken yayın yerine kış gecesi. */
+.playing #hscene { display: block; position: absolute; left: 0; top: 0; width: 1280px; height: 720px; background: #0d1626 url(assets/gece.jpg) no-repeat 0 0; }
+/* Dinlenme: yalnız manzara, kar, saat ve sayaç. */
+.rest #hactions, .rest #hnow, .rest #hhint, .rest #hbox, .rest #hmore, .rest #scrim, .rest #drift { display: none; }
+.rest #hside { bottom: 48px; }
+.rest #hclock { height: 92px; line-height: 92px; font-size: 88px; }
+.rest #hside { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8); }
+.rest #hcount { top: 62px; }
+.rest .spark { top: 49px; }

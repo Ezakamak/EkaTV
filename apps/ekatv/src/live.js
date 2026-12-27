@@ -1,6 +1,7 @@
 /* Yayın ekranı: kanal değiştirme, bilgi paneli, rakamla seçim. */
 EKA.live = (function () {
   var C = EKA.orsay.channel;
+  var G = EKA.orsay.guide;
   var D = EKA.data;
   var ui = EKA.ui;
   var ZAP_WAIT = 300;       // kanal tuşuna art arda basılırken yalnız son kanal açılır
@@ -14,11 +15,12 @@ EKA.live = (function () {
   var digits = '';
   var timers = {};
   var node = {};
+  var unwatch = function () {};
 
   function later(id, fn, ms) { clearTimeout(timers[id]); timers[id] = setTimeout(fn, ms); }
   function show(n, on) { n.style.display = on ? 'block' : 'none'; }
   function init() {
-    var ids = ['banner', 'bnumber', 'blogo', 'bname', 'binfo', 'bclock', 'bbar', 'bfill', 'cclock', 'digits', 'toast'];
+    var ids = ['score', 'banner', 'bnumber', 'blogo', 'bname', 'binfo', 'bclock', 'bbar', 'bfill', 'cclock', 'digits', 'toast'];
     for (var i = 0; i < ids.length; i += 1) { node[ids[i]] = document.getElementById(ids[i]); }
   }
 
@@ -28,8 +30,22 @@ EKA.live = (function () {
     later('toast', function () { show(node.toast, false); }, ms || 3000);
   }
 
-  /* Televizyona sor, sonucu listedeki kayda bağla. */
+  /* Takip edilen takımın maçı: başladı, gol, bitti. Ana ekranda kart zaten değişir; maçın kendi kanalı açıkken yazılmaz. */
+  function score(ev) {
+    var v = ev.view;
+    if (EKA.app.reading()) { return; }
+    for (var i = 0; i < v.channels.length; i += 1) { if (EKA.channels.same(v.channels[i], cur) === true) { return; } }
+    ui.clear(node.score);
+    node.score.appendChild(ui.el('div', 'stitle', ev.type === 'goal' ? 'Gol' : (ev.type === 'start' ? 'Maç başladı' : 'Maç bitti')));
+    node.score.appendChild(ui.el('div', 'sline', v.home.name + '  ' + (v.hs === null ? 0 : v.hs) + ' - ' + (v.as === null ? 0 : v.as) + '  ' + v.away.name));
+    if (ev.type === 'goal' && v.status) { node.score.appendChild(ui.el('div', 'small', v.status)); }
+    show(node.score, true);
+    later('score', function () { show(node.score, false); }, 10000);
+  }
+
+  /* Televizyona sor, sonucu listedeki kayda bağla. Müzik çalarken yayın kaynağı kapalıdır, cevap anlamsız olur. */
   function sync() {
+    if (EKA.orsay.music.active()) { return cur; }
     var r = C.current();
     if (r.ok) { settle(r.channel); }
     return cur;
@@ -38,6 +54,7 @@ EKA.live = (function () {
     var i = D.indexOf(found);
     var item = i >= 0 ? D.all()[i] : found;
     D.learn(item, found);
+    G.tuned(item);
     if (cur && EKA.channels.same(cur, item) === true) { cur = item; return; }
     if (cur && new Date().getTime() - since > 3000) { prev = cur; }
     cur = item;
@@ -54,6 +71,7 @@ EKA.live = (function () {
   /* Aynı anda tek komut. Yeni hedef gelirse eskisinin yedek yolları denenmez. */
   function go() {
     if (busy || !target) { return; }
+    if (EKA.orsay.music.active()) { EKA.orsay.music.stop(go); return; }
     var mine = target;
     if (cur && EKA.channels.same(cur, mine) === true) { target = null; banner(cur); return; }
     busy = true;
@@ -100,25 +118,27 @@ EKA.live = (function () {
     later('program', program, 700);
     later('banner', hideBanner, D.setting('banner') * 1000);
   }
-  /* Program bilgisi yalnızca televizyon gerçekten verirse yazılır; bu cihaz çoğu zaman -1 döndürüyor. */
+  /* Program bilgisi yalnızca televizyon gerçekten verirse yazılır. next: sıradaki program ya da null. */
   function programInfo() {
-    var r = EKA.util.attempt(C.program);
-    var p = r.ok ? r.value : null;
-    var t = p && p.title;
-    if (!t || typeof t !== 'string' || t === '-1') { return null; }
-    var start = Number(p.startTime);
-    var len = Number(p.duration);
-    var part = start > 0 && len > 0 ? (new Date().getTime() / 1000 - start) / len : -1;
-    return { title: t, part: part >= 0 && part <= 1 ? part : null };
+    var g = cur ? G.peek(cur) : null;
+    var p = g && g.now;
+    if (!p) { return null; }
+    var part = p.start === null ? -1 : (new Date().getTime() - p.start) / (p.end - p.start);
+    return { title: p.title, start: p.start, end: p.end, next: g.next, part: part >= 0 && part <= 1 ? part : null };
   }
-  function program() {
+  function draw() {
     var p = programInfo();
-    if (!p) { return; }
+    if (!p || target || node.banner.style.display !== 'block') { return; }
     info(p.title);
     if (p.part !== null) {
       node.bfill.style.width = Math.round(p.part * 100) + '%';
       show(node.bbar, true);
     }
+  }
+  function program() {
+    draw();
+    unwatch();
+    unwatch = G.watch(cur, function () { draw(); EKA.app.changed(); });
   }
 
   /* ---- Rakamla kanal ---- */
@@ -133,7 +153,7 @@ EKA.live = (function () {
   function commit() {
     var text = digits;
     clearDigits();
-    if (text === '0') { previous(); return; }
+    if (text === '0') { EKA.app.go('live'); previous(); return; }
     var c = text ? D.byNumber(parseInt(text, 10)) : null;
     if (c) { EKA.app.go('live'); open(c); } else if (text) { toast(parseInt(text, 10) + ' numaralı kanal yok'); }
   }
@@ -185,8 +205,8 @@ EKA.live = (function () {
   }
 
   return {
-    init: init, screen: screen, corner: corner, open: open, sync: sync, toast: toast, digitKey: digitKey, clearDigits: clearDigits, favourite: favourite,
-    programInfo: programInfo, stop: stop, current: function () { return cur; },
+    init: init, score: score, screen: screen, corner: corner, open: open, sync: sync, toast: toast, digitKey: digitKey, clearDigits: clearDigits, favourite: favourite,
+    programInfo: programInfo, follow: program, stop: stop, current: function () { return cur; },
     /* Açılmakta olan kanal, yoksa açık olan. */
     heading: function () { return target || cur; }
   };

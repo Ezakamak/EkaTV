@@ -31,12 +31,19 @@ Adım adım anlatım: [INSTALLATION.md](INSTALLATION.md). **Önce oradaki Emby /
 
 Kanal taraması yapmaz; kanal listesini, frekansları, LNB ve DiSEqC ayarlarını değiştirmez. Root, firmware ya da servis
 menüsü gerektirmez. Telemetri yoktur; rapor yalnızca senin telefonuna gider.
-Hava durumunu açarsan seçtiğin ilin koordinatı [Open-Meteo](https://open-meteo.com)'ya gönderilir (veri: CC BY 4.0); varsayılan kapalıdır.
+
+Ana ekrandaki bilgileri televizyon doğrudan kaynağından alır, arada sunucumuz yoktur. Üçü de Ayarlar'dan kapatılır:
+
+- **Haberler** (açık gelir): BBC News Türkçe, Euronews ve CNN Türk'ün RSS akışları; yalnız ana ekran açıkken, günde en çok yarım megabayt.
+- **Maçlar:** takımını seçmeden hiçbir istek gitmez. Skorlar ESPN ve FIFA'nın belgelenmemiş adreslerinden gelir; resmî bir hizmet değildir, bir gün kapanabilir.
+- **Hava durumu:** ilini seçince yalnız o ilin koordinatı [Open-Meteo](https://open-meteo.com)'ya gider (veri: CC BY 4.0).
+
+Müzik ve veri kaynaklarının lisansları: [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Belgeler
 
 [Kurulum](INSTALLATION.md) · [Sorun giderme](TROUBLESHOOTING.md) · [Televizyon testleri](HARDWARE_TESTS.md) ·
 [Uyumluluk](COMPATIBILITY.md) · [Mimari](ARCHITECTURE.md) · [Yol haritası](ROADMAP.md) · [Katkı](CONTRIBUTING.md) ·
-[Güvenlik](SECURITY.md) · [Araştırma](docs/research/)
+[Güvenlik](SECURITY.md) · [Üçüncü taraf içerik](THIRD_PARTY.md) · [Araştırma](docs/research/)
 
 Lisans: MIT. Samsung ile bağlantısı yoktur; Samsung SDK dosyaları depoda bulunmaz.

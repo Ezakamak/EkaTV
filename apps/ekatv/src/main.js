@@ -8,10 +8,13 @@ EKA.app = (function () {
   var via = null;
   var loading = true;
   var top = null;            // açık menü ya da soru; tuşlar önce ona gider
+  function resumed() { EKA.homeScreen.scene(false); if (active && active.refresh) { active.refresh(); } }
   function go(name, arg) {
     var next = screens[name];
     if (top && !top.stays) { top.close(); }
     if (active === next && !arg) { return; }
+    /* Müzik yalnız ana ekranla okuma ekranında çalar. */
+    if (name !== 'home' && name !== 'reader' && EKA.orsay.music.active()) { EKA.orsay.music.stop(resumed); }
     if (active) { active.close(); }
     active = next;
     active.open(arg);
@@ -26,15 +29,18 @@ EKA.app = (function () {
   return {
     modal: modal,
     init: function () {
-      screens = { live: EKA.live.screen, list: EKA.listScreen, home: EKA.homeScreen, search: EKA.searchScreen, settings: EKA.settingsScreen };
+      screens = { live: EKA.live.screen, list: EKA.listScreen, home: EKA.homeScreen, reader: EKA.readerScreen, search: EKA.searchScreen, settings: EKA.settingsScreen };
       EKA.live.init();
       EKA.listScreen.init();
       EKA.homeScreen.init();
+      EKA.readerScreen.init();
       EKA.searchScreen.init();
       EKA.settingsScreen.init();
       EKA.channelMenu.init();
     },
     go: go,
+    /* Haber ve maçların göründüğü ekranlar. */
+    reading: function () { return active === screens.home || active === screens.reader; },
     /* Tam ekran veya soldaki panel açıkken bilgi paneli çizilmez. */
     covers: function () { return active !== screens.live; },
     changed: function () { if (active && active.refresh) { active.refresh(); } },
@@ -72,9 +78,13 @@ EKA.main = (function () {
     EKA.journal = new EKA.Journal(EKA.store);
     EKA.data.init();
     EKA.weather.init();
+    EKA.news.init();
+    EKA.matches.init();
+    EKA.matches.onEvent = EKA.live.score;
+    EKA.festive.apply();
     EKA.reminders.init();
     O.keys.init();
-    window.onHide = function () { EKA.log.add('onHide'); };
+    window.onHide = function () { EKA.log.add('onHide'); O.music.abort(); EKA.homeScreen.scene(false); };
     document.getElementById('anchor').focus();
     router = new EKA.KeyRouter(O.keys.codeToName);
     router.push(EKA.app);
@@ -87,11 +97,18 @@ EKA.main = (function () {
     prepare();
     safely('acilis.kaynak', O.video.init);
     /* TV kaynağında açılmadıysak yayını getir; çıkışta eski kaynağa dönülür. */
-    if (!O.video.isTv(O.video.original())) { safely('goruntu.setsource', O.video.strategies[1].run); }
+    if (!O.video.isTv(O.video.source())) { safely('goruntu.setsource', O.video.strategies[1].run); }
     EKA.app.go(EKA.data.setting('start') === 'home' ? 'home' : 'live');
-    ticker = setInterval(function () { EKA.homeScreen.tick(); EKA.live.corner(); EKA.reminders.check(new Date().getTime()); }, 20000);
+    ticker = setInterval(function () {
+      EKA.homeScreen.tick();
+      EKA.live.corner();
+      EKA.reminders.check(new Date().getTime());
+      if (!EKA.homeScreen.visible()) { EKA.matches.update(EKA.app.reading(), EKA.app.changed); }
+      EKA.readerScreen.refresh();
+    }, 20000);
     O.channel.loadFast(EKA.journal, function (r) {
       if (r.ok) { EKA.data.setChannels(r.channels); }
+      safely('acilis.olay', O.channel.listen);
       EKA.live.sync();
       EKA.app.loaded(r.ok ? r.via : null);
       if (!r.ok) { EKA.live.toast('Kanal listesi okunamadı', 5000); EKA.log.add(r.errors.join('; ')); }
@@ -113,6 +130,9 @@ EKA.main = (function () {
     leaving = true;
     clearInterval(ticker);
     EKA.live.stop();
+    EKA.util.attempt(EKA.homeScreen.close);
+    O.guide.stop();
+    O.music.abort(true);
     EKA.journal.end();
     O.video.restore();
   }
