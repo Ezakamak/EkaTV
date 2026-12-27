@@ -41,16 +41,20 @@ final class MirrorTests: XCTestCase {
 
     func testLandscapeFillsTheScreen() throws {
         let encoder = try ScreenEncoder()
-        let done = expectation(description: "kare")
-        encoder.onUnit = { unit in
-            XCTAssertTrue(unit.isKey)
-            XCTAssertGreaterThan(unit.bytes.count, 100)
-            done.fulfill()
+        let guarded = NSLock()
+        var units: [ScreenEncoder.Unit] = []
+        encoder.onUnit = { unit in guarded.withLock { units.append(unit) } }
+        for index in 0..<10 {
+            encoder.take(picture(index), orientation: .left)
+            encoder.encode(Int64(index), key: index == 0)
         }
-        encoder.take(picture(0), orientation: .left)
-        encoder.encode(0, key: true)
-        wait(for: [done], timeout: 10)
         encoder.stop()
+        XCTAssertEqual(units.map(\.index), Array(0..<10))
+        XCTAssertEqual(units.first?.isKey, true)
+        let file = XCTAttachment(data: Data(units.flatMap(\.bytes)), uniformTypeIdentifier: "public.data")
+        file.name = "yan-ekran"
+        file.lifetime = .keepAlways
+        add(file)
     }
 
     /// Dik telefon ekranı: renkli zemin, kayan kare, kare numarası kadar uzayan çubuk.

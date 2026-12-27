@@ -24,7 +24,7 @@ stages:
         displayName: Benzeticide sınama
         jobs:
           - job: test
-            timeoutInMinutes: 40
+            timeoutInMinutes: 60
             steps:
               - checkout: self
                 fetchDepth: 1

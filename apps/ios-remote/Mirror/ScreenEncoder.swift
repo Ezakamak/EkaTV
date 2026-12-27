@@ -43,6 +43,7 @@ final class ScreenEncoder {
             kVTCompressionPropertyKey_ProfileLevel: kVTProfileLevel_H264_High_4_0,
             kVTCompressionPropertyKey_H264EntropyMode: kVTH264EntropyMode_CABAC,
             kVTCompressionPropertyKey_AllowFrameReordering: false,
+            kVTCompressionPropertyKey_MaxFrameDelayCount: 0,
             kVTCompressionPropertyKey_ExpectedFrameRate: Self.fps,
             kVTCompressionPropertyKey_MaxKeyFrameInterval: Self.fps,
             kVTCompressionPropertyKey_AverageBitRate: Self.bitrate,
