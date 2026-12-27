@@ -1,4 +1,5 @@
 import AVFoundation
+import UIKit
 import XCTest
 
 /// Fotoğraf, video ve müziği hazırlayıp sahte oynatıcıda sırayla oynatır.
@@ -23,9 +24,15 @@ final class PlayTests: XCTestCase {
             if player.state == .playing, let file = player.file, seen.last != file.mime {
                 seen.append(file.mime)
                 if file.kind == .video {
-                    // 60 karelik kaynak televizyon için 30'a iner.
+                    // Dik çekilmiş 60 karelik kaynak, yatay tuvale 30 kareyle yerleşir.
                     let track = try await AVURLAsset(url: file.url).loadTracks(withMediaType: .video)[0]
-                    let (rate, formats) = try await track.load(.nominalFrameRate, .formatDescriptions)
+                    let (rate, formats, size, turn) = try await track.load(.nominalFrameRate, .formatDescriptions, .naturalSize, .preferredTransform)
+                    XCTAssertEqual(size, CGSize(width: 1920, height: 1080))
+                    XCTAssertTrue(turn.isIdentity)
+                    let shot = XCTAttachment(image: UIImage(cgImage: try await AVAssetImageGenerator(asset: AVURLAsset(url: file.url)).image(at: .zero).image))
+                    shot.name = "dik-video"
+                    shot.lifetime = .keepAlways
+                    add(shot)
                     XCTAssertLessThan(rate, 31)
                     XCTAssertEqual(formats.first?.mediaSubType, .h264)
                 }
@@ -60,6 +67,7 @@ final class PlayTests: XCTestCase {
         try? FileManager.default.removeItem(at: url)
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 1280, AVVideoHeightKey: 720])
+        input.transform = CGAffineTransform(rotationAngle: .pi / 2)
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: nil)
         writer.add(input)
         XCTAssertTrue(writer.startWriting())

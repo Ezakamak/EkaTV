@@ -41,18 +41,15 @@ struct PlayView: View {
         .foregroundStyle(Color.ink)
         .sensoryFeedback(.impact(weight: .light), trigger: taps)
         .fullScreenCover(isPresented: $mirrors) { MirrorView() }
-        .photosPicker(isPresented: $picksPhotos, selection: $photos, maxSelectionCount: 50, selectionBehavior: .ordered, matching: .any(of: [.images, .videos]))
+        .photosPicker(isPresented: $picksPhotos, selection: $photos, maxSelectionCount: 50, selectionBehavior: .ordered, matching: .any(of: [.images, .videos]), preferredItemEncoding: .current)
         .onChange(of: photos) { _, chosen in
             guard !chosen.isEmpty else { return }
             photos = []
             start(chosen.map { item in { try await MediaFile.prepare(item, progress: $0) } })
         }
-        .fileImporter(isPresented: $picksFiles, allowedContentTypes: [.audio, .movie, .image], allowsMultipleSelection: true) { result in
+        .fileImporter(isPresented: $picksFiles, allowedContentTypes: [.audio, .movie, .image] + ["mkv", "avi"].compactMap { UTType(filenameExtension: $0) }, allowsMultipleSelection: true) { result in
             if let files = try? result.get() { start(files.map { file in { try await MediaFile.prepare(file, progress: $0) } }) }
         }
-        // Telefon kilitlenirse dosya gönderilemez.
-        .onChange(of: player.state != .empty, initial: true) { _, busy in UIApplication.shared.isIdleTimerDisabled = busy }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
 
     private func start(_ sources: [PlayModel.Source]) {
@@ -150,7 +147,7 @@ struct PlayView: View {
             .tint(.amber)
             .accessibilityLabel("Oynatılan yer")
             HStack {
-                Text(verbatim: clock(dragged ?? player.position))
+                Text(verbatim: clock(min(dragged ?? player.position, duration)))
                 Spacer()
                 Text(verbatim: clock(duration))
             }

@@ -47,6 +47,8 @@ struct RemoteView: View {
             case .play: PlayView()
             }
         }
+        // Telefon kilitlenirse dosya gönderilemez; oynatma sayfası kapalıyken de sürer.
+        .onChange(of: model.player.state != .empty, initial: true) { _, busy in UIApplication.shared.isIdleTimerDisabled = busy }
         .onChange(of: model.status, initial: true) { _, status in
             // Televizyonda yapılacak bir iş varsa bağlantı sayfası kendiliğinden açılır.
             if status == .waitingForApproval || (model.address == nil && status != .connected) { page = .connection }

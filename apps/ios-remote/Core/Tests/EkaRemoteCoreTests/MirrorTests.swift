@@ -87,6 +87,7 @@ final class MirrorTests: XCTestCase {
         XCTAssertEqual(answer("Range: bytes=200-")?.bytes, 200..<1000)
         XCTAssertTrue(answer("range: bytes=200-299")!.head.contains("Content-Range: bytes 200-299/1000\r\n"))
         XCTAssertEqual(answer("Range: bytes=200-5000")?.bytes, 200..<1000)
+        XCTAssertEqual(answer("Range: bytes=200-9223372036854775807")?.bytes, 200..<1000)
         XCTAssertEqual(answer("Range: bytes=-100")?.bytes, 900..<1000)
         XCTAssertTrue(answer("Range: bytes=1000-")!.head.hasPrefix("HTTP/1.1 416"))
         XCTAssertEqual(answer("", "HEAD")?.bytes, 0..<0)

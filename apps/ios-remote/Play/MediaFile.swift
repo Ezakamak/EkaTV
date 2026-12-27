@@ -17,15 +17,17 @@ struct MediaFile {
 
     private init(_ url: URL, title: String, kind: Renderer.Kind, mime: String, duration: Double = 0, picture: CGImage? = nil) throws {
         guard let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > 0 else { throw Failure() }
-        (self.url, self.title, self.kind, self.mime, self.size, self.duration, self.picture) = (url, title, kind, mime, size, duration, picture)
+        (self.url, self.title, self.kind, self.mime, self.size, self.duration, self.picture) = (url, title, kind, mime, size, duration.isFinite ? duration : 0, picture)
     }
 
     static let folder = FileManager.default.temporaryDirectory.appending(path: "oynat", directoryHint: .isDirectory)
 
-    /// Önceki oturumdan kalan geçici dosyaları siler.
-    static func clean() {
-        try? FileManager.default.removeItem(at: folder)
+    /// Verilenden başka bütün geçici dosyaları siler; önceki oturumdan kalan da buradadır.
+    static func clean(keeping file: URL? = nil) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for old in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] where old.lastPathComponent != file?.lastPathComponent {
+            try? FileManager.default.removeItem(at: old)
+        }
     }
 
     private static func place(_ type: String) -> URL { folder.appending(path: UUID().uuidString + "." + type) }
@@ -45,6 +47,12 @@ struct MediaFile {
         let opened = file.startAccessingSecurityScopedResource()
         defer { if opened { file.stopAccessingSecurityScopedResource() } }
         let title = file.deletingPathExtension().lastPathComponent, type = UTType(filenameExtension: file.pathExtension) ?? .data
+        // iOS bunları açamaz ama televizyon açar; oldukları gibi verilir.
+        if let mime = ["avi": "video/x-msvideo", "mkv": "video/x-mkv"][file.pathExtension.lowercased()] {
+            let copy = place(file.pathExtension.lowercased())
+            try FileManager.default.copyItem(at: file, to: copy)
+            return try MediaFile(copy, title: title, kind: .video, mime: mime)
+        }
         if type.conforms(to: .image) { return try photo(Data(contentsOf: file)) }
         if type.conforms(to: .audio) { return try await music(file, title: title, progress: progress) }
         return try await video(file, title: title, progress: progress)
@@ -73,18 +81,20 @@ struct MediaFile {
     }
 
     static func video(_ file: URL, title: String, progress: @escaping @MainActor (Double) -> Void) async throws -> MediaFile {
-        let asset = AVURLAsset(url: file), seconds = try await asset.load(.duration).seconds
+        let asset = AVURLAsset(url: file), length = try await asset.load(.duration), seconds = length.seconds
         guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw Failure() }
-        let (formats, size, rate) = try await track.load(.formatDescriptions, .naturalSize, .nominalFrameRate)
-        let fits = formats.allSatisfy { $0.mediaSubType == .h264 } && max(size.width, size.height) <= 1920 && min(size.width, size.height) <= 1080 && rate < 31
+        let (formats, size, rate, turn) = try await track.load(.formatDescriptions, .naturalSize, .nominalFrameRate, .preferredTransform)
+        let sounds = try await asset.loadTracks(withMediaType: .audio), voices = try await sounds.first?.load(.formatDescriptions) ?? []
+        // Televizyon dönüş bilgisine bakmaz; F8000 yüksekliği 20'nin katı olmayan videoyu açmaz.
+        let fits = formats.allSatisfy { $0.mediaSubType == .h264 } && turn.isIdentity && size.width <= 1920 && size.height <= 1080 && Int(size.height) % 20 == 0 && rate < 31
+            && sounds.count < 2 && voices.allSatisfy { $0.mediaSubType.rawValue == kAudioFormatMPEG4AAC }
         let url = place("mp4")
         // Çevirme uzun sürer; televizyonun zaten açabildiği video yalnız yeniden paketlenir.
         let kept: Void? = fits ? try? await export(asset, AVAssetExportPresetPassthrough, to: url, .mp4, progress: progress) : nil
         if kept == nil {
             try? FileManager.default.removeItem(at: url)
-            let slower = rate < 31 ? nil : try await AVMutableVideoComposition.videoComposition(withPropertiesOf: asset)
-            slower?.frameDuration = CMTime(value: 1, timescale: 30)
-            try await export(asset, AVAssetExportPreset1920x1080, to: url, .mp4, composition: slower, progress: progress)
+            let plain = turn.isIdentity && rate < 31 && size.width * 9 == size.height * 16
+            try await export(asset, AVAssetExportPreset1920x1080, to: url, .mp4, composition: plain ? nil : canvas(track, size, turn, rate, length), progress: progress)
         }
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
@@ -93,8 +103,29 @@ struct MediaFile {
         return try MediaFile(url, title: title, kind: .video, mime: "video/mp4", duration: seconds, picture: picture)
     }
 
+    /// Dik, yan ya da hızlı videoyu 1920x1080 siyah tuvalin ortasına, en çok 30 kareyle yerleştirir. Renkler HDR değil, televizyonun bildiği BT.709 olur.
+    private static func canvas(_ track: AVAssetTrack, _ size: CGSize, _ turn: CGAffineTransform, _ rate: Float, _ length: CMTime) -> AVVideoComposition {
+        let shown = CGRect(origin: .zero, size: size).applying(turn), scale = min(1920 / shown.width, 1080 / shown.height)
+        let layer = AVMutableVideoCompositionLayerInstruction(assetTrack: track)
+        layer.setTransform(turn.concatenating(CGAffineTransform(translationX: -shown.minX, y: -shown.minY)).concatenating(CGAffineTransform(scaleX: scale, y: scale))
+            .concatenating(CGAffineTransform(translationX: (1920 - shown.width * scale) / 2, y: (1080 - shown.height * scale) / 2)), at: .zero)
+        let whole = AVMutableVideoCompositionInstruction()
+        whole.timeRange = CMTimeRange(start: .zero, duration: length)
+        whole.layerInstructions = [layer]
+        let made = AVMutableVideoComposition()
+        made.instructions = [whole]
+        made.renderSize = CGSize(width: 1920, height: 1080)
+        made.frameDuration = rate > 1 && rate < 31 ? CMTime(seconds: 1 / Double(rate), preferredTimescale: 60_000) : CMTime(value: 1, timescale: 30)
+        made.colorPrimaries = AVVideoColorPrimaries_ITU_R_709_2
+        made.colorTransferFunction = AVVideoTransferFunction_ITU_R_709_2
+        made.colorYCbCrMatrix = AVVideoYCbCrMatrix_ITU_R_709_2
+        return made
+    }
+
     private static func export(_ asset: AVAsset, _ preset: String, to url: URL, _ type: AVFileType, composition: AVVideoComposition? = nil,
                                progress: @escaping @MainActor (Double) -> Void) async throws {
+        // İptal edilmiş işte cancelExport başlamadan önce çağrılmış olur ve etkisiz kalabilir.
+        try Task.checkCancellation()
         guard let session = AVAssetExportSession(asset: asset, presetName: preset) else { throw Failure() }
         session.outputURL = url
         session.outputFileType = type

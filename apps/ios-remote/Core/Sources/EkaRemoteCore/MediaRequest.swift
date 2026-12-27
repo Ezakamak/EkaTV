@@ -23,7 +23,7 @@ public struct MediaRequest {
             guard from < size, to >= from else {
                 return Answer(head: "HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */\(size)\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", bytes: 0..<0)
             }
-            bytes = from..<min(to + 1, size)
+            bytes = from..<min(to, size - 1) + 1
             status = "206 Partial Content"
             place = "Content-Range: bytes \(bytes.lowerBound)-\(bytes.upperBound - 1)/\(size)\r\n"
         }
