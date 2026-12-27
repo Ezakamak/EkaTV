@@ -16,8 +16,8 @@ struct ConnectionView: View {
             PageHeader(title: model.practice == nil ? model.name : "Sanal televizyon", close: { dismiss() }, edit: model.practice == nil ? startRenaming : nil)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Television(status: model.status, practice: model.practice).padding(.top, 28)
-                    Text(title).font(.system(size: 27, weight: .bold)).padding(.top, 30).accessibilityAddTraits(.isHeader)
+                    Television(status: model.status, practice: model.practice, height: model.status == .unreachable ? 104 : 204).padding(.top, model.status == .unreachable ? 14 : 28)
+                    Text(title).font(.system(size: 27, weight: .bold)).padding(.top, model.status == .unreachable ? 20 : 30).accessibilityAddTraits(.isHeader)
                     Text(text).foregroundStyle(Color(hex: 0xC3C9D2)).lineSpacing(3).padding(.top, 8)
                     if model.status == .unreachable { checks.padding(.top, 18) }
                     if model.status.busy || model.status == .waitingForApproval {
@@ -174,6 +174,8 @@ struct ConnectionView: View {
 private struct Television: View {
     let status: RemoteModel.Status
     let practice: PracticeTV?
+    /// Alttaki denetim listesi görünsün diye ulaşılamayınca küçülür.
+    let height: CGFloat
 
     var body: some View {
         VStack(spacing: 0) {
@@ -188,11 +190,11 @@ private struct Television: View {
             .padding(7)
             .background(LinearGradient(colors: [Color(hex: 0x4A505B), Color(hex: 0x2A2E35)], startPoint: .top, endPoint: .bottom),
                         in: RoundedRectangle(cornerRadius: 10))
-            .frame(height: 204)
-            Rectangle().fill(Color(hex: 0x2A2E35)).frame(width: 92, height: 16)
-            UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4).fill(Color(hex: 0x4A505B)).frame(width: 176, height: 7)
+            .frame(height: height)
+            Rectangle().fill(Color(hex: 0x2A2E35)).frame(width: height * 0.45, height: height * 0.08)
+            UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4).fill(Color(hex: 0x4A505B)).frame(width: height * 0.86, height: 7)
         }
-        .frame(maxWidth: 360)
+        .frame(maxWidth: height * 1.76)
         .frame(maxWidth: .infinity)
         .accessibilityHidden(true)
     }
