@@ -39,6 +39,23 @@ final class MirrorTests: XCTestCase {
         XCTAssertLessThan(delays.last ?? 99, 2.2, text)
     }
 
+    /// Ses, akışla aynı kuyrukta kodlanır; işlemcinin küçük bir payını almalı.
+    func testSoundEncodingLeavesRoom() throws {
+        let sound = try XCTUnwrap(SoundEncoder(.mp2)), begun = MirrorStream.now()
+        var packets = 0
+        sound.onPacket = { _, _ in packets += 1 }
+        for piece in 0..<200 {
+            sound.add((0..<2400).flatMap { index -> [Int16] in
+                let value = Int16(8000 * sin(Double(piece * 2400 + index) * 0.0576))
+                return [value, value]
+            }, at: Int64(piece * 2400), now: begun)
+        }
+        let spent = MirrorStream.now() - begun
+        print(String(format: "yansıt: 10 sn ses %.2f sn'de kodlandı, %d paket", spent, packets))
+        XCTAssertGreaterThan(packets, 400)
+        XCTAssertLessThan(spent, 2)
+    }
+
     @MainActor
     func testSystemBroadcastButtonIsFound() throws {
         let button = try XCTUnwrap(BroadcastPicker.button(in: BroadcastPicker.shared.view), "iOS'un yayın düğmesi bulunamadı")

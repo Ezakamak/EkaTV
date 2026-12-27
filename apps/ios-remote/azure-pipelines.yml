@@ -52,8 +52,9 @@ stages:
                   xcrun simctl status_bar "$UDID" override --time 21:41 --batteryLevel 100 --wifiBars 3 || true
                   set +e
                   YALNIZ=(); if [ "${{ parameters.yalnizYansitma }}" = "True" ]; then YALNIZ=(-only-testing:EkaTVMirrorTests); fi
+                  # Ses kodlayıcısı gerçek zamanlıdır; telefondaki gibi hızlandırılmış derlenmezse akışı tıkar.
                   xcodebuild test -project EkaTVRemote.xcodeproj -scheme EkaTVRemote -destination "platform=iOS Simulator,id=$UDID" ${YALNIZ[@]+"${YALNIZ[@]}"} \
-                    -derivedDataPath build/dd -resultBundlePath build/sonuc.xcresult CODE_SIGNING_ALLOWED=NO > build/logs/test.log 2>&1
+                    -derivedDataPath build/dd -resultBundlePath build/sonuc.xcresult CODE_SIGNING_ALLOWED=NO SWIFT_OPTIMIZATION_LEVEL=-O > build/logs/test.log 2>&1
                   RESULT=$?
                   grep -nE "error:|warning: .*(App|Mirror|Shared)/|Test Case.*(passed|failed)|TEST (SUCCEEDED|FAILED|BUILD)|yansıt:" build/logs/test.log | head -90
                   mkdir -p build/logs/ekran
