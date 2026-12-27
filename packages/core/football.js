@@ -151,7 +151,7 @@ EKA.football = (function () {
     if (/POSTPONED/.test(n)) { return status('off', 'Ertelendi'); }
     if (/CANCELL?ED/.test(n)) { return status('off', 'İptal'); }
     if (/ABANDONED/.test(n)) { return status('off', 'Yarıda kaldı'); }
-    if (/SUSPENDED|INTERRUPTED/.test(n)) { return status('off', 'Durduruldu'); }
+    if (/SUSPENDED|INTERRUPTED/.test(n)) { return status('half', 'Durduruldu'); }
     if (/FORFEIT|WALKOVER/.test(n)) { return status('off', 'Hükmen'); }
     if (t.state === 'pre') { return status('pre', /DELAYED/.test(n) ? 'Gecikti' : ''); }
     if (t.state === 'in' && /HALFTIME|END_OF|END_PERIOD/.test(n)) { return status('half', n === 'STATUS_HALFTIME' ? 'Devre arası' : 'Ara'); }
@@ -313,7 +313,7 @@ EKA.football = (function () {
   /* Sonu öğrenilememiş maç: başlama saati geçmiş ama yeni haber yok, ya da saatlerdir "sürüyor". */
   function lost(m, now) {
     if (!m.timeKnown) { return lastDay(m) < dayOf(now); }
-    return m.state === 'pre' ? now - m.time > 5 * MIN && !recent(m, now) : on(m) && now - m.time > 5 * HOUR;
+    return m.state === 'pre' ? now - m.time > 150 * MIN && !recent(m, now) : on(m) && now - m.time > 5 * HOUR;
   }
   /* 6 takımın bugünkü maçı, 5 süren maç, 4 bugünkü, 2 takımın sıradaki maçı, 1 bilinen başka maç, 0 gösterme */
   function rank(m, key, now) {
@@ -344,7 +344,8 @@ EKA.football = (function () {
     var list = sort(matches, key, now);
     if (list.length && list[0].state !== 'done' && rank(list[0], key, now) === 6) { return list[0]; }
     for (var i = 0; i < list.length; i += 1) { if (on(list[i]) && !stale(list[i], now)) { return list[i]; } }
-    return list.length && rank(list[0], key, now) > 1 ? list[0] : null;
+    /* Takım seçilmediyse en yakın bilinen maç da olur; takip edilen takımın yerine başkasınınki konmaz. */
+    return list.length && (!key || rank(list[0], key, now) > 1) ? list[0] : null;
   }
   /*
    * Yeni cevabı eskisinin üstüne yazar; r: cevabı getiren istek (plan). Listede artık olmayan, yani başka güne alınmış maç

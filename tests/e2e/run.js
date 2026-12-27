@@ -347,7 +347,7 @@ Object.assign(tests, {
     assert.ok(await shown(page, 'panel'), 'önce tür listesine döner');
     assert.ok(!(await shown(page, 'lbar')));
     await press(page, 'Backspace', 'Backspace');
-    assert.strictEqual(await text(page, '#home .tile.focus'), 'Deneme Kanalı 11', 'favori yokken listenin başı önerilir');
+    assert.strictEqual(await text(page, '#home .tile.focus'), 'Deneme Kanalı 55', 'odak izlenen kanaldadır');
     assert.deepStrictEqual(page.errors, []);
   },
   async 'ana: logo eksikse yazılı kart kalır, uzun addan numara düşer'() {
@@ -359,12 +359,14 @@ Object.assign(tests, {
     assert.strictEqual(await text(page, '#home .tile.focus'), 'Deneme Kanalı 55');
     await page.evaluate(() => {
       const D = window.EKA.data;
-      window.EKA.logos.file = (n) => (n === 'Deneme Kanalı 7' ? 'yok.png' : 'assets/icon_106x87.png');
-      D.toggleFav(D.all()[4]); D.toggleFav(D.all()[5]); D.toggleFav(D.all()[6]);
+      window.EKA.logos.file = (n) => (n === 'Deneme Kanalı 42' ? 'yok.png' : 'assets/icon_106x87.png');
+      [40, 41, 42, 43, 44, 45].forEach((i) => D.toggleFav(D.all()[i]));
       window.EKA.app.go('live'); window.EKA.app.go('home');
     });
-    assert.strictEqual(await text(page, '#home .tile.focus .tcap'), 'Deneme Kanalı 6');
-    await page.waitForFunction(() => document.querySelectorAll('#home .tile .tname').length && document.querySelector('#home .tile .tname').textContent === 'Deneme Kanalı 7', null, { timeout: 5000 });
+    for (let i = 0; i < 12; i++) await press(page, 'ArrowLeft');
+    await press(page, 'ArrowRight');
+    assert.strictEqual(await text(page, '#home .tile.focus .tcap'), 'Deneme Kanalı 41');
+    await page.waitForFunction(() => [...document.querySelectorAll('.hrow.shown')[0].querySelectorAll('.tname')].some((n) => n.textContent === 'Deneme Kanalı 42'), null, { timeout: 5000 });
     await press(page, 'Enter');
     assert.ok((await page.evaluate(() => document.getElementById('banner').className)).includes('haslogo'));
     assert.deepStrictEqual(page.errors, []);
@@ -374,7 +376,9 @@ Object.assign(tests, {
     await press(page, 'Backspace');
     await shot(page, '23-ana-ekran-bos');
     assert.strictEqual(await text(page, '#home .hrow.shown .hhead'), 'Kanallar');
-    assert.strictEqual(await text(page, '#home .focus'), 'Deneme Kanalı 11');
+    assert.strictEqual(await text(page, '#home .focus'), 'Deneme Kanalı 55', 'odak izlenen kanaldadır');
+    for (let i = 0; i < 4; i++) await press(page, 'ArrowLeft');
+    assert.strictEqual(await text(page, '#home .focus'), 'Deneme Kanalı 11', 'favori yokken listenin başı önerilir');
     for (let i = 0; i < 6; i++) await press(page, 'ArrowDown');
     assert.strictEqual(await page.evaluate(() => document.querySelectorAll('#home .focus').length), 1);
     for (let i = 0; i < 9; i++) await press(page, 'ArrowUp', 'ArrowRight');
@@ -434,7 +438,7 @@ Object.assign(tests, {
     await press(page, 'Enter');
     assert.strictEqual(await page.evaluate(() => window.EKA.data.named().length), 496);
     assert.ok(!(await shown(page, 'cclock')));
-    await press(page, 'Backspace');
+    await press(page, 'Backspace', 'Backspace');
     assert.ok(/^\d\d:\d\d$/.test(await text(page, '#cclock')) && await shown(page, 'cclock'));
     await press(page, 'Backspace');
     assert.ok(!(await shown(page, 'cclock')));
@@ -532,21 +536,22 @@ Object.assign(tests, {
     await press(page, 't');
     await toRow(page, 'Hava durumu');
     await press(page, 'Enter');
-    assert.strictEqual(await text(page, '#settings .row.focus'), 'Kapalı');
-    await press(page, ...Array(7).fill('ArrowDown'));
+    assert.ok((await text(page, '#settings .row.focus')).startsWith('İstanbul'), 'ilk seçim en kalabalık ilden başlar');
+    for (let i = 0; i < 60 && !(await text(page, '#settings .row.focus')).startsWith('Ankara'); i += 1) await press(page, 'ArrowUp');
     await shot(page, '30-il');
     await press(page, 'Enter');
     assert.strictEqual(await text(page, '#settings .row.focus'), 'AnkaraHava durumu');
-    await press(page, 'Backspace', 'Backspace');
+    await press(page, 'Backspace');
+    assert.ok(await shown(page, 'home'), 'ayarlar geldiği ekrana döner');
     await page.waitForFunction(() => document.getElementById('hdate').textContent.includes('12° Yağmurlu'));
     /* Giden adreste ilin koordinatından başka kullanıcıya ait bir şey yoktur. */
     assert.strictEqual(page.weather, 'http://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
-      '&timezone=Europe%2FIstanbul&forecast_days=7&latitude=39.92&longitude=32.85');
+      '&timezone=Europe%2FIstanbul&forecast_days=3&latitude=39.92&longitude=32.85');
     await shot(page, '31-hava');
     page.weatherDown = true;
     await press(page, 't');
     await toRow(page, 'Hava durumu');
-    await press(page, 'Enter', 'ArrowDown', 'Enter', 'Backspace', 'Backspace');
+    await press(page, 'Enter', 'ArrowDown', 'Enter', 'Backspace');
     await page.waitForFunction(() => window.EKA.weather.note().includes('500'));
     assert.ok(!/°/.test(await text(page, '#hdate')), 'başka ilin değeri gösterilmez');
     assert.deepStrictEqual(page.errors, []);

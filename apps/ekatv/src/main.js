@@ -5,6 +5,8 @@ EKA.VERSION = '{{version}}';
 EKA.app = (function () {
   var screens = {};
   var active = null;
+  var before = '';           // şimdiki ekrandan önceki
+  var current = '';
   var via = null;
   var loading = true;
   var top = null;            // açık menü ya da soru; tuşlar önce ona gider
@@ -17,6 +19,8 @@ EKA.app = (function () {
     if (name !== 'home' && name !== 'reader' && EKA.orsay.music.active()) { EKA.orsay.music.stop(resumed); }
     if (active) { active.close(); }
     active = next;
+    before = current;
+    current = name;
     active.open(arg);
   }
   /* modal(h): h öne geçer. modal(null, h): yalnız h öndeyse kapanır. */
@@ -39,6 +43,8 @@ EKA.app = (function () {
       EKA.channelMenu.init();
     },
     go: go,
+    /* Ayarlar geldiği yere döner. */
+    before: function () { return before; },
     /* Haber ve maçların göründüğü ekranlar. */
     reading: function () { return active === screens.home || active === screens.reader; },
     /* Tam ekran veya soldaki panel açıkken bilgi paneli çizilmez. */
@@ -67,6 +73,12 @@ EKA.main = (function () {
     var r = EKA.journal.guard(id, fn);
     if (!r.ok) { EKA.log.add(id + ': ' + r.error); }
   }
+  /* Saklanan cevap başka bir sürümden kalmış ve okunamıyorsa atılır; açılışı durdurmaz. */
+  function recall(key, init) {
+    if (EKA.util.attempt(init).ok) { return; }
+    EKA.cache.set(key, null);
+    init();
+  }
   function prepare() {
     safely('acilis.tuslar', O.keys.registerDefault);
     safely('acilis.ses', O.system.volumeBanner);
@@ -75,11 +87,15 @@ EKA.main = (function () {
   function boot() {
     window.onerror = onError;
     EKA.store = O.system.openStore();
+    EKA.cache = O.system.openStore('onbellek');
+    /* 0.6.0 bunları ayarların dosyasında tutuyordu. */
+    var moved = ['news', 'matches', 'weather', 'skew'];
+    for (var i = 0; i < moved.length; i += 1) { if (EKA.store.get(moved[i]) !== null) { EKA.store.set(moved[i], undefined); } }
     EKA.journal = new EKA.Journal(EKA.store);
     EKA.data.init();
-    EKA.weather.init();
-    EKA.news.init();
-    EKA.matches.init();
+    recall('weather', EKA.weather.init);
+    recall('news', EKA.news.init);
+    recall('matches', EKA.matches.init);
     EKA.matches.onEvent = EKA.live.score;
     EKA.festive.apply();
     EKA.reminders.init();

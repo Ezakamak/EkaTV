@@ -24,13 +24,16 @@ doğrulandıktan sonra eklendi; yayını kapatmaz, bütün ekranlarını saydam 
 - **`srcctl=n`.** `y` olduğunda televizyon açılışta yayını bırakıp medya kaynağına geçer.
 - **Geri okuyarak doğrulama.** `tune` başarı bildirse bile aktif kanal hedefe dönmeden sonuç "geçti" olmaz.
 - **Yedekli yöntemler.** Liste: SEF, sonra webapis. Kanal: webapis, SEF, eski eklenti. Hangisinin çalıştığı raporlanır.
+- **İki dosya.** Her kayıt dosyayı baştan yazar. Ayarlar ve favoriler küçük dosyada, haber, maç ve hava `onbellek.json`'dadır. Yazarken
+  elektrik kesilirse açılışta alınan yedek kullanılır.
 - **Kara kutu.** Riskli çağrıdan önce diske iz yazılır. Televizyon donarsa sonraki açılışta o adım yazılır ve atlanır.
 - **Simülatör API düzeyinde.** Tarayıcıda gerçek `platform-orsay` kodu çalışır, yalnızca Samsung nesneleri sahtedir. TV
   paketinde sahte kanal bulunması derlemeyi durdurur.
 - **Exit engellenmez, ses tuşları kaydedilmez.** Ses her zaman televizyondadır. Çıkışta pencere ve kaynak geri yüklenir.
-- **Ağ istekleri seyrek ve kendi kaynağından.** Haber, maç ve hava cevapları saklanır, kaynak başına süre ve günlük sınır vardır.
+- **Ağ istekleri seyrek ve kendi kaynağından.** Haber, maç ve hava cevapları saklanır, her kaynağın bekleme süresi vardır; haberlerde günlük
+  sınır da bulunur.
   Çözülemeyen cevapta ekrana hiçbir şey yazılmaz; eskimiş skor canlı gibi görünmez.
 - **Hareketli süs en önde durur.** Eski WebKit, hareketli bir katmandan sonra çizilen her konumlu kutuyu ayrı belleğe alır. Lamba,
-  maytap ve kar bu yüzden `#home` içinde en sondadır. Kar kendi hızını ölçer, televizyon zorlanırsa azalır.
+  maytap ve kar bu yüzden `#home` içinde en sondadır; kartların büyümesi de geçişsizdir. Kar kendi hızını ölçer, televizyon zorlanırsa azalır.
 - **Müzik yayını durdurur.** Televizyonda tek oynatıcı var; çalarken kaynak MEDIA olur, her çıkış yolunda yayın kaynağı geri alınır.
 - **Sanal liste.** Kaç kanal olursa olsun DOM'da görünen satır kadar düğüm durur.

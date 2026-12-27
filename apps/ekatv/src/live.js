@@ -38,9 +38,19 @@ EKA.live = (function () {
     ui.clear(node.score);
     node.score.appendChild(ui.el('div', 'stitle', ev.type === 'goal' ? 'Gol' : (ev.type === 'start' ? 'Maç başladı' : 'Maç bitti')));
     node.score.appendChild(ui.el('div', 'sline', v.home.name + '  ' + (v.hs === null ? 0 : v.hs) + ' - ' + (v.as === null ? 0 : v.as) + '  ' + v.away.name));
-    if (ev.type === 'goal' && v.status) { node.score.appendChild(ui.el('div', 'small', v.status)); }
+    var more = detail(ev, v);
+    if (more) { node.score.appendChild(ui.el('div', 'small', more)); }
     show(node.score, true);
     later('score', function () { show(node.score, false); }, 10000);
+  }
+
+  /* Golün kendi dakikası ve atan; kaynak daha yazmadıysa maçın dakikası. Penaltılarla biten maçta penaltılar. */
+  function detail(ev, v) {
+    var g = null;
+    if (ev.type === 'end') { return v.pens ? 'Penaltılar ' + v.pens[0] + ' - ' + v.pens[1] : ''; }
+    if (ev.type !== 'goal') { return ''; }
+    for (var i = 0; i < v.goals.length; i += 1) { if (v.goals[i].side === ev.side) { g = v.goals[i]; } }
+    return g && g.minute ? g.minute + '. dakika' + (g.name ? ', ' + g.name : '') : v.status;
   }
 
   /* Televizyona sor, sonucu listedeki kayda bağla. Müzik çalarken yayın kaynağı kapalıdır, cevap anlamsız olur. */
@@ -110,7 +120,7 @@ EKA.live = (function () {
     ui.setText(node.bname, D.title(c));
     logo(EKA.logos.file(D.name(c)));
     info('');
-    ui.setText(node.bclock, EKA.util.clock(new Date()));
+    ui.setText(node.bclock, EKA.util.clock(EKA.net.wall()));
     show(node.bbar, false);
     show(node.banner, true);
     clearTimeout(timers.program);
@@ -175,7 +185,7 @@ EKA.live = (function () {
   /* Köşedeki saat yalnız tam ekran yayında ve ayar açıksa görünür. */
   function corner() {
     var on = D.setting('clock') && !EKA.app.covers();
-    if (on) { ui.setText(node.cclock, EKA.util.clock(new Date())); }
+    if (on) { ui.setText(node.cclock, EKA.util.clock(EKA.net.wall())); }
     show(node.cclock, on);
   }
   var screen = {

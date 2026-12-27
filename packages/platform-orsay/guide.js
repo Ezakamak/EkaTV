@@ -2,7 +2,7 @@
  * "Şimdi / sonra": program bilgisi yalnız televizyonun kendisinden gelir, dış servis yoktur.
  *   1) Açık kanal: SEF 'TV' eklentisi. Bilgi (EIT) kanal açıldıktan saniyeler sonra gelir; süreli yeniden denenir.
  *   2) Diğer kanallar ve 1 boşsa: televizyonun UPnP servisi, YALNIZ GetCurrentProgramInformationURL (salt okunur).
- * Kaynaklar ve doğrulanmamış kısımlar: NOT.md. Kayıt, kanal düzenleme ve ayar çağrısı yoktur, eklenmemelidir.
+ * Kaynaklar ve doğrulanmamış kısımlar: docs/research/01-channel-window-api.md. Kayıt, kanal düzenleme ve ayar çağrısı yoktur, eklenmemelidir.
  *
  * Sonuç: { now: {title, start, end} | null, next: {title, start, end} | null, source: 'tv' | 'upnp' } ya da null.
  * start/end epoch milisaniyedir; televizyon güvenilir saat vermediyse null olur, tahmin edilmez.
@@ -74,15 +74,14 @@ EKA.orsay.guide = (function () {
   }
 
   /* ---- 1. yol: televizyon eklentisi ---- */
-  /* Her yöntemin ilk çağrısı kara kutuya yazılır; televizyonu bir kez donduran yöntem bir daha çağrılmaz. */
   function call(plugin, method, a, b) {
-    var id = 'rehber.' + method;
-    var run = function () {
-      if (b !== undefined) { return P.exec(plugin, method, a, b); }
-      return a !== undefined ? P.exec(plugin, method, a) : P.exec(plugin, method);
-    };
+    if (b !== undefined) { return P.exec(plugin, method, a, b); }
+    return a !== undefined ? P.exec(plugin, method, a) : P.exec(plugin, method);
+  }
+  /* Bir yolun ilk kullanımı bir bütün olarak kara kutuya yazılır; televizyonu bir kez donduran yol bir daha denenmez. */
+  function guarded(id, run) {
     if (tested[id] || !EKA.journal) { return run(); }
-    if (EKA.journal.hasCrashed(id)) { throw new Error(method + ' önceki açılışta dondu'); }
+    if (EKA.journal.hasCrashed(id)) { throw new Error(id + ' önceki açılışta dondu'); }
     var r = EKA.journal.guard(id, run);
     if (!r.ok) { throw new Error(r.error); }
     tested[id] = true;
@@ -164,7 +163,7 @@ EKA.orsay.guide = (function () {
       if (!isActive(channel)) { drop(j); return; }
       j.last = ms();
       j.n += 1;
-      var r = EKA.util.attempt(readPlugin);
+      var r = EKA.util.attempt(function () { return guarded('rehber.oku', readPlugin); });
       if (!r.ok) { note(r.error); j.n = j.times.length; }
       var fresh = r.ok ? r.value : null;
       if (fresh) { j.value = fresh; }
@@ -212,6 +211,7 @@ EKA.orsay.guide = (function () {
       clearTimeout(timer);
       xhr.onreadystatechange = null;
       EKA.util.attempt(function () { xhr.abort(); });
+      EKA.net.free(xhr);
       cb(text ? '' : error, text);
     }
     var r = EKA.util.attempt(function () {
@@ -255,7 +255,7 @@ EKA.orsay.guide = (function () {
   }
   function download(cb) {
     var action = 'GetCurrentProgramInformationURL';
-    var ip = EKA.util.attempt(address);
+    var ip = EKA.util.attempt(function () { return guarded('rehber.adres', address); });
     if (!ip.ok) { cb(ip.error); return; }
     http('http://' + ip.value + ':' + PORT + CONTROL, envelope(action), action, /<\/[\w]+:Envelope>/, function (err, text) {
       var result = field(text, 'Result');

@@ -204,7 +204,7 @@ def aksam_dali(px, guc=0.25, lamba=0.34):
     kar = kisit((np.minimum(np.minimum(r, g), b) - 0.22) * 5)
     bas = (1.15 * guc / (1 + 0.45 * Y))[..., None]
     dal = d * bas * A3(0.90, 1.0, 1.06)
-    dal = dal * (1 - kar) + dal * A3(0.736, 0.846, 1.03) * kar
+    dal = dal * (1 - kar) + dal * A3(0.96, 1.10, 1.32) * kar
     son = dal * (1 - top) + d * bas * 1.55 * top
     son = son * (1 - sicak) + d * lamba * A3(1.0, 0.86, 0.62) * sicak
     return np.dstack([srgb(son), px[..., 3]])

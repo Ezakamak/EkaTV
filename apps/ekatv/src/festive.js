@@ -3,8 +3,8 @@ EKA.festive = (function () {
   var D = EKA.data;
   var ui = EKA.ui;
   var SONGS = [
-    { file: 'assets/muzik-1.mp3', title: 'Mutlu Yıllar', by: 'Kevin MacLeod · CC BY 4.0' },
-    { file: 'assets/muzik-2.mp3', title: 'Toz Kar', by: 'Matthew C. Wright · CC BY 4.0' }
+    { file: 'assets/muzik-1.mp3', title: 'Wish Background', by: 'Kevin MacLeod', site: 'incompetech.com' },
+    { file: 'assets/muzik-2.mp3', title: 'Powdersnow', by: 'Matthew C. Wright', site: 'matthewcwright.com' }
   ];
   /* Dallardaki lambaların ortası. Lambanın kendisi dal resminin içindedir; burada yalnız hafif bir hale titrer. */
   var LAMPS = [[34, 34], [188, 46], [50, 124], [1082, 30], [1240, 58], [1252, 128]];
@@ -18,17 +18,17 @@ EKA.festive = (function () {
     var m = d.getMonth();
     return d.getFullYear() >= 2024 && ((m === 11 && d.getDate() >= 10) || (m === 0 && d.getDate() <= 5));
   }
-  function on() { return Boolean(D.setting('festive')) && season(new Date()); }
+  function on() { return Boolean(D.setting('festive')) && season(EKA.net.wall()); }
 
   /*
    * null ya da { big, label, value, spark, near }. big: 31 Aralık 18:00 - 1 Ocak 03:00 arası büyük sayaç; spark: son dakika ve
-   * sonrası; near: 23:45 - 00:05, ekran kendiliğinden yayına dönmesin.
+   * sonrası; near: 23:30 - 00:10, ekran kendiliğinden yayına dönmesin.
    */
   function countdown(d) {
     var pad = EKA.util.pad;
     if (d.getMonth() === 0) {
       if (d.getDate() !== 1) { return null; }
-      return { big: d.getHours() < 3, label: 'Mutlu yıllar', value: String(d.getFullYear()), done: true, spark: true, near: d.getHours() === 0 && d.getMinutes() < 5 };
+      return { big: d.getHours() < 3, label: 'Mutlu yıllar', value: String(d.getFullYear()), done: true, spark: true, near: d.getHours() === 0 && d.getMinutes() < 10 };
     }
     if (d.getMonth() !== 11) { return null; }
     if (d.getDate() < 31) { return { big: false, label: 'Yeni yıla ' + (32 - d.getDate()) + ' gün' }; }
@@ -36,7 +36,7 @@ EKA.festive = (function () {
     var h = Math.floor(left / 3600);
     var m = Math.floor(left / 60) % 60;
     if (d.getHours() < 18) { return { big: false, label: 'Yeni yıla ' + Math.ceil(left / 3600) + ' saat' }; }
-    return { big: true, label: 'Yeni yıla', value: (h ? h + ':' + pad(m) : m) + ':' + pad(left % 60), spark: left <= 60, near: left <= 900 };
+    return { big: true, label: 'Yeni yıla kalan süre', value: (h ? h + ':' + pad(m) : m) + ':' + pad(left % 60), spark: left <= 60, near: left <= 1800 };
   }
 
   /* ---- Süs ---- */

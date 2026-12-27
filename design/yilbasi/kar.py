@@ -35,7 +35,7 @@ def ortu(ad, w, noktalar):
     rgb, m = isikla((taban - kal) * S, (taban + sark) * S, H, W)
     g = gaussian_filter(np.roll(m, int(1.8 * S), 0), 1.5 * S) * 0.50; g[:taban * S] = 0   # karın karta düşen gölgesi
     g *= (yumusak(0, 5, x) * yumusak(w, w - 5, x)); a = m + g * (1 - m); rgb = (rgb * m[..., None] + A3(0.02, 0.022, 0.035) * (g * (1 - m))[..., None]) / np.maximum(a, 1e-4)[..., None]
-    yaz(ad, aksam(kucult(rgb, a, S)), 64)
+    yaz(ad, aksam(kucult(rgb, a, S), 0.40, (0.94, 1.0, 1.08)), 64)
 
 
 def birikinti(ad, w=1280, h=84):

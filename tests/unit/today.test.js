@@ -41,9 +41,9 @@ function open(iso, settings, off) {
     return x;
   };
   const start = () => { for (const f of ['data', 'weather', 'news', 'matches']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'apps/ekatv/src', f + '.js'), 'utf8'), w, { filename: f }); w.EKA.data.init(); w.EKA.weather.init(); w.EKA.news.init(); w.EKA.matches.init(); };
-  const set = w.EKA.store.set;
-  w.EKA.store.set = (k, v) => { tv.writes.push(k); set(k, JSON.parse(JSON.stringify(v))); };
-  set('settings', settings || {});
+  const set = w.EKA.cache.set;
+  w.EKA.cache.set = (k, v) => { tv.writes.push(k); set(k, JSON.parse(JSON.stringify(v))); };
+  w.EKA.store.set('settings', settings || {});
   start();
   /* Her 20 saniyede bir çalışan ana döngü */
   tv.run = (ms, step) => {
@@ -319,7 +319,7 @@ test('maç: ertelenip günden düşen maç kaybolur; bozuk cevap eldekini silmez
   assert.ok(tv.EKA.matches.main());
   tv.answer = real;
   tv.empty = true;
-  tv.EKA.store.set('matches', { ...tv.EKA.store.get('matches'), tried: { 'next/gs': tv.now, 'next/tr': tv.now }, fails: {} });
+  tv.EKA.cache.set('matches', { ...tv.EKA.cache.get('matches'), tried: { 'next/gs': tv.now, 'next/tr': tv.now }, fails: {} });
   tv.restart();
   tv.run(5 * MIN, tick(tv, true));
   assert.strictEqual(tv.EKA.matches.main(), null);
@@ -362,19 +362,19 @@ function weatherTv(iso, days) {
 }
 const DAYS = [['2026-12-30', 61, 11.7, 5.2, 70], ['2026-12-31', 71, 3.4, -2.6, null], ['2027-01-01', 3, 1, -4.4, 10]];
 
-test('hava: il seçilmeden istek yok; bugün, yarın, yılbaşı gecesi', () => {
+test('hava: il seçilmeden istek yok; bugün ve yarın', () => {
   const none = open('2026-12-30T10:00:00Z');
   none.EKA.weather.update(() => {});
   same([none.hits.length, none.EKA.weather.day()], [0, null]);
   const tv = weatherTv('2026-12-30T20:50:00Z', DAYS);
   tv.EKA.weather.update(() => {});
-  assert.match(tv.hits[0], /^https:.*&daily=.*&forecast_days=7&latitude=39\.92&longitude=32\.85$/);
+  assert.match(tv.hits[0], /^https:.*&daily=.*&forecast_days=3&latitude=39\.92&longitude=32\.85$/);
   assert.strictEqual(tv.EKA.weather.text(), '11° Yağmurlu');
-  same(tv.EKA.weather.day(), { city: 'Ankara', now: '11°', sky: 'Yağmurlu', max: 12, min: 5, rain: 70, tomorrow: { max: 3, min: -3, sky: 'Karlı', rain: null }, eve: { min: -4, sky: 'Karlı' } });
+  same(tv.EKA.weather.day(), { city: 'Ankara', now: '11°', sky: 'Yağmurlu', max: 12, min: 5, rain: 70, tomorrow: { max: 3, min: -3, sky: 'Karlı', rain: null } });
   tv.now += 20 * MIN;
   same([tv.EKA.weather.day().max, tv.EKA.weather.day().tomorrow.max], [3, 1], 'gece yarısından sonra dünün tahmini bugün diye gösterilmez');
-  tv.now += 4 * H;
-  same([tv.EKA.weather.text(), tv.EKA.weather.day()], ['', null]);
+  tv.now += H;
+  same([tv.EKA.weather.text(), tv.EKA.weather.day()], ['', null], 'bir saatten eski sıcaklık şimdiki gibi gösterilmez');
 });
 
 test('hava: günlük bölüm yoksa anlık değer yine yazılır; HTTP yolu açılışlar arasında hatırlanır', () => {

@@ -89,7 +89,7 @@ EKA.listScreen = (function () {
     if (group !== null) { return 'Return: türlere dön  ·  Sarı: favori'; }
     if (TABS[tab].id === 'groups') { return 'OK: aç  ·  Türler kanal adından çıkarılır'; }
     var c = list.items[list.index];
-    if (c && !c.items && playing(c)) { return 'Tamam: listeyi kapat  ·  Yeşil: seçenekler'; }
+    if (c && !c.items && playing(c)) { return 'OK: listeyi kapat  ·  Yeşil: seçenekler'; }
     return TABS[tab].id === 'favs' ? 'Sarı: çıkar  ·  Mavi: sırasını değiştir' : 'Yeşil: seçenekler  ·  Sarı: favori  ·  Kırmızı: ara';
   }
   /* true: tuş taşımaya aitti. */

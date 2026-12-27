@@ -6,7 +6,7 @@ EKA.orsay.video = (function () {
   var P = EKA.orsay.plugins;
   var MEDIA = 43;            // televizyonun kendi oynatıcısı
   var original = null;
-  var sourceTouched = false;
+  var mine = null;           // en son bizim istediğimiz kaynak
   var rectTouched = false;
 
   function source() {
@@ -19,7 +19,7 @@ EKA.orsay.video = (function () {
 
   /* Kaynağı değiştiren herkes buradan geçer; restore() böylece geri almayı bilir. */
   function setSource(id) {
-    sourceTouched = id !== original;
+    mine = id;
     return P.exec('Window', 'SetSource', id);
   }
 
@@ -27,9 +27,9 @@ EKA.orsay.video = (function () {
   var strategies = [
     { id: 'saydam', label: 'Yalnızca saydam sayfa', run: function () { return 'çağrı yok'; } },
     { id: 'setsource', label: 'SEF SetSource(TV)', run: function () { return setSource(isTv(original) ? original : 0); } },
-    { id: 'previous', label: 'SEF SetPreviousSource', run: function () { sourceTouched = true; return P.exec('Window', 'SetPreviousSource'); } },
+    { id: 'previous', label: 'SEF SetPreviousSource', run: function () { var r = P.exec('Window', 'SetPreviousSource'); mine = source(); return r; } },
     { id: 'webapis', label: 'webapis setSource(TV)', run: function () {
-      sourceTouched = true;
+      mine = 0;
       P.webapi('tv.window').setSource({ type: 0, number: 0 }, function () {}, function () {}, 0);
       return 'gönderildi';
     } }
@@ -38,11 +38,11 @@ EKA.orsay.video = (function () {
   /* Dikdörtgen her zaman 1280x720 tasarım pikselidir. */
   var rects = [
     { id: 'webapis', label: 'webapis setRect', run: function (x, y, w, h) {
-      var mine = window.onHide;
+      var ours = window.onHide;
       var ok = P.webapi('tv.window').setRect({ left: x, top: y, width: w, height: h }, 0);
       /* setRect window.onHide'ın üzerine yazabiliyor; ikisi de çalışsın. */
       var theirs = window.onHide;
-      if (mine && theirs !== mine) { window.onHide = function () { EKA.util.attempt(theirs); mine(); }; }
+      if (ours && theirs !== ours) { window.onHide = function () { EKA.util.attempt(theirs); ours(); }; }
       return ok;
     } },
     { id: 'sef960', label: 'SEF SetScreenRect 960x540', run: function (x, y, w, h) {
@@ -70,10 +70,11 @@ EKA.orsay.video = (function () {
   function restore() {
     if (rectTouched) { resetRect(); }
     var now = source();
-    if ((sourceTouched && original !== null && now !== original) || now === MEDIA) {
+    /* İzleyen bu arada kumandadan başka kaynak seçtiyse ona dokunulmaz. */
+    if (now === MEDIA || (mine !== null && original !== null && now !== original && (now === null || now === mine))) {
       EKA.util.attempt(function () { P.exec('Window', 'SetSource', original || 0); });
     }
-    sourceTouched = false;
+    mine = null;
   }
   return {
     MEDIA: MEDIA, init: init, source: source, setSource: setSource, isTv: isTv, strategies: strategies, rects: rects, setRect: setRect, resetRect: resetRect,

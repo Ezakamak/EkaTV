@@ -11,7 +11,7 @@ no GitHub release yet, so the install command below does not work until one is p
 | EkaTV Diagnostics | Ran on a UE46F8000 |
 | Auto-start (ticker) | Does not work: `ticker=y` is refused on this European UE46F8000 |
 | iPhone installer | Installed packages on the TV from an iPhone |
-| EkaTV main app | Runs on a UE46F8000. No sound when opened from "More Apps"; pin it to the first Smart Hub screen |
+| EkaTV main app | Ran on a UE46F8000 (0.5.x). The new home screen of 0.6 is not confirmed on a TV yet. No sound when opened from "More Apps"; pin it to the first Smart Hub screen |
 | [iPhone remote](apps/ios-remote/README.md) | For 2010–2013 Samsung smart TVs. Connects to a UE46F8000 and its keys work; importing the channel list is not yet tried on a real TV |
 
 First target: **UE46F8000** (2013), firmware T-FXPDEUC-1136.0, built-in DVB-S2.

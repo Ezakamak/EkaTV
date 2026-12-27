@@ -3,6 +3,8 @@ EKA.net = (function () {
   var OFF = 600000;
   var skew = null;           // sunucu saati - televizyon saati
 
+  /* Samsung'un motoru biten isteği kendiliğinden bellekten atmıyor. */
+  function free(xhr) { EKA.util.attempt(function () { if (xhr.destroy) { xhr.destroy(); } }); }
   /* opts: { url, method, type, body, timeout, headers }. Cevap: { kind, status, text, ms, error, date, etag }; 304 -> kind 'same'. */
   function request(opts, cb) {
     var xhr = new XMLHttpRequest();
@@ -18,12 +20,12 @@ EKA.net = (function () {
       var status = 0;
       var text = '';
       EKA.util.attempt(function () { status = xhr.status; text = xhr.responseText || ''; });
-      cb({ kind: kind, status: status, text: text, ms: new Date().getTime() - start, error: extra || '', date: Date.parse(header('Date')) || null, etag: header('ETag') });
+      var r = { kind: kind, status: status, text: text, ms: new Date().getTime() - start, error: extra || '', date: Date.parse(header('Date')) || null, etag: header('ETag') };
+      if (xhr.readyState !== 4) { EKA.util.attempt(function () { xhr.abort(); }); }
+      free(xhr);
+      cb(r);
     }
-    timer = setTimeout(function () {
-      finish('timeout');
-      EKA.util.attempt(function () { xhr.abort(); });
-    }, opts.timeout || 8000);
+    timer = setTimeout(function () { finish('timeout'); }, opts.timeout || 8000);
     var r = EKA.util.attempt(function () {
       xhr.open(opts.method || 'GET', opts.url, true);
       if (opts.type) { xhr.setRequestHeader('Content-Type', opts.type); }
@@ -35,7 +37,7 @@ EKA.net = (function () {
       xhr.send(opts.body || null);
     });
     if (!r.ok) { finish('exception', r.error); }
-    return { abort: function () { finish('abort'); EKA.util.attempt(function () { xhr.abort(); }); } };
+    return { abort: function () { finish('abort'); } };
   }
   /*
    * Aynı bilginin farklı yollarını (http/https, parçalı/bütün) sırayla dener, her birini bir kez. from: geçen sefer çalışan yol.
@@ -59,11 +61,17 @@ EKA.net = (function () {
     var off = date - new Date().getTime();
     if (!date || Math.abs(off - ahead()) < OFF) { return; }
     skew = Math.abs(off) < OFF ? 0 : Math.round(off / 60000) * 60000;
-    EKA.store.set('skew', skew);
+    EKA.cache.set('skew', skew);
   }
   function ahead() {
-    if (skew === null) { skew = Number(EKA.store.get('skew')) || 0; }
+    if (skew === null) { skew = EKA.cache ? Number(EKA.cache.get('skew')) || 0 : 0; }
     return skew;
+  }
+  /* Ekrana yazılacak saat. Televizyonun saati şaşıyorsa Türkiye saati (hep UTC+3) kaynakların saatinden kurulur. */
+  function wall() {
+    if (!ahead()) { return new Date(); }
+    var t = new Date(new Date().getTime() + ahead() + 3 * 3600000);
+    return new Date(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), t.getUTCHours(), t.getUTCMinutes(), t.getUTCSeconds());
   }
   function describe(r) {
     if (r.kind === 'ok') { return 'HTTP ' + r.status + ', ' + r.ms + ' ms, ' + r.text.length + ' karakter'; }
@@ -90,7 +98,7 @@ EKA.net = (function () {
     return 'HTTP de HTTPS de başarısız: internet bağlantısı veya DNS';
   }
   return {
-    request: request, first: first, describe: describe, brief: brief, explain: explain, sync: sync, ahead: ahead,
+    request: request, first: first, describe: describe, brief: brief, explain: explain, sync: sync, ahead: ahead, wall: wall, free: free,
     now: function () { return new Date().getTime() + ahead(); }
   };
 }());

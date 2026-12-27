@@ -7,7 +7,7 @@ EKA.readerScreen = (function () {
   var FONT = 'Arial, Helvetica, sans-serif';
   var TEXT = 352;            // haber metnine kalan yer, karekodun üstü
   var SMALL = 180;           // karekodun en büyük kenarı, beyaz çerçevesi dahil
-  var LARGE = 440;
+  var LARGE = 450;           // 41 modüllük kod kenar boşluğuyla 9 px'ten 441 eder
   var WIDTH = 648;
   var QR_WAIT = 250;         // hızlı gezinirken her haberin kodu hesaplanmasın
   var node = {};
@@ -139,7 +139,7 @@ EKA.readerScreen = (function () {
     node.logo = node.channel.appendChild(ui.el('img'));
     node.cname = add(node.channel, 'rcname');
     node.act = key(node.channel, 'OK', 'kok');
-    ui.setText(key(add(box, 'rpick'), 'C', 'kc'), 'Takımını seç');
+    node.pick = key(add(box, 'rpick'), 'C', 'kc');
   }
   function badge(box) {
     var b = add(box, 'rbadge');
@@ -164,7 +164,7 @@ EKA.readerScreen = (function () {
     var m = /^(\d+(?:\+\d+)?)\. dakika/.exec(v.status);
     if (v.state === 'done') { return 'Bitti'; }
     if (v.stale) { return v.stale; }
-    if (v.state === 'half') { return 'Devre'; }
+    if (v.state === 'half') { return v.status === 'Devre arası' ? 'Devre' : v.status; }
     if (v.state !== 'pre') { return m ? m[1] + '\'' : v.status; }
     if (!v.clock) { return v.when; }
     return v.today ? v.clock : day(v).split(' ').slice(0, 2).join(' ') + '\n' + v.clock;
@@ -209,7 +209,8 @@ EKA.readerScreen = (function () {
     node.large.className = 'rlarge' + (pre && v.clock ? ' rclock' : '');
     ui.setText(node.state, scored ? v.status : (pre ? day(v) : ''));
     ui.toggle(node.state, 'rlive', v.live && scored);
-    ui.setText(node.extra, v.stale || v.until || (v.pens ? 'Penaltılar ' + v.pens[0] + ' - ' + v.pens[1] : ''));
+    ui.setText(node.extra, v.stale || v.until || (v.pens ? (scored && /^Penaltı/.test(v.status) ? '' : 'Penaltılar ') + v.pens[0] + ' - ' + v.pens[1] : ''));
+    ui.setText(node.pick, EKA.matches.team() ? 'Takımını değiştir' : 'Takımını seç');
     channel(v);
   }
   /* Aynı oyuncunun golleri tek satırda: "Yılmaz 23', 67' (pen.)" */

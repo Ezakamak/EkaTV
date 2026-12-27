@@ -8,6 +8,10 @@
 .festive #scrim { background: rgba(17, 14, 16, 0.6);
   background: -webkit-linear-gradient(top, rgba(15, 13, 16, 0.76) 0, rgba(15, 13, 16, 0.72) 78px, rgba(15, 13, 16, 0.14) 136px, rgba(17, 14, 16, 0.2) 176px, rgba(18, 14, 15, 0.64) 214px, rgba(18, 14, 15, 0.8) 262px, rgba(18, 14, 15, 0.92) 326px, rgba(18, 14, 15, 0.97) 420px, rgba(18, 14, 15, 0.98) 720px);
   background: linear-gradient(to bottom, rgba(15, 13, 16, 0.76) 0, rgba(15, 13, 16, 0.72) 78px, rgba(15, 13, 16, 0.14) 136px, rgba(17, 14, 16, 0.2) 176px, rgba(18, 14, 15, 0.64) 214px, rgba(18, 14, 15, 0.8) 262px, rgba(18, 14, 15, 0.92) 326px, rgba(18, 14, 15, 0.97) 420px, rgba(18, 14, 15, 0.98) 720px); }
+/* Büyük sayaç parlak yayında da okunsun. */
+.counting #scrim { background: rgba(17, 14, 16, 0.6);
+  background: -webkit-linear-gradient(top, rgba(15, 13, 16, 0.76) 0, rgba(15, 13, 16, 0.72) 78px, rgba(15, 13, 16, 0.56) 126px, rgba(17, 14, 16, 0.56) 176px, rgba(18, 14, 15, 0.7) 214px, rgba(18, 14, 15, 0.8) 262px, rgba(18, 14, 15, 0.92) 326px, rgba(18, 14, 15, 0.97) 420px, rgba(18, 14, 15, 0.98) 720px);
+  background: linear-gradient(to bottom, rgba(15, 13, 16, 0.76) 0, rgba(15, 13, 16, 0.72) 78px, rgba(15, 13, 16, 0.56) 126px, rgba(17, 14, 16, 0.56) 176px, rgba(18, 14, 15, 0.7) 214px, rgba(18, 14, 15, 0.8) 262px, rgba(18, 14, 15, 0.92) 326px, rgba(18, 14, 15, 0.97) 420px, rgba(18, 14, 15, 0.98) 720px); }
 
 /* ---- Sekmeler ---- */
 #hactions { position: absolute; left: 0; top: 40px; width: 1280px; height: 44px; text-align: center; white-space: nowrap; font-size: 0; }
@@ -33,11 +37,14 @@
 #hclock { height: 56px; line-height: 56px; font-size: 52px; font-weight: bold; }
 #hdate { height: 30px; line-height: 30px; color: #e4dfd8; white-space: nowrap; }
 #hleft { display: none; height: 28px; font-weight: bold; color: #ffc46b; }
-.festive #hleft { display: block; }
 
+/* Sayaç varken mesaj kutusu saatin boşalttığı yerdedir. */
+.counting ~ #toast { left: auto; right: 64px; top: 214px; }
 /* 31 Aralık akşamı: pencerenin ortasında tek büyük sayı; saat tarih satırına iner, program adı kısalır. */
 .counting #hcount { display: block; position: absolute; left: 340px; top: 98px; width: 600px; text-align: center; }
 #hclabel { font-size: 26px; line-height: 32px; font-weight: bold; color: #ffc46b; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9); }
+/* Saatler de yazılırken rakamlar program adına değmesin. */
+.hours #hcvalue { font-size: 80px; }
 #hcvalue { font-size: 104px; line-height: 104px; font-weight: bold; color: #fffaf0; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8); }
 .counting #hname { width: 430px; }
 .counting .haslogo #hname { width: 268px; }
@@ -50,10 +57,15 @@
 .hrow.shown { visibility: visible; }
 .hhead { position: absolute; left: 64px; top: 0; height: 24px; line-height: 24px; font-size: 20px; font-weight: bold; color: #c3c9d0; }
 .festive .hhead { color: #cfc7c0; }
-.tile { position: absolute; top: 38px; width: 177px; height: 108px; border-radius: 10px; background: #262b33; -webkit-transition: -webkit-transform 0.14s ease-out; transition: transform 0.14s ease-out; }
+/* Büyüme geçişsizdir: eski motor, hareket eden kutudan sonra çizilen her kartı ayrı belleğe alıyor, her tuşta kırktan fazla. */
+.tile { position: absolute; top: 38px; width: 177px; height: 108px; border-radius: 10px; background: #262b33; }
 .festive .tile { background: #302b2d; }
 .tile.wide { width: 372px; height: 146px; }
 .tile.full { width: 762px; height: 146px; }
+/* Favoriyle karışık satırda favori sarı noktalıdır; favorilikten yeni çıkan kart ekran kapanana kadar soluk durur. */
+.tile .star { display: none; position: absolute; right: 9px; top: 9px; width: 10px; height: 10px; border-radius: 5px; background: #f2b84b; }
+.tile.fav .star { display: block; }
+.tile.gone { opacity: 0.45; }
 /* Sağ kenarda görünen parça: devamı var. */
 .tile.peek { opacity: 0.4; }
 .tile.focus { z-index: 2; background: #3a424e; -webkit-transform: scale(1.04); transform: scale(1.04); -webkit-box-shadow: 0 0 0 4px #f5f5f7; box-shadow: 0 0 0 4px #f5f5f7; }
@@ -87,11 +99,15 @@
 .goals.ev { top: 40px; } .goals.dep { top: 73px; }
 .goals { position: absolute; right: 18px; width: 60px; height: 34px; line-height: 34px; font-size: 32px; font-weight: bold; text-align: right; }
 .kick { position: absolute; right: 18px; top: 49px; font-size: 38px; line-height: 44px; font-weight: bold; }
+.dated .kick { font-size: 26px; }
+.dated .team { width: 196px; }
+.team.degrees { width: 262px; font-size: 22px; font-weight: normal; }
 .badge { display: inline-block; vertical-align: middle; width: 20px; height: 20px; margin: -4px 12px 0 0; border-radius: 10px; border: 2px solid #77726f; }
 .livedot { display: inline-block; vertical-align: middle; width: 11px; height: 11px; margin: -3px 9px 0 0; border-radius: 6px; background: #ff4d43; }
 .livetext { color: #ff9a90; font-weight: bold; }
 /* Takımının maçı oynanırken kart iki kart genişliğindedir. */
-.full .team { top: 44px; width: 238px; height: 56px; line-height: 56px; font-size: 30px; }
+.full .team { top: 44px; width: 272px; height: 56px; line-height: 56px; font-size: 30px; }
+.full .team.long { font-size: 24px; }
 .full .team.ev { left: 18px; text-align: left; }
 .full .team.dep { left: auto; right: 18px; text-align: right; }
 .full .team.dep .badge { margin: -4px 0 0 12px; }
@@ -123,8 +139,8 @@
 /* Yılın son dakikasında ve gece yarısı sayının iki yanında maytap. */
 .spark { display: none; position: absolute; top: 85px; width: 150px; height: 150px; background: url(assets/kivilcim.png) no-repeat 0 0; -webkit-animation: spark 1.3s ease-in-out infinite; animation: spark 1.3s ease-in-out infinite; }
 .sparkle .spark { display: block; }
-.spark.s1 { left: 330px; }
-.spark.s2 { left: 800px; -webkit-animation-delay: -0.6s; animation-delay: -0.6s; }
+.spark.s1 { left: 390px; }
+.spark.s2 { left: 740px; -webkit-animation-delay: -0.6s; animation-delay: -0.6s; }
 @-webkit-keyframes spark { 0% { opacity: 0.55; -webkit-transform: scale(0.86); } 50% { opacity: 1; -webkit-transform: scale(1); } 100% { opacity: 0.55; -webkit-transform: scale(0.86); } }
 @keyframes spark { 0% { opacity: 0.55; transform: scale(0.86); } 50% { opacity: 1; transform: scale(1); } 100% { opacity: 0.55; transform: scale(0.86); } }
 
@@ -152,5 +168,8 @@
 .rest #hside { bottom: 48px; }
 .rest #hclock { height: 92px; line-height: 92px; font-size: 88px; }
 .rest #hside { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8); }
+/* Saatin altındaki kar akşam gölgesine iner; yazı okunur. */
+.rest.playing #hscene { background: #0d1626 url(assets/gece.jpg) no-repeat 0 0;
+  background: -webkit-linear-gradient(top, rgba(10, 18, 36, 0) 430px, rgba(10, 18, 36, 0.6) 610px, rgba(10, 18, 36, 0.7) 720px), url(assets/gece.jpg) no-repeat 0 0; }
 .rest #hcount { top: 62px; }
 .rest .spark { top: 49px; }

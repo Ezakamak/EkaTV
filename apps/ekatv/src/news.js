@@ -14,10 +14,11 @@ EKA.news = (function () {
   var PART = { Range: 'bytes=0-11999' };
   /* ways: denenecek yollar; ilk 12 KB'ı vermeyen sunucudan bütünü istenir. BBC metni kesilmeden yazılmak zorunda. */
   var SOURCES = [
-    { id: 'bbc', name: 'BBC News Türkçe', every: 30 * MIN, ways: [{ url: 'http://feeds.bbci.co.uk/turkce/rss.xml' }, { url: 'https://feeds.bbci.co.uk/turkce/rss.xml' }] },
+    /* BBC HTTP'den de veriyor: yolda değiştirilmiş bir adres karekoda dönüşmesin. */
+    { id: 'bbc', name: 'BBC News Türkçe', every: 30 * MIN, site: /^https?:\/\/(www\.)?bbc\.(com|co\.uk)\//, ways: [{ url: 'http://feeds.bbci.co.uk/turkce/rss.xml' }, { url: 'https://feeds.bbci.co.uk/turkce/rss.xml' }] },
     { id: 'euronews', name: 'Euronews', every: HOUR, ways: [{ url: 'https://tr.euronews.com/rss', headers: PART }, { url: 'https://tr.euronews.com/rss' }] },
     /* Türkiye saatini "GMT" diye yazıyor. */
-    { id: 'cnnturk', name: 'CNN Türk', every: HOUR, summary: 400, shift: -3 * HOUR, skip: /canlı izle|hangi kanalda|ne zaman/i,
+    { id: 'cnnturk', name: 'CNN Türk', every: HOUR, summary: 400, shift: -3 * HOUR, skip: /canli izle|hangi kanalda|ne zaman|saat kacta|kac gun/,
       ways: [{ url: 'https://www.cnnturk.com/feed/rss/turkiye/news', headers: PART }, { url: 'https://www.cnnturk.com/feed/rss/turkiye/news' }] }
   ];
   var saved = { day: '', used: 0, src: {} };    // src[id]: { time, list, tag, way }
@@ -32,7 +33,7 @@ EKA.news = (function () {
 
   function on() { return EKA.data.setting('news') === true; }
   function init() {
-    var v = EKA.store.get('news');
+    var v = EKA.cache.get('news');
     if (v && v.src) { saved = v; }
     for (var i = 0; i < SOURCES.length; i += 1) {
       var id = SOURCES[i].id;
@@ -98,7 +99,7 @@ EKA.news = (function () {
     EKA.net.first(ways, mine.way, function (text) {
       /* Türkçe harf iki bayttır; başlıklar ve bağlantı kurma payıyla. */
       saved.used += Math.round(text.length * 1.1) + 5000;
-      var got = EKA.feed.parse(text.substring(0, LONGEST), { source: s.name, now: EKA.net.now(), summary: s.summary, shift: s.shift, skip: s.skip });
+      var got = EKA.feed.parse(text.substring(0, LONGEST), { source: s.name, now: EKA.net.now(), summary: s.summary, shift: s.shift, skip: s.skip, site: s.site });
       return got.length ? got.slice(0, LIMIT) : null;
     }, function () { return open && on(); }, function (r, got, way) {
       busy = false;
@@ -114,8 +115,10 @@ EKA.news = (function () {
       }
       if (got) { mine.list = got; mine.tag = r.etag; mine.way = way; }
       /* 304 ve bağlantı hatası dosyaya yazılmaz: değişen bir şey yok. */
-      if (r.kind === 'ok') { EKA.store.set('news', saved); }
+      if (r.kind === 'ok') { EKA.cache.set('news', saved); }
       tell();
+      /* Sıradaki kaynak hemen arkasından: kartlar okunurken yer değiştirmesin. */
+      if (open && !timer) { timer = setTimeout(next, 500); }
     });
   }
 

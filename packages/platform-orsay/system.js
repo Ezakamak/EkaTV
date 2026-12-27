@@ -70,8 +70,12 @@ EKA.orsay.system = (function () {
     }, 500);
   }
 
-  /* Öncelik: belgelenmiş FileSystem → localStorage → bellek. */
-  function openStore() {
+  /*
+   * Öncelik: belgelenmiş FileSystem → localStorage → bellek. name: dosyanın adı; her kayıt dosyayı baştan yazdığı için
+   * büyük ve yeniden indirilebilir veri ayrı dosyada durur. Yazarken elektrik kesilirse açılıştaki yedek kullanılır.
+   */
+  function openStore(name) {
+    name = name || 'ekatv';
     var data = {};
     var kind = 'bellek';
     var save = function () {};
@@ -81,18 +85,21 @@ EKA.orsay.system = (function () {
       var dir = id.value;
       if (!dir) { throw new Error('widget kimliği yok'); }
       if (fs.isValidCommonPath(dir) !== 1 && !fs.createCommonDir(dir)) { throw new Error('klasör açılamadı'); }
-      var path = dir + '/ekatv.json';
-      var f = fs.openCommonFile(path, 'r');
-      if (f) {
+      var path = dir + '/' + name + '.json';
+      var read = function (file) {
+        var f = fs.openCommonFile(file, 'r');
+        if (!f) { return null; }
         var text = f.readAll();
         fs.closeCommonFile(f);
-        var old = EKA.util.attempt(function () { return JSON.parse(text); });
-        if (old.ok && old.value) { data = old.value; }
-      }
-      save = function () {
-        var w = fs.openCommonFile(path, 'w');
+        return EKA.util.attempt(function () { return JSON.parse(text); }).value || null;
+      };
+      var write = function (file) {
+        var w = fs.openCommonFile(file, 'w');
         if (w) { w.writeAll(JSON.stringify(data)); fs.closeCommonFile(w); }
       };
+      data = read(path) || read(path + '.yedek') || {};
+      save = function () { write(path); };
+      write(path + '.yedek');
       data.probe = String(new Date().getTime());
       save();
       var back = fs.openCommonFile(path, 'r');
@@ -107,9 +114,9 @@ EKA.orsay.system = (function () {
     });
     if (!fsr.ok && lsr.ok) {
       kind = 'localStorage';
-      var saved = EKA.util.attempt(function () { return JSON.parse(window.localStorage.getItem('ekatv') || '{}'); });
+      var saved = EKA.util.attempt(function () { return JSON.parse(window.localStorage.getItem(name) || '{}'); });
       data = saved.ok && saved.value ? saved.value : {};
-      save = function () { window.localStorage.setItem('ekatv', JSON.stringify(data)); };
+      save = function () { window.localStorage.setItem(name, JSON.stringify(data)); };
     }
     return {
       kind: kind, fileSystem: fsr.ok ? 'var' : fsr.error, localStorage: lsr.ok ? 'var' : lsr.error,

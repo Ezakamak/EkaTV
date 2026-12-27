@@ -18,6 +18,7 @@ function load(search, app0) {
   for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), w, { filename: f });
   w.EKA.orsay.plugins.createObject = w.EKA_SIM.plugin;
   w.EKA.store = w.EKA.orsay.system.openStore();
+  w.EKA.cache = w.EKA.orsay.system.openStore('onbellek');
   w.EKA.journal = new w.EKA.Journal(w.EKA.store);
   return w;
 }

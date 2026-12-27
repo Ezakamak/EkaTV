@@ -9,6 +9,7 @@ EKA.homeScreen = (function () {
   var M = EKA.orsay.music;
   var ui = EKA.ui;
   var IDLE = 180000;                // sabit görüntü ekranda uzun kalmasın
+  var SCENE = 60000;                // müzik çalarken bu kadar sonra yalnız manzara kalır
   var QUIET = 600;                  // tuşlara basılırken gelen veri bu kadar bekler
   var CALM = 6000;                  // açık bırakılmış müzik bu kadar tuşsuz kalınca başlar
   var LEFT = 64;
@@ -16,6 +17,8 @@ EKA.homeScreen = (function () {
   var GAP = 18;
   var HEAD = 38;                    // başlıktan karta; kartın üstündeki karın payı da bunun içinde
   var BETWEEN = 22;
+  var FEW = 6;                      // bundan az favori varken ilk satır bilinen kanallarla dolar
+  var FONT = 'Arial, Helvetica, sans-serif';
   var ACTIONS = [
     { title: 'Canlı TV', run: function () { EKA.app.go('live'); } },
     { title: 'Kanallar', run: function () { EKA.app.go('list'); } },
@@ -30,6 +33,9 @@ EKA.homeScreen = (function () {
   var idle = null;
   var timers = {};
   var node = {};
+  var front = null;                 // ilk satır: { list, items, mixed }; ekran açıkken kartlar yer değiştirmez
+  var hinted = '';                  // ekrandaki ipuçlarının imzası
+  var opened = 0;                   // ana ekran kaç kez açıldı
   var wanted = false;               // izleyen müzik istiyor
   var starting = false;             // müzik başlatıldı, daha duyulmadı
   var failed = false;               // başlamadı ya da yarıda kaldı; artık yalnız tuşla denenir
@@ -71,7 +77,7 @@ EKA.homeScreen = (function () {
     ui.setText(t.cap, p || (name.length > 11 ? name : D.number(c) + (name ? '  ' + name : '')));
     ui.toggle(t.cap, 'air', Boolean(p));
   }
-  function nameOf(text) { return ui.el('div', text.length < 13 ? 'tname one' : 'tname', text); }
+  function nameOf(text) { return ui.el('div', ui.fits(text, 151, 'bold 22px ' + FONT) ? 'tname one' : 'tname', text); }
   function channelCard(c) {
     var t = ui.el('div', 'tile');
     var file = EKA.logos.file(D.name(c));
@@ -80,6 +86,7 @@ EKA.homeScreen = (function () {
       img.onerror = function () { t.replaceChild(nameOf(plain(c)), img); };
       img.src = file;
     } else { t.appendChild(nameOf(plain(c))); }
+    t.appendChild(ui.el('div', 'star'));
     t.file = file;
     t.cap = t.appendChild(ui.el('div', 'tcap'));
     caption(t, c);
@@ -102,29 +109,31 @@ EKA.homeScreen = (function () {
     n.appendChild(document.createTextNode(text));
     return n;
   }
-  /* Arma yerine iki renk; rengi bilinmeyen takımda hiç konmaz. */
+  /* Arma yerine iki renk; rengi bilinmeyen takımda gri. */
   function badge(team) {
-    if (!team.colors) { return null; }
     var b = ui.el('span', 'badge');
-    var c = team.colors;
+    var c = team.colors || ['#59616c', '#59616c'];
     b.style.background = c[0];
     b.style.background = '-webkit-linear-gradient(left, ' + c[0] + ' 50%, ' + c[1] + ' 50%)';
     return b;
   }
   function teamLine(team, cls, badgeLast) {
-    var n = ui.el('div', 'team ' + cls);
-    var b = badge(team);
-    if (b && !badgeLast) { n.appendChild(b); }
+    var n = ui.el('div', 'team ' + cls + (ui.fits(team.name, 230, 'bold 30px ' + FONT) ? '' : ' long'));
+    if (!badgeLast) { n.appendChild(badge(team)); }
     n.appendChild(document.createTextNode(team.name));
-    if (b && badgeLast) { n.appendChild(b); }
+    if (badgeLast) { n.appendChild(badge(team)); }
     return n;
   }
+  /* Bugünkü maçta saat, başka günün maçında tarih büyük yazılır: "4 Ocak" ve altta "Pazartesi 20:30". */
   function matchCard(t, x) {
     var v = x.view;
     var on = v.live || v.state === 'half';
-    var side = v.stale || v.status;
-    var foot = v.today ? v.network : (v.clock ? v.when.replace(' ' + v.clock, '') : v.when);
-    t.appendChild(line('ttop', v.league, side, on && !v.stale ? 'livetext' : ''));
+    var words = v.when.split(' ');
+    var n = /^\d/.test(v.when) ? 2 : 1;
+    var dated = v.state === 'pre' && !v.today && /^(\d|Yarın)/.test(v.when);
+    var foot = v.pens ? 'Penaltılar ' + v.pens[0] + ' - ' + v.pens[1] : (v.today ? v.network : words.slice(dated ? n : 0).join(' '));
+    ui.toggle(t, 'dated', dated);
+    t.appendChild(line('ttop', v.league, v.stale || v.status, on && !v.stale ? 'livetext' : ''));
     t.appendChild(teamLine(v.home, 'ev'));
     t.appendChild(teamLine(v.away, 'dep', x.full));
     if (v.hs !== null && x.full) {
@@ -132,14 +141,14 @@ EKA.homeScreen = (function () {
     } else if (v.hs !== null) {
       t.appendChild(ui.el('div', 'goals ev', v.hs));
       t.appendChild(ui.el('div', 'goals dep', v.as));
-    } else if (v.clock) { t.appendChild(ui.el('div', 'kick', v.clock)); }
+    } else if (dated) { t.appendChild(ui.el('div', 'kick', words.slice(0, n).join(' '))); } else if (v.clock && v.state === 'pre') { t.appendChild(ui.el('div', 'kick', v.clock)); }
     t.appendChild(line('tfoot', foot, x.more ? x.more + ' maç daha' : ''));
   }
   function weatherCard(t, w) {
-    var then = w.eve ? 'Yılbaşı gecesi ' + w.eve.sky + ', ' + w.eve.min + '°' : (w.tomorrow ? 'Yarın ' + w.tomorrow.sky + ', ' + w.tomorrow.max + '° / ' + w.tomorrow.min + '°' : '');
-    t.appendChild(line('ttop', w.city));
+    var then = w.tomorrow ? 'Yarın ' + w.tomorrow.sky.toLowerCase() + ', ' + w.tomorrow.max + '° / ' + w.tomorrow.min + '°' : '';
+    t.appendChild(line('ttop', w.city, 'Open-Meteo.com'));
     t.appendChild(ui.el('div', 'team ev', w.sky));
-    t.appendChild(ui.el('div', 'team dep', w.max + '° / ' + w.min + '°' + (w.rain ? '  ·  yağış %' + w.rain : ''))).style.fontWeight = 'normal';
+    t.appendChild(ui.el('div', 'team dep', w.max + '° / ' + w.min + '°' + (w.rain ? '  ·  yağış %' + w.rain : ''))).className += ' degrees';
     t.appendChild(ui.el('div', 'kick', w.now));
     t.appendChild(line('tfoot', then));
   }
@@ -148,19 +157,25 @@ EKA.homeScreen = (function () {
     if (x.view) { matchCard(t, x); }
     if (x.weather) { weatherCard(t, x.weather); }
     if (x.title) {
-      t.appendChild(ui.el('div', 'ttitle', ui.clip(x.title, 336, 3, 'bold 24px Arial, Helvetica, sans-serif')));
+      t.appendChild(ui.el('div', 'ttitle', ui.clip(x.title, 336, 3, 'bold 24px ' + FONT)));
       t.appendChild(line('tfoot', x.foot));
     }
     return t;
   }
-  /* Bugün satırı: takımının ya da günün maçı, haberler, hava. Sorulmamış iki şey için birer kart; seçilince kaybolurlar. */
+  function moreToday(v) {
+    var all = EKA.matches.list();
+    var n = 0;
+    for (var i = 0; i < all.length; i += 1) { if (all[i].today && all[i].id !== v.id) { n += 1; } }
+    return n;
+  }
+  /* Bugün satırı: takımının ya da günün maçı, hava, haberler. Sorulmamış iki şey için birer kart; seçilince kaybolurlar. */
   function today() {
     var out = [];
     var v = EKA.matches.main();
     var news = EKA.news.list();
     var w = EKA.weather.day();
     if (v) {
-      var more = Math.max(0, EKA.matches.list().length - 1);
+      var more = moreToday(v);
       var full = v.mine && (v.live || v.state === 'half') && v.hs !== null;
       out.push({ key: 'mac', view: v, full: full, more: more, sig: [v.id, v.state, v.live, v.status, v.stale, v.hs, v.as, v.clock, v.when, full, more].join('|'),
         run: function () { EKA.app.go('reader', { page: 'matches', id: v.id }); } });
@@ -173,12 +188,12 @@ EKA.homeScreen = (function () {
     function add(n) {
       out.push({ key: 'h' + n.link + n.title, title: n.title, foot: n.short, sig: n.short, run: function () { EKA.app.go('reader', { page: 'news', id: n.link }); } });
     }
-    for (var i = 0; i < news.length; i += 1) { add(news[i]); }
     if (w) {
       out.push({ key: 'hava', weather: w, sig: [w.city, w.now, w.sky, w.max, w.min, w.rain].join('|'), run: function () { EKA.app.go('settings', 'city'); } });
     } else if (!D.setting('city')) {
       out.push({ key: 'il', title: 'Hava için ilini seç', foot: 'Bugünün ve yarının havası', sig: '', run: function () { EKA.app.go('settings', 'city'); } });
     }
+    for (var i = 0; i < news.length; i += 1) { add(news[i]); }
     return out;
   }
 
@@ -210,7 +225,7 @@ EKA.homeScreen = (function () {
       var sig = row.sig(item);
       var t = row.cells[id];
       if (!t || t.sig !== sig) {
-        if (t) { row.node.removeChild(t); }
+        if (t) { ui.drop(t); }
         t = row.cells[id] = build(row, item);
         t.sig = sig;
         row.node.appendChild(t);
@@ -219,11 +234,12 @@ EKA.homeScreen = (function () {
       var w = width(row, item);
       t.style.left = x + 'px';
       ui.toggle(t, 'peek', x + w > RIGHT);
+      if (row.id === 'favs') { ui.toggle(t, 'fav', front.mixed && D.isFav(item)); ui.toggle(t, 'gone', !front.mixed && !D.isFav(item)); }
       ui.toggle(t, 'focus', r === at && k === row.i);
       shown[id] = true;
       x += w + GAP;
     }
-    for (var old in row.cells) { if (row.cells.hasOwnProperty(old) && !shown[old]) { row.node.removeChild(row.cells[old]); delete row.cells[old]; } }
+    for (var old in row.cells) { if (row.cells.hasOwnProperty(old) && !shown[old]) { ui.drop(row.cells[old]); delete row.cells[old]; } }
   }
   function tab(on) { for (var i = 0; i < ACTIONS.length; i += 1) { ui.toggle(rows[0].cells[i], 'focus', on && i === rows[0].i); } }
   /* from ilk görünen kartken to'nun sağ kenarı */
@@ -246,6 +262,7 @@ EKA.homeScreen = (function () {
     if (at === 0) { tab(true); return; }
     scroll(row);
     layout(at);
+    hint();
   }
   function neighbour(r, dir) {
     do { r += dir; } while (rows[r] && !rows[r].items.length);
@@ -287,11 +304,23 @@ EKA.homeScreen = (function () {
       node.hmore.style.top = 322 + rows[second].y - rows[head].y + 'px';
     }
   }
+  function indexIn(list, c) {
+    for (var i = 0; c && i < list.length; i += 1) { if (EKA.channels.same(list[i], c) === true) { return i; } }
+    return 0;
+  }
+  /* Favori azken satır bilinen kanallarla dolar. Ekran açıkken favori ekleyip çıkarmak kartları yerinden oynatmaz. */
+  function channels() {
+    if (front && front.list === D.all()) { return front.items; }
+    var items = D.favs().slice(0);
+    var more = items.length < FEW ? D.suggested() : [];
+    front = { list: D.all(), items: items, mixed: more.length > 0 };
+    for (var i = 0; i < more.length; i += 1) { if (!D.isFav(more[i])) { items.push(more[i]); } }
+    return items;
+  }
   /* Verileri okur, satırları tazeler. Odak kartın kimliğini izler; kart gittiyse yerinde kalır. */
   function fill() {
-    var favs = D.favs();
-    var fresh = [null, favs.length ? favs : D.suggested(), today(), D.recents(), D.groups()];
-    rows[1].title = favs.length ? 'Favoriler' : 'Kanallar';
+    var fresh = [null, channels(), today(), D.recents(), D.groups()];
+    rows[1].title = front.mixed ? 'Kanallar' : 'Favoriler';
     ui.setText(rows[1].head, rows[1].title);
     for (var r = 1; r < rows.length; r += 1) {
       var row = rows[r];
@@ -306,8 +335,8 @@ EKA.homeScreen = (function () {
       row.top = Math.max(0, Math.min(row.top, row.i));
       if (row.items.length) { scroll(row); }
     }
-    /* Kanal listesi ekrandan sonra gelir: tuşa basılmadıysa odak yine ilk kanaldadır. */
-    if (!touched && rows[1].items.length) { at = head = 1; }
+    /* Tuşa basılmadıysa odak izlenen kanaldadır, o satırda yoksa ilkinde. Kanal listesi ekrandan sonra gelebilir. */
+    if (!touched && rows[1].items.length) { at = head = 1; rows[1].i = indexIn(rows[1].items, EKA.live.current()); scroll(rows[1]); }
     if (!rows[at].items.length) { at = Math.max(neighbour(at, 1), 0); }
     tab(at === 0);
     place();
@@ -317,22 +346,24 @@ EKA.homeScreen = (function () {
 
   /* ---- Üst bölüm ---- */
   function put(id, value) { ui.setText(node[id], value); node[id].style.display = value === '' ? 'none' : (id === 'hfrom' || id === 'hto' ? 'inline' : 'block'); }
-  /* Logo, program ve sıradaki; program bilinmiyorsa kanal adı ve numara. Müzik çalarken parçanın künyesi. */
+  /* Logo, program ve sıradaki; program bilinmiyorsa kanal adı ve numara. Logosuz kanalda ad alt satırdadır. Müzik çalarken parçanın adı. */
   function channel() {
     var c = EKA.live.current();
-    var p = c && !M.playing() ? EKA.live.programInfo() : null;
-    var song = M.playing() ? F.song() : null;
+    var song = starting || M.playing() ? F.song() : null;
+    var p = c && !song ? EKA.live.programInfo() : null;
     var file = c && !song ? EKA.logos.file(D.name(c)) : null;
     var no = c && D.number(c) !== null ? 'Kanal ' + D.number(c) : '';
     var bar = Boolean(p && p.part !== null);
+    var next = p && p.next ? 'Sonra ' + p.next.title : '';
+    if (bar && !file) { next = plain(c) + (next ? '  ·  ' + next : ''); }
     ui.toggle(node.hnow, 'haslogo', Boolean(file));
     ui.toggle(node.hnow, 'plain', !p);
     if (file && node.hlogo.getAttribute('src') !== file) { node.hlogo.src = file; }
     put('hno', file && p ? no : '');
     put('hname', song ? song.title : (p ? p.title : (c ? plain(c) : 'Kanal bilgisi yok')));
-    put('hfrom', song ? song.by : (bar ? EKA.util.clock(new Date(p.start)) : (p ? (file ? '' : plain(c)) : no)));
+    put('hfrom', song ? 'Müzik: ' + song.by : (bar ? EKA.util.clock(new Date(p.start)) : (p ? (file ? '' : plain(c)) : no)));
     put('hto', bar ? EKA.util.clock(new Date(p.end)) : '');
-    put('hnext', song ? 'Yayın durdu. Return ile kanala dönersin.' : (p && p.next ? 'Sonra ' + p.next.title : ''));
+    put('hnext', song ? 'Yayın durdu. Return ile kanala dönersin.' : next);
     node.hbar.style.display = bar ? 'inline-block' : 'none';
     if (bar) { node.hfill.style.width = Math.round(p.part * 100) + '%'; }
     node.hprogram.style.display = node.hfrom.style.display === 'none' ? 'none' : 'block';
@@ -345,10 +376,14 @@ EKA.homeScreen = (function () {
     var r = EKA.reminders.next();
     var row = rows[at];
     var h = node.hhint;
-    ui.clear(h);
     var now = new Date().getTime();
+    var it = row.channels && (front.mixed || row.id !== 'favs') ? row.items[row.i] : null;
+    var sig = [r && r.t, r && r.t > now, it && D.isFav(it), F.on(), wanted, M.playing()].join('|');
+    if (sig === hinted) { return; }
+    hinted = sig;
+    ui.clear(h);
     if (r && r.channel && r.t > now && r.t - now < 86400000) { h.appendChild(ui.el('span', 'hint', EKA.reminders.label(r.t, now) + '  ' + (r.note || plain(r.channel)))); }
-    if (row.id === 'favs' && !D.favs().length) { key(h.appendChild(ui.el('span', 'hint')), 'yellow', 'C', 'Favoriye ekle'); }
+    if (it) { key(h.appendChild(ui.el('span', 'hint')), 'yellow', 'C', D.isFav(it) ? 'Favoriden çıkar' : 'Favoriye ekle'); }
     if (!F.on()) { return; }
     var m = h.appendChild(ui.el('span', 'hint'));
     m.appendChild(ui.el('span', 'note'));
@@ -356,15 +391,16 @@ EKA.homeScreen = (function () {
     key(m, 'blue', 'D', wanted ? 'Kapat' : 'Aç');
   }
   function clock() {
-    var d = new Date();
+    var d = EKA.net.wall();
     var c = F.on() ? F.countdown(d) : null;
     var big = Boolean(c && c.big);
     var w = EKA.weather.text();
     var day = EKA.text.date(d) + (w ? '  ·  ' + w : '');
     ui.setText(node.hclock, EKA.util.clock(d));
     ui.setText(node.hdate, big ? EKA.util.clock(d) + '  ·  ' + day : day);
-    ui.setText(node.hleft, c && !big ? c.label : '');
+    put('hleft', c && !big ? c.label : '');
     ui.toggle(node.home, 'counting', big);
+    ui.toggle(node.home, 'hours', big && /:.*:/.test(c.value));
     ui.toggle(node.home, 'sparkle', big && Boolean(c.spark));
     if (big) { ui.setText(node.hclabel, c.label); ui.setText(node.hcvalue, c.value); }
     F.everySecond(big && !c.done ? clock : null);
@@ -402,26 +438,25 @@ EKA.homeScreen = (function () {
   function drive() {
     if (wanted === (starting || M.playing()) || (wanted && M.active())) { return; }
     starting = F.music(wanted, function (ok) { failed = failed || !ok; scene(ok); }, function () { if (visible()) { channel(); } }) && wanted;
+    /* Yayın hemen gider; ses gelene kadar siyah ekran değil kış gecesi görünür. */
+    if (starting) { ui.toggle(node.home, 'playing', true); channel(); }
   }
   function music(on) { wanted = on; drive(); hint(); }
-  /* Takımının maçı oynanırken ya da başlamak üzereyken müzik kendiliğinden başlamaz. */
-  function matchTime() {
-    var v = EKA.matches.main();
-    return Boolean(v && v.mine && (v.live || v.state === 'half' || (v.state === 'pre' && v.timeKnown && v.time - new Date().getTime() < 900000)));
-  }
-  /* Müzik açık bırakıldıysa ana ekranda oyalanınca başlar; kanal seçmeye gelenin yayını kesilmez. */
+  /* Müzik açık bırakıldıysa EkaTV açılınca, ana ekranda oyalanınca başlar. Kanaldan dönenin yayını ve takımının maçı kesilmez. */
   function arm() {
     clearTimeout(timers.music);
-    if (wanted || failed || !D.setting('music') || !F.on()) { return; }
-    later('music', function () { if (EKA.app.loading() || matchTime()) { arm(); } else { music(true); } }, CALM);
+    if (opened > 1 || wanted || failed || M.broken() || !D.setting('music') || !F.on()) { return; }
+    later('music', function () { if (EKA.app.loading() || EKA.matches.playing()) { arm(); } else { music(true); } }, CALM);
   }
 
-  /* Boşta: müzik çalıyorsa yalnız manzara kalır, değilse yayına dönülür. Yılın son dakikalarında sayaç bırakılmaz. */
+  /* Boşta: müzik çalıyorsa yalnız manzara kalır, değilse yayına dönülür. Gece yarısına doğru sayaç, yayının üstünde tek başına kalır. */
   function rest() {
-    var c = F.on() ? F.countdown(new Date()) : null;
-    if (M.playing()) { ui.toggle(node.home, 'rest', true); } else if (c && c.near) { wake(); } else { EKA.app.go('live'); }
+    var c = F.on() ? F.countdown(EKA.net.wall()) : null;
+    if (!M.playing() && !(c && c.near)) { EKA.app.go('live'); return; }
+    ui.toggle(node.home, 'rest', true);
+    wake();
   }
-  function wake() { clearTimeout(idle); idle = setTimeout(rest, IDLE); }
+  function wake() { clearTimeout(idle); idle = setTimeout(rest, M.playing() ? SCENE : IDLE); }
   function choose() {
     var row = rows[at];
     var it = row.items[row.i];
@@ -437,6 +472,8 @@ EKA.homeScreen = (function () {
         for (var r = 0; r < rows.length; r += 1) { rows[r].i = rows[r].top = 0; }
         at = head = 1;
         touched = 0;
+        front = null;
+        opened += 1;
       }
       node.home.style.display = 'block';
       ui.toggle(node.home, 'playing', M.playing());
@@ -455,6 +492,7 @@ EKA.homeScreen = (function () {
       F.hide();
       EKA.news.stop();
       ui.toggle(node.home, 'rest', false);
+      ui.toggle(node.home, 'counting', false);
       node.home.style.display = 'none';
     },
     refresh: refresh, tick: tick, visible: visible, scene: scene,
@@ -477,7 +515,7 @@ EKA.homeScreen = (function () {
       if (ev.name === 'CHLIST' || ev.name === 'GUIDE') { EKA.app.go('list'); }
       if (ev.name === 'TOOLS') { EKA.app.go('settings'); }
       if (ev.name === 'BLUE' && F.on()) { D.setSetting('music', !wanted); music(!wanted); }
-      if (ev.name === 'GREEN' && row.channels) { EKA.channelMenu.open(row.items[row.i], fill); }
+      if (ev.name === 'GREEN' && row.channels) { EKA.channelMenu.open(row.items[row.i], function () { front = null; fill(); }); }
       if (ev.name === 'YELLOW' && row.channels) { EKA.live.favourite(row.items[row.i]); fill(); }
     }
   };

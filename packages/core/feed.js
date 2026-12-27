@@ -147,7 +147,8 @@ EKA.feed = (function () {
    *       now      ms, doğru saat (EKA.net.now)
    *       summary  özet uzunluğu; verilmezse kesilmez
    *       shift    ms, saatini yanlış yayımlayan kaynak için
-   *       skip     başlığı eşleşen haberi at (RegExp)
+   *       skip     başlığı eşleşen haberi at (RegExp; küçük harfe ve Türkçesiz harflere çevrilmiş başlıkta aranır)
+   *       site     bağlantısı buna uymayan haberin karekodu olmaz (RegExp)
    */
   function parse(xml, opts) {
     var doc = mask(xml);
@@ -163,11 +164,12 @@ EKA.feed = (function () {
       var when = time(value(item, 'pubDate', doc.parts));
       if (when) { when += opts.shift || 0; }
       /* Tarihsiz, eski veya bir saatten fazla ileri tarihli haber "bugünün haberi" diye gösterilmez. */
-      if (!title || (opts.skip && opts.skip.test(title)) || when < opts.now - OLDEST || when > opts.now + HOUR) { continue; }
+      if (!title || (opts.skip && opts.skip.test(EKA.text.fold(title))) || when < opts.now - OLDEST || when > opts.now + HOUR) { continue; }
       var summary = clean(value(item, 'description', doc.parts));
+      var link = url(value(item, 'link', doc.parts)) || url(value(item, 'guid', doc.parts));
       out.push({
         title: title, summary: key(summary) === key(title) ? '' : cut(summary, opts.summary),
-        link: url(value(item, 'link', doc.parts)) || url(value(item, 'guid', doc.parts)), time: when, source: opts.source
+        link: opts.site && !opts.site.test(link) ? '' : link, time: when, source: opts.source
       });
     }
     return unique(out.sort(function (a, b) { return b.time - a.time; }));

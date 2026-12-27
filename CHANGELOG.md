@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.1 — 2026-12-27
+
+Fixes from a review of the new home screen. Tried only in the simulator.
+
+- Pressing Exit just after the home screen opened could leave the TV on its media player; the broadcast now always comes back, and a source chosen
+  with the remote is left alone
+- New match and news cards no longer hide to the left; the weather card stands next to the match
+- Fewer than six favourites: the first row is filled with well known channels, the yellow key adds and removes, the focus starts on the channel being watched
+- A match on another day shows its date large; a match without news after kick-off stays as "Başladı"; penalties, interrupted matches, the minute and scorer of a goal
+- Several match reminders can be set; the question names the match
+- Music left on starts only after EkaTV is opened, never when coming back from a channel; the winter scene appears at once and stands alone after one minute
+- On New Year's Eve the countdown stays on the screen around midnight
+- Moving through the cards costs the TV much less work; settings and favourites live in their own small file with a backup
+- Settings return to the home screen when opened from it; the province list starts at İstanbul
+
 ## 0.6.0 — 2026-12-27
 
 New home screen. Tried only in the simulator, not yet on a TV.

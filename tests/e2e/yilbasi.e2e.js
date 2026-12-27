@@ -13,6 +13,8 @@ module.exports = ({ openMain, press, shown, text, shot, tunedTo, toRow, REAL }) 
     const page = await openMain(REAL, time);
     if (list.length) await favs(page, ...list);
     await press(page, 'Backspace');
+    /* Odak izlenen kanaldadır; denemeler ilk karttan başlar. */
+    for (let i = 0; list.length && i < 12; i += 1) await press(page, 'ArrowLeft');
     return page;
   };
   const news = (page, n) => page.evaluate((count) => {
@@ -76,8 +78,11 @@ module.exports = ({ openMain, press, shown, text, shot, tunedTo, toRow, REAL }) 
       assert.deepStrictEqual(calls.slice(0, 3), ['Player.Stop', 'Window.SetSource', 'webapis.tune']);
       assert.strictEqual(await source(page), 0);
       assert.ok(!(await page.evaluate(() => window.EKA.orsay.music.active())));
-      /* Seçim hatırlanır: ekran yeniden açılınca müzik kendiliğinden başlar, mavi tuş kapatır ve kapalı kalır. */
+      /* Kanaldan dönenin yayını kesilmez; mavi tuş yine açar ve kapatır. */
       await press(page, 'Backspace');
+      await page.clock.runFor(9000);
+      assert.strictEqual(await source(page), 0);
+      await press(page, 'b');
       await playing(page);
       await press(page, 'b');
       await page.waitForFunction(() => window.EKA_SIM.state.source === 0);
@@ -109,11 +114,17 @@ module.exports = ({ openMain, press, shown, text, shot, tunedTo, toRow, REAL }) 
       assert.ok((await text(dead, '#toast')).includes('Müzik başlatılamadı'));
       assert.deepStrictEqual(page.errors.concat(hdmi.errors, dead.errors), []);
     },
-    async 'müzik: açık bırakılırsa oyalanınca başlar; Exit, 0 tuşu ve gizlenme yayını geri getirir'() {
-      const page = await home(DAY, 6);
+    async 'müzik: açık bırakılırsa EkaTV açılınca oyalanınca başlar; Exit, 0 tuşu ve gizlenme yayını geri getirir'() {
+      const first = async (match) => {
+        const p = await openMain(REAL, DAY);
+        await p.evaluate(() => window.EKA.data.setSetting('music', true));
+        await p.reload();
+        await p.waitForFunction(() => window.EKA.app && !window.EKA.app.loading());
+        await p.evaluate((m) => { if (m) { window.EKA.matches.playing = () => true; } }, match);
+        return p;
+      };
       const night = (p) => p.evaluate(() => document.getElementById('hscene').offsetWidth > 0);
-      const again = async (p) => { await p.evaluate(() => { window.EKA.data.setSetting('music', true); window.EKA.app.go('live'); }); await press(p, 'Backspace'); };
-      await again(page);
+      const page = await first();
       await page.clock.runFor(4000);
       await press(page, 'ArrowRight');
       await page.clock.runFor(4000);
@@ -124,7 +135,10 @@ module.exports = ({ openMain, press, shown, text, shot, tunedTo, toRow, REAL }) 
       await press(page, '9', 'Enter');
       await page.clock.runFor(3000);
       await press(page, 'Backspace');
-      await page.clock.runFor(8000);
+      await page.clock.runFor(9000);
+      assert.strictEqual(await source(page), 0, 'kanaldan dönenin yayını kesilmez');
+      await press(page, 'b');
+      assert.ok(await night(page), 'ses gelene kadar siyah ekran görünmez');
       await playing(page);
       await press(page, '0');
       await page.clock.runFor(4000);
@@ -132,22 +146,19 @@ module.exports = ({ openMain, press, shown, text, shot, tunedTo, toRow, REAL }) 
       assert.ok(!(await shown(page, 'home')), '0 önceki kanalı açar ve yayına döner');
       await press(page, 'Backspace');
       assert.ok(!(await night(page)));
-      await page.clock.runFor(8000);
+      await press(page, 'b');
       await playing(page);
       await page.evaluate(() => window.onHide());
       assert.strictEqual(await source(page), 0);
       assert.ok(!(await night(page)) && (await text(page, '#hhint')).includes('Müzik kapalı'));
 
-      const quit = await home(DAY, 6);
-      await again(quit);
+      const quit = await first();
       await quit.clock.runFor(5800);
       await press(quit, 'End');
       await quit.clock.runFor(5000);
       assert.strictEqual(await source(quit), 0, 'çıkıştan sonra müzik başlamaz');
 
-      const game = await home(DAY, 6);
-      await game.evaluate(() => { const v = { id: 'm', mine: true, live: true, state: 'live', hs: 1, as: 0, home: { name: 'A' }, away: { name: 'B' }, league: 'Lig', status: '10. dakika', stale: '', today: true, network: '', clock: '20:00', when: 'Bugün 20:00' }; window.EKA.matches.main = () => v; });
-      await again(game);
+      const game = await first(true);
       await game.clock.runFor(20000);
       assert.strictEqual(await source(game), 0, 'takımın maçı oynanırken yayın kesilmez');
       assert.deepStrictEqual(page.errors.concat(quit.errors, game.errors), []);
@@ -178,7 +189,8 @@ module.exports = ({ openMain, press, shown, text, shot, tunedTo, toRow, REAL }) 
       await eve.clock.runFor(310000);
       assert.ok(await shown(eve, 'home'));
       assert.strictEqual(await text(eve, '#hcvalue'), '2027');
-      await eve.clock.runFor(8 * 60000);
+      assert.ok(await eve.evaluate(() => / rest /.test(' ' + document.getElementById('home').className + ' ')), 'sayaç yayının üstünde tek başına');
+      await eve.clock.runFor(14 * 60000);
       assert.ok(!(await shown(eve, 'home')), 'kutlamadan sonra yayına dönülür');
       assert.deepStrictEqual(page.errors.concat(eve.errors), []);
     },
@@ -186,7 +198,7 @@ module.exports = ({ openMain, press, shown, text, shot, tunedTo, toRow, REAL }) 
       const page = await home(DAY, 6);
       await press(page, 'b');
       await playing(page);
-      await page.clock.runFor(182000);
+      await page.clock.runFor(62000);
       assert.ok(await shown(page, 'home'), 'müzik çalarken yayına dönülmez');
       assert.ok(!(await page.evaluate(() => document.getElementById('hbox').offsetWidth)));
       await shot(page, '35-dinlenme');
@@ -218,9 +230,25 @@ module.exports = ({ openMain, press, shown, text, shot, tunedTo, toRow, REAL }) 
       await page.waitForTimeout(700);
       await page.evaluate(() => { const v = { id: 'm', mine: true, live: false, state: 'pre', hs: null, as: null, home: { name: 'Ev' }, away: { name: 'Konuk' }, league: 'Lig', status: '', stale: '', today: true, network: '', clock: '20:00', when: 'Bugün 20:00' }; window.EKA.matches.main = () => v; window.EKA.app.changed(); });
       assert.ok((await row(1))[0].startsWith('Lig'), JSON.stringify(await row(1)));
-      for (let i = 0; i < 8; i += 1) await press(page, 'ArrowRight');
-      for (let i = 0; i < 6; i += 1) await press(page, 'y');
-      assert.strictEqual((await row(0)).length, 3, 'kalan üç favorinin üçü de görünür');
+      await press(page, 'ArrowDown');
+      for (let i = 0; i < 7; i += 1) await press(page, 'ArrowRight');
+      await news(page, 1);
+      await page.waitForTimeout(700);
+      assert.ok((await row(1)).length >= 2 && (await row(1))[0].startsWith('Lig'), JSON.stringify(await row(1)));
+      assert.deepStrictEqual(page.errors, []);
+    },
+    async 'kanallar: az favori bilinenlerle dolar, C ekler ve geri alır, kartlar yerinden oynamaz'() {
+      const page = await home(DAY, 2);
+      const row = () => page.evaluate(() => [...document.querySelectorAll('.hrow.shown')[0].querySelectorAll('.tile')].sort((a, b) => a.offsetLeft - b.offsetLeft).map((t) => t.textContent + (/ fav /.test(' ' + t.className + ' ') ? '*' : '')));
+      const was = await row();
+      assert.ok(was[0].endsWith('*') && was.length > 5, JSON.stringify(was));
+      await press(page, 'ArrowRight');
+      assert.ok((await text(page, '#hhint')).includes('Favoriye ekle'));
+      await press(page, 'y');
+      assert.ok((await text(page, '#hhint')).includes('Favoriden çıkar'));
+      assert.strictEqual((await row()).filter((t) => t.endsWith('*')).length, 2);
+      await press(page, 'y');
+      assert.deepStrictEqual(await row(), was);
       assert.deepStrictEqual(page.errors, []);
     },
     async 'bugün: sonradan gelen haber odağı ve satırları oynatmaz'() {
@@ -228,7 +256,7 @@ module.exports = ({ openMain, press, shown, text, shot, tunedTo, toRow, REAL }) 
       await page.evaluate(() => {
         const D = window.EKA.data;
         [10, 11, 12].forEach((i) => D.watched(D.all()[i + 40]));
-        D.setSetting('team', 'yok'); D.setSetting('city', 'Ankara');
+        D.setSetting('team', 'yok'); D.setSetting('city', 'Ankara'); window.EKA.weather.day = () => null;
         window.EKA.app.go('live'); window.EKA.app.go('home');
       });
       await press(page, 'ArrowDown', 'ArrowRight');

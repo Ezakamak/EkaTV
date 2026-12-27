@@ -43,7 +43,7 @@ EKA.reminders = (function () {
     var n = new Date(now);
     var clock = EKA.util.clock(d);
     if (d.toDateString() === n.toDateString()) { return clock; }
-    return d.toDateString() === new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1).toDateString() ? clock + ' yarın' : EKA.text.date(d) + ' ' + clock;
+    return d.toDateString() === new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1).toDateString() ? 'yarın ' + clock : EKA.text.date(d) + ' ' + clock;
   }
   function check(now) {
     while (list.length && list[0].t <= now && !asking) {
@@ -58,7 +58,7 @@ EKA.reminders = (function () {
     ui.clear(box);
     box.appendChild(ui.el('div', 'rname', r.n || EKA.util.clock(new Date(r.t)) + '   ' + D.title(c)));
     if (r.n) { box.appendChild(ui.el('div', '', EKA.util.clock(new Date(r.t)) + '   ' + D.title(c))); }
-    box.appendChild(ui.el('div', 'muted small', 'Tamam: aç  ·  Başka tuş: kapat'));
+    box.appendChild(ui.el('div', 'muted small', 'OK: aç  ·  Başka tuş: kapat'));
     opened = new Date().getTime();
     box.style.display = 'block';
     asking = c;

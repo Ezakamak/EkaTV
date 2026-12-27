@@ -104,13 +104,26 @@ test('karttaki maç: takımın bugünü, başka canlı, başkasının bugünü, 
   assert.strictEqual(pick([{ ...other, got: now - 7 * MIN }, today, mine], 'bjk'), 'b', 'eskimiş canlı skor öne geçmez');
   assert.strictEqual(pick([next, today], 'gs'), 't');
   assert.strictEqual(pick([next], 'gs'), 'c');
-  assert.strictEqual(pick([next], ''), null);
+  assert.strictEqual(pick([next], ''), 'c', 'takım seçilmediyse en yakın maç');
+  assert.strictEqual(pick([next], 'fb'), null, 'takip edilen takımın yerine başkasınınki konmaz');
   assert.strictEqual(pick([foreign, other], ''), 'a', 'Türk takımı önce');
   assert.strictEqual(pick([], 'gs'), null);
   same(F.sort([next, today, other, mine], 'bjk', now).map((m) => m.id), ['b', 'a', 't', 'c'], 'listede takımın maçı en üstte');
   assert.strictEqual(pick([mk({ state: 'done', home: 'gs', time: now - 30 * H })], 'gs'), null, 'dünkü maç');
-  assert.strictEqual(pick([mk({ home: 'gs', time: now - H, got: now - 3 * H })], 'gs'), null, 'başlama saati geçti, haber yok');
+  assert.strictEqual(pick([mk({ home: 'gs', time: now - H, got: now - 3 * H }), next], 'gs'), 'espn:1', 'başladı ama haber gelmedi: maç kaybolmaz');
+  assert.strictEqual(pick([mk({ home: 'gs', time: now - 3 * H, got: now - 5 * H })], 'gs'), null, 'bitmiş olması gereken maçtan haber yok');
   assert.strictEqual(pick([mk({ home: 'gs', state: 'live', time: now - 6 * H, got: now - 5 * H })], 'gs'), null, 'saatlerdir "sürüyor"');
+});
+
+test('ara verilen maç bitmiş sayılmaz, yeniden sorulur', () => {
+  const now = at('2027-01-17T14:00:00Z');
+  const event = { id: 1, uid: 's:600~l:3946', date: '2027-01-17T13:00:00Z', competitions: [{ status: { type: { name: 'STATUS_SUSPENDED', state: 'in' } }, competitors: [
+    { homeAway: 'home', score: '1', team: { id: 432 } }, { homeAway: 'away', score: '0', team: { id: 7648 } }] }] };
+  const parse = F.plan({ visible: true, team: 'gs', matches: [], tried: {}, fails: {}, calendar: null }, now)[0].parse;
+  const m = parse(JSON.stringify({ events: [event] }))[0];
+  same([m.state, m.label, m.hs, m.as], ['half', 'Durduruldu', 1, 0]);
+  m.got = now - 4 * MIN;
+  assert.ok(F.plan({ visible: true, team: 'gs', matches: [m], tried: { [m.id]: now - 4 * MIN }, fails: {}, calendar: null }, now).some((q) => q.key === m.id));
 });
 
 test('tarih yazısı, gece yarısı', () => {

@@ -9,7 +9,7 @@ EKA.matches = (function () {
   var HOUR = 60 * MIN;
   var LIMIT = 20;
   var TIMEOUT = 9000;
-  var saved = { matches: [], tried: {}, fails: {}, calendar: null, http: false };
+  var saved = { matches: [], tried: {}, fails: {}, calendar: null, http: '' };      // http: HTTPS'in tutmadığı gün
   var written = '';
   var seen = {};             // takımın maçında bu açılışta görülen son durum
   var notes = {};
@@ -23,7 +23,7 @@ EKA.matches = (function () {
   function team() { return D.setting('team'); }
   function teams() {
     var out = F.teams();
-    out.unshift({ key: 'hepsi', name: 'Takım seçmeden göster' });
+    out.unshift({ key: 'hepsi', name: 'Bütün maçlar' });
     out.push({ key: 'yok', name: 'Maçları gösterme' });
     return out;
   }
@@ -35,7 +35,7 @@ EKA.matches = (function () {
     return '';
   }
   function init() {
-    var v = EKA.store.get('matches');
+    var v = EKA.cache.get('matches');
     if (v && v.matches && v.tried && v.fails) { saved = v; }
     written = mark();
   }
@@ -66,7 +66,7 @@ EKA.matches = (function () {
     var now = mark();
     if (now === written) { return; }
     written = now;
-    EKA.store.set('matches', saved);
+    EKA.cache.set('matches', saved);
   }
 
   /* ------------------------------------------------------------------ istek */
@@ -80,7 +80,7 @@ EKA.matches = (function () {
     if (!cup) { ways.push({ url: r.url.replace('https', 'http'), timeout: TIMEOUT }); }
     busy = true;
     saved.tried[r.key] = EKA.net.now();
-    EKA.net.first(ways, saved.http && !cup ? 1 : 0, function (text) {
+    EKA.net.first(ways, saved.http === F.day(EKA.net.now()) && !cup ? 1 : 0, function (text) {
       var got = EKA.util.attempt(function () { return r.parse(text, EKA.net.now()); }).value || null;
       if (got && r.league === 'tur.1') { saved.calendar = F.calendar(text) || saved.calendar; }
       return got;
@@ -93,7 +93,7 @@ EKA.matches = (function () {
       if (got) {
         delete saved.fails[r.key];
         if (r.key === 'tur.1/week') { saved.tried['tur.1/' + r.day] = now; }      // aynı adres
-        if (!cup) { saved.http = way === 1; }
+        if (!cup) { saved.http = way === 1 ? F.day(now) : ''; }
         saved.matches = F.merge(saved.matches, got, now, r);
         save();
         watch(now);
@@ -157,7 +157,7 @@ EKA.matches = (function () {
     var net = over ? '' : F.network(m);
     return {
       id: m.id, league: F.leagues[m.league] || '', home: m.home, away: m.away, mine: F.involves(m, followed()), state: m.state, live: F.on(m) && !old,
-      hs: m.hs, as: m.as, pens: m.pens, clock: m.timeKnown ? F.clock(m.time) : '', status: m.label, when: F.when(m, now), until: until(m, now),
+      hs: m.hs, as: m.as, pens: m.pens, clock: m.timeKnown ? F.clock(m.time) : '', status: m.label || (m.state === 'pre' && m.timeKnown && now - m.time > 5 * MIN ? 'Başladı' : ''), when: F.when(m, now), until: until(m, now),
       stale: old ? F.clock(m.got) + ' itibarıyla' : '', network: net, channels: carriers(net), goals: m.goals, reds: m.reds,
       time: m.time - EKA.net.ahead(), timeKnown: m.timeKnown, today: F.isToday(m, now)      // time: televizyonun saatiyle, hatırlatıcı için
     };
@@ -189,6 +189,15 @@ EKA.matches = (function () {
     say();
   }
 
+  /* Takımın maçı saatine göre oynanıyor ya da başlamak üzere; son haber eski ya da hiç gelmemiş olsa da doğru. */
+  function playing() {
+    var now = EKA.net.now();
+    for (var i = 0; on() && i < saved.matches.length; i += 1) {
+      var m = saved.matches[i];
+      if (F.involves(m, followed()) && m.timeKnown && m.state !== 'done' && m.state !== 'off' && now > m.time - 15 * MIN && now < m.time + 150 * MIN) { return true; }
+    }
+    return false;
+  }
   /* Takip edilen takımın gösterilecek maçı yokken kartta duran: { name, text } ya da null. */
   function empty() {
     var all = F.teams();
@@ -203,7 +212,7 @@ EKA.matches = (function () {
   }
 
   api = {
-    init: init, team: team, teams: teams, choose: choose, main: main, list: list, empty: empty, onEvent: null,
+    init: init, team: team, teams: teams, choose: choose, main: main, list: list, empty: empty, playing: playing, onEvent: null,
     update: function (nowVisible, cb) {
       visible = !!nowVisible;
       say = cb;

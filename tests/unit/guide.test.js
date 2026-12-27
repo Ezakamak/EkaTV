@@ -37,7 +37,7 @@ function tv(o) {
     };
   };
   vm.createContext(w);
-  for (const f of ['core/base.js', 'core/channels.js', 'platform-orsay/plugins.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'packages', f), 'utf8'), w);
+  for (const f of ['core/base.js', 'core/net.js', 'core/channels.js', 'platform-orsay/plugins.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'packages', f), 'utf8'), w);
   w.EKA.orsay.channel = { current: () => ({ ok: true, channel: w.at }) };
   w.EKA.orsay.plugins.createObject = () => {
     let name;

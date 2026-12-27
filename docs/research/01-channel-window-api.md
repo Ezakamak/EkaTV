@@ -296,6 +296,12 @@ kanıt 5. bölümdedir. **Diagnostics'in ilk sorusu bu olmalı.**
 - `startTime` için `webapis.tv.info.getEpochTime()` kullanılır (D1). `new Date()` geçen K3 örneği hatalı görünür;
   K2 saniyeye çevirir.
 
+Diğer kanalların program adı için ikinci yol: televizyonun kendi UPnP servisi (kapı 7676, `/smp_4_`), yalnız okuyan
+`GetCurrentProgramInformationURL`. İşlem adı ve argümanları iki televizyonun servis tanımından alındı: UE D8000 (2011)
+<https://pastebin.com/jhSzuVSp> ve UE55H6400 (2014)
+<https://github.com/kdschlosser/samsungctl/blob/master/tests/upnp/encrypted/upnp/smp_2_/smp_3_.xml>. UE46F8000'de bu işlem daha çağrılmadı;
+dönen dosyanın saat alanları belgesizdir, `guide.js` tanımadığı saati göstermez.
+
 ### 4.2 Olay numaraları — *Dokümantasyonda mevcut* (D2, D3)
 
 | No | Ad | Belgedeki anlam |

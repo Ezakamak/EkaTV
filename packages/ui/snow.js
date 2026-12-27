@@ -32,6 +32,8 @@ EKA.snow = (function () {
   var frame = null;
   var lastKey = 0;
   var keys = [];
+  var blamed = 0;                   // karı azaltan yavaş tuşun ortancası; azalınca hızlanmadıysa suç karda değildir
+  var deaf = false;                 // suç karda çıkmadı, tuşlara bakılmaz
   var last = { late: null, fps: null, key: null, why: '' };
 
   function now() { return new Date().getTime(); }
@@ -57,11 +59,7 @@ EKA.snow = (function () {
     n.src = 'assets/' + kind.src;
     return n;
   }
-  /* Belgedeki öneri: Samsung'un deleteChild'ı varsa düğüm bellekten hemen çıkar. */
-  function drop() {
-    var n = flakes.pop();
-    if (box.deleteChild) { box.deleteChild(n); } else { box.removeChild(n); }
-  }
+  function drop() { EKA.ui.drop(flakes.pop()); }
   function set(n, spread) {
     lv = Math.max(0, Math.min(n, COUNT.length - 1));
     while (flakes.length > COUNT[lv]) { drop(); }
@@ -185,12 +183,22 @@ EKA.snow = (function () {
       keys.push(d);
       if (keys.length > 5) { keys.shift(); }
       last.key = sorted(keys)[Math.floor(keys.length / 2)];
-      if (keys.length === 5 && last.key > KEY_SLOW && lv > 0) { keys = []; lower('tuş ' + last.key + ' ms'); }
+      if (keys.length < 5 || deaf) { return; }
+      if (blamed && last.key > blamed * 0.8) {
+        deaf = true;
+        cap = COUNT.length - 1;
+        set(lv + 1, true);
+        known = lv;
+        calm(false);
+        note('tuşlar kar azalınca hızlanmadı, geri kondu');
+        return;
+      }
+      if (last.key > KEY_SLOW && lv > 0) { blamed = last.key; keys = []; lower('tuş ' + last.key + ' ms'); }
     }, KEY_WAIT);
   }
   function measure() { if (box && lv > 0 && timer === null) { judge(false); } }
   function level() { return box ? lv : (known === null ? 0 : known); }
-  function reset() { known = null; cap = COUNT.length - 1; }
+  function reset() { known = null; cap = COUNT.length - 1; blamed = 0; deaf = false; }
   function stats() {
     if (known === null && last.late === null) { return 'ölçülmedi'; }
     return COUNT[known === null ? lv : known] + ' tane, gecikme ' + (last.late === null ? '?' : last.late) + '/' + (base === null ? '?' : base) + ' ms' +

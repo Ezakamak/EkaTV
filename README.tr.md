@@ -12,7 +12,7 @@ henüz sürüm yok; aşağıdaki kurulum komutu sürüm yayınlanınca çalış�
 | EkaTV Diagnostics | UE46F8000'de çalıştı |
 | Otomatik başlatma (ticker) | Çalışmıyor: `ticker=y` bu Avrupa UE46F8000'e kurulmuyor |
 | iPhone kurulum aracı | iPhone'dan televizyona paket yükledi |
-| EkaTV ana uygulama | UE46F8000'de çalışıyor. "Diğer Uygulamalar"dan açılınca ses gelmiyor; ilk ekrana sabitle |
+| EkaTV ana uygulama | UE46F8000'de çalıştı (0.5.x). 0.6 ile gelen yeni ana ekran televizyonda daha doğrulanmadı. "Diğer Uygulamalar"dan açılınca ses gelmiyor; ilk ekrana sabitle |
 | [iPhone kumandası](apps/ios-remote/README.md) | 2010–2013 model Samsung akıllı televizyonlar için. UE46F8000'e bağlanıyor, tuşlar çalışıyor; televizyondan kanal listesi alma gerçek televizyonda denenmedi |
 
 İlk hedef cihaz: **UE46F8000**, firmware T-FXPDEUC-1136.0, dahili DVB-S2.

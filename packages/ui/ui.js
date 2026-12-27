@@ -6,6 +6,8 @@ EKA.ui = {
     if (text !== undefined && text !== null) { n.appendChild(document.createTextNode(String(text))); }
     return n;
   },
+  /* Samsung'un belgesi: silinen düğüm bellekten ancak deleteChild ile hemen çıkar. Yeniden kullanılacak düğümde kullanılmaz. */
+  drop: function (node) { if (node.parentNode.deleteChild) { node.parentNode.deleteChild(node); } else { node.parentNode.removeChild(node); } },
   clear: function (node) { while (node.firstChild) { node.removeChild(node.firstChild); } },
   setText: function (node, text) {
     text = String(text);
@@ -21,10 +23,19 @@ EKA.ui = {
     name = on ? (name ? name + ' ' : '') + cls : name;
     if (node.className !== name) { node.className = name; }
   },
-  /* Metni kelime sınırında, `lines` satıra sığacak yerden "…" ile keser. Tuvalde ölçülür; sayfa yerleşimi hesaplatılmaz. */
+  /* Yazı ölçmek için tuval; yoksa null. Sayfa yerleşimi hesaplatılmaz. */
+  pencil: function () {
+    if (EKA.ui.pen === undefined) { EKA.ui.pen = EKA.util.attempt(function () { return document.createElement('canvas').getContext('2d'); }).value || null; }
+    return EKA.ui.pen;
+  },
+  fits: function (text, width, font) {
+    var g = EKA.ui.pencil();
+    if (g) { g.font = font; }
+    return !g || g.measureText(text).width <= width;
+  },
+  /* Metni kelime sınırında, `lines` satıra sığacak yerden "…" ile keser. */
   clip: function (text, width, lines, font) {
-    var g = EKA.ui.pen;
-    if (g === undefined) { g = EKA.ui.pen = EKA.util.attempt(function () { return document.createElement('canvas').getContext('2d'); }).value || null; }
+    var g = EKA.ui.pencil();
     if (!g) { return text; }
     g.font = font;
     var words = String(text).split(' ');
