@@ -39,6 +39,7 @@ Başka bir modelde denediysen raporu paylaşman çok işe yarar; önce [CONTRIBU
 - [ ] Tür kartları, hava durumu, favori taşıma, hatırlatma, köşedeki saat
 - [ ] Listede ve ana ekranda gezinme akıcılığı
 - [ ] 0.5.2'deki yeni logolar
+- [ ] 0.5.3'teki yeni uygulama simgesi
 
 ### iPhone kumandası
 

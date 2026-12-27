@@ -2,7 +2,7 @@
 /* İkonları üretir (Playwright gerekir; çıktı depoda durur, derlemede çalışmaz).
      node tools/build/icons.js               çizgili yer tutucu ikonlar
      node tools/build/icons.js ios design/ios-icon.png   iPhone kumandasının ikonları bu kare görselden
-     node tools/build/icons.js tv gorsel.png             televizyon uygulamasının ikonları bu kare görselden */
+     node tools/build/icons.js tv design/tv-icon.png     televizyon uygulamasının ikonları bu görselden */
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
@@ -11,38 +11,56 @@ const APPS = { diagnostics: '#f2b84b', 'ticker-test': '#6fb7d6', ekatv: '#101216
 
 const IOS = path.join(__dirname, '../../apps/ios-remote/App/Assets.xcassets/AppIcon.appiconset');
 
-/* Televizyon ikonu kare değildir: görsel bütün sığar, yanları görselin kenar pikselleri doldurur. */
+/* iPhone görseli bütün alanı kaplar. Televizyon ikonu kare değildir ve küçüktür: görselin düz renkli
+   çevresi kırpılır, kalan kısım ikona kenar payıyla sığdırılır. */
 async function fromLogo(page, target, file) {
   const src = 'data:image/png;base64,' + fs.readFileSync(file).toString('base64');
-  const shot = async (w, h, out, filter) => {
+  const shot = async (w, h, out, extra = {}) => {
     await page.setViewportSize({ width: w, height: h });
-    await page.setContent('<body style="margin:0;background:#000"><canvas style="display:block"></canvas></body>');
+    await page.setContent('<body style="margin:0"><canvas style="display:block"></canvas></body>');
     const size = await page.evaluate(async (o) => {
       const img = document.createElement('img');
       img.src = o.src;
       await img.decode();
-      const canvas = document.querySelector('canvas');
+      const n = img.naturalWidth, m = img.naturalHeight;
+      const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
+      let box = [0, 0, n, m], back = [0, 0, 0];
+      if (o.trim) {
+        canvas.width = n;
+        canvas.height = m;
+        ctx.drawImage(img, 0, 0);
+        const px = ctx.getImageData(0, 0, n, m).data;
+        back = [px[0], px[1], px[2]];
+        let l = n, t = m, r = -1, b = -1;
+        for (let y = 0; y < m; y++) for (let x = 0; x < n; x++) {
+          const i = (y * n + x) * 4;
+          if (Math.max(...back.map((c, k) => Math.abs(px[i + k] - c))) > 40) {
+            l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y);
+          }
+        }
+        box = [l, t, r - l + 1, b - t + 1];
+      }
       canvas.width = o.w;
       canvas.height = o.h;
-      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = 'rgb(' + back + ')';
+      ctx.fillRect(0, 0, o.w, o.h);
       ctx.imageSmoothingQuality = 'high';
       ctx.filter = o.filter || 'none';
-      const n = img.naturalWidth, side = Math.min(o.w, o.h), x = Math.floor((o.w - side) / 2);
-      ctx.drawImage(img, 0, 0, 1, n, 0, 0, x + 1, o.h);
-      ctx.drawImage(img, n - 1, 0, 1, n, x + side - 1, 0, o.w - x - side + 1, o.h);
-      ctx.drawImage(img, x, 0, side, side);
-      return [n, img.naturalHeight];
-    }, { src, w, h, filter });
+      const free = o.trim ? 0.88 : 1, scale = Math.min(o.w * free / box[2], o.h * free / box[3]);
+      const bw = box[2] * scale, bh = box[3] * scale;
+      ctx.drawImage(img, ...box, (o.w - bw) / 2, (o.h - bh) / 2, bw, bh);
+      return [n, m];
+    }, { src, w, h, ...extra });
     if (size[0] !== size[1] || size[0] < 1024) throw new Error('Görsel kare ve en az 1024x1024 olmalı: ' + size.join('x'));
     await page.screenshot({ path: out });
   };
   if (target === 'tv') {
-    for (const [w, h] of SIZES) await shot(w, h, path.join(__dirname, '../../apps/ekatv/assets', `icon_${w}x${h}.png`));
+    for (const [w, h] of SIZES) await shot(w, h, path.join(__dirname, '../../apps/ekatv/assets', `icon_${w}x${h}.png`), { trim: true });
     return;
   }
   await shot(1024, 1024, path.join(IOS, 'acik.png'));
   await shot(1024, 1024, path.join(IOS, 'koyu.png'));
-  await shot(1024, 1024, path.join(IOS, 'renkli.png'), 'grayscale(1)');
+  await shot(1024, 1024, path.join(IOS, 'renkli.png'), { filter: 'grayscale(1)' });
 }
 
 (async () => {

@@ -1,7 +1,7 @@
 {
   "name": "ekatv",
-  "version": "0.5.2",
-  "releaseDate": "20261226",
+  "version": "0.5.3",
+  "releaseDate": "20261227",
   "private": true,
   "description": "Open source interface for legacy Samsung Orsay Smart TVs",
   "license": "MIT",

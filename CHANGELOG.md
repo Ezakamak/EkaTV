@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.3 — 2026-12-27
+
+- New app icon on the TV, made from `design/tv-icon.png`
+
 ## iPhone remote 0.3.0 — unreleased
 
 - Practice mode: every screen works against a virtual TV on the phone, marked "Deneme modu"; nothing goes to the network
