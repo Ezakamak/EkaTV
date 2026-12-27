@@ -50,7 +50,7 @@ SECTIONS = {
     'text': ('description', 'keywords', 'promotionalText', 'supportUrl', 'marketingUrl'),
     'review': ('demoAccountRequired', 'notes'),
     'price': ('baseTerritory', 'customerPrice'),
-    'availability': ('territories', 'availableInNewTerritories'),
+    'availability': ('closed', 'availableInNewTerritories'),
     'screenshots': ('displayType', 'folder'),
 }
 LIMITS = {'name': 30, 'subtitle': 30, 'promotionalText': 170, 'description': 4000}
@@ -455,30 +455,30 @@ def fill_price(api, app, version, plan):
 
 
 def fill_territories(api, app, version, plan):
-    """Satış ülkelerini ayarlar: kayıt yoksa bütün ülkeleri tek istekte bildirir, varsa yalnız farklı olanları değiştirir."""
-    wanted, opened = plan['availability'], set(plan['availability']['territories'])
+    """closed dışındaki bütün ülkeleri satışa açar: kayıt yoksa hepsini tek istekte bildirir, varsa yalnız farklı olanları değiştirir."""
+    wanted, closed = plan['availability'], set(plan['availability']['closed'])
     current = api.find('/v1/apps/%s/appAvailabilityV2' % app['id'])
     rows = territory_rows(api, current) if current else {t['id']: t for t in api.each('/v1/territories', {'limit': 200})}
-    if opened - set(rows):
-        raise Problem('Apple listesinde olmayan ülke: ' + ', '.join(sorted(opened - set(rows))))
+    if closed - set(rows):
+        raise Problem('Apple listesinde olmayan ülke: ' + ', '.join(sorted(closed - set(rows))))
     if not current:
-        return open_sales(api, app, opened, sorted(rows), wanted['availableInNewTerritories'])
+        return open_sales(api, app, closed, sorted(rows), wanted['availableInNewTerritories'])
     for code, row in sorted(rows.items()):
-        if attributes(row).get('available') != (code in opened):
-            summary = 'Satış ülkesi %s: %s' % (code, 'açık' if code in opened else 'kapalı')
-            save(api, 'territoryAvailabilities', row, {'available': code in opened}, summary=summary)
+        if attributes(row).get('available') == (code in closed):
+            summary = 'Satış ülkesi %s: %s' % (code, 'kapalı' if code in closed else 'açık')
+            save(api, 'territoryAvailabilities', row, {'available': code not in closed}, summary=summary)
     if attributes(current).get('availableInNewTerritories') != wanted['availableInNewTerritories']:
         say('Not: "yeni ülkelerde kendiliğinden satışa aç" seçeneği buradan değiştirilemiyor; Pricing and Availability sayfasından değiştir.')
 
 
-def open_sales(api, app, opened, codes, later):
+def open_sales(api, app, closed, codes, later):
     entries = [{'type': 'territoryAvailabilities', 'id': '${%s}' % code} for code in codes]
-    details = [{**entry, 'attributes': {'available': code in opened}, 'relationships': {'territory': ref('territories', {'id': code})}}
+    details = [{**entry, 'attributes': {'available': code not in closed}, 'relationships': {'territory': ref('territories', {'id': code})}}
                for entry, code in zip(entries, codes)]
     owner = {'app': ref('apps', app), 'territoryAvailabilities': {'data': entries}}
     data = {'type': 'appAvailabilities', 'attributes': {'availableInNewTerritories': later}, 'relationships': owner}
     api.write('POST', '/v2/appAvailabilities', data, details)
-    api.log(WRITTEN, 'Satış ülkeleri: %s açık, öteki %d ülke kapalı' % (', '.join(sorted(opened)), len(codes) - len(opened)))
+    api.log(WRITTEN, 'Satış ülkeleri: %d ülke açık; kapalı: %s' % (len(codes) - len(closed), ', '.join(sorted(closed)) or 'yok'))
 
 
 def remove(api, shots):
@@ -656,8 +656,8 @@ def show_sales(api, app, version, plan):
     show('Fiyat', price if price is None else 'ücretsiz' if price == 0 else '%s (%s)' % (price, base))
     availability = api.find('/v1/apps/%s/appAvailabilityV2' % app['id'])
     rows = territory_rows(api, availability) if availability else {}
-    opened = sorted(code for code, row in rows.items() if attributes(row).get('available'))
-    show('Satış ülkeleri', '%d ülkenin %d tanesi açık: %s' % (len(rows), len(opened), ', '.join(opened)) if availability else None)
+    closed = sorted(code for code, row in rows.items() if not attributes(row).get('available'))
+    show('Satış ülkeleri', '%d ülkenin %d tanesi açık; kapalı: %s' % (len(rows), len(rows) - len(closed), ', '.join(closed) or 'yok') if availability else None)
     show('Yeni ülkelerde kendiliğinden satışa açılsın', attributes(availability).get('availableInNewTerritories'))
 
 

@@ -201,6 +201,10 @@ Kaynak kodunda mevcut (üçüncü taraf):
 - <https://github.com/Ape/samsungctl/blob/3d01be594f7d924afd77991257733c5dc7fe625a/samsungctl/remote_legacy.py>
 - <https://pypi.org/project/samsungTVlegacy/> — "In my case a F series (2013) Samsung TV."
 
+Hangi yıllar: 2010–2013 (C, D, E, F serisi). 2014 H ve 2015 J serisi, 8000 numaralı kapıda PIN ile şifreli eşleşme ister:
+<https://github.com/xchwarze/samsung-tv-ws-api>, <https://github.com/home-assistant/core/tree/dev/homeassistant/components/samsungtv>.
+UE40H6400, 55000 numaralı kapıyı reddediyor: <https://forum.samygo.tv/viewtopic.php?p=76822>. Yukarıdaki "2012-2015" sözü bununla çelişir.
+
 Paket düzeni (`len` tek bayt, ardından `0x00`):
 
 ```
