@@ -1,14 +1,30 @@
 import Foundation
 
-/// Televizyonun kendi oynatıcısı (DLNA; UPnP AVTransport). Yalnız bir adres açtırılır, oynatılır, durdurulur ve nerede olduğu sorulur.
+/// Televizyonun kendi oynatıcısı (DLNA; UPnP AVTransport). Bir adres açtırılır, oynatılır, durdurulur, sarılır ve nerede olduğu sorulur.
 public struct Renderer: Equatable, Codable, Sendable {
-    public enum Call: Equatable { case open(url: String, title: String, form: Form), play, stop, state, position }
+    public enum Call: Equatable { case open(url: String, title: String, form: Form), play, pause, seek(Double), stop, state, position }
+
+    public enum Kind: String, Sendable { case video = "videoItem", photo = "imageItem", music = "audioItem.musicTrack" }
 
     /// Akışın televizyona nasıl tanıtıldığı. Modeller farklı davrandığı için sırayla denenir.
     public struct Form: Equatable, Sendable {
         public let mime: String, features: String, http: String
         /// Canlı akışın boyu yoktur; bazı televizyonlar yazılmazsa açmaz, onlara çok büyük bir boy söylenir.
         public let length: Int?
+        public let kind: Kind
+
+        public init(mime: String, features: String, http: String, length: Int?, kind: Kind = .video) {
+            self.mime = mime
+            self.features = features
+            self.http = http
+            self.length = length
+            self.kind = kind
+        }
+
+        /// Telefondaki bitmiş dosya: boyu bellidir, içinde ileri geri gidilir.
+        public static func file(_ kind: Kind, mime: String, size: Int) -> Form {
+            Form(mime: mime, features: "DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=\(kind == .photo ? "00F" : "017")00000000000000000000000000000", http: "HTTP/1.1", length: size, kind: kind)
+        }
         public static let all = [
             Form(mime: "video/mpeg", features: "DLNA.ORG_OP=00;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000", http: "HTTP/1.0", length: nil),
             Form(mime: "video/mpeg", features: "DLNA.ORG_OP=00;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000", http: "HTTP/1.1", length: 17_179_869_184),
@@ -44,7 +60,8 @@ public struct Renderer: Equatable, Codable, Sendable {
         case .open(let url, let title, let form):
             inside += "<CurrentURI>\(Self.escaped(url))</CurrentURI><CurrentURIMetaData>\(Self.escaped(Self.about(url, title, form)))</CurrentURIMetaData>"
         case .play: inside += "<Speed>1</Speed>"
-        case .stop, .state, .position: break
+        case .seek(let seconds): inside += "<Unit>REL_TIME</Unit><Target>\(Self.clock(seconds))</Target>"
+        case .pause, .stop, .state, .position: break
         }
         return "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
             + "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\">"
@@ -52,9 +69,10 @@ public struct Renderer: Equatable, Codable, Sendable {
     }
 
     private static func about(_ url: String, _ title: String, _ form: Form) -> String {
-        "<DIDL-Lite xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\">"
-            + "<item id=\"0\" parentID=\"-1\" restricted=\"1\"><dc:title>\(escaped(title))</dc:title><upnp:class>object.item.videoItem</upnp:class>"
-            + "<res protocolInfo=\"http-get:*:\(form.mime):\(form.features)\">\(escaped(url))</res></item></DIDL-Lite>"
+        let size = form.features.contains("OP=01") ? form.length.map { " size=\"\($0)\"" } ?? "" : ""
+        return "<DIDL-Lite xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\">"
+            + "<item id=\"0\" parentID=\"-1\" restricted=\"1\"><dc:title>\(escaped(title))</dc:title><upnp:class>object.item.\(form.kind.rawValue)</upnp:class>"
+            + "<res protocolInfo=\"http-get:*:\(form.mime):\(form.features)\"\(size)>\(escaped(url))</res></item></DIDL-Lite>"
     }
 
     /// Yanıttaki ilk <name> öğesinin içi. Ad alanı öneki ve öznitelik olabilir.
@@ -72,6 +90,12 @@ public struct Renderer: Equatable, Codable, Sendable {
         return h * 3600 + m * 60 + s
     }
 
+    /// 62,5 → "0:01:02"
+    static func clock(_ seconds: Double) -> String {
+        let all = max(0, Int(seconds))
+        return String(format: "%d:%02d:%02d", all / 3600, all / 60 % 60, all % 60)
+    }
+
     private static func escaped(_ text: String) -> String {
         text.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
             .replacingOccurrences(of: ">", with: "&gt;")
@@ -83,6 +107,8 @@ extension Renderer.Call {
         switch self {
         case .open: return "SetAVTransportURI"
         case .play: return "Play"
+        case .pause: return "Pause"
+        case .seek: return "Seek"
         case .stop: return "Stop"
         case .state: return "GetTransportInfo"
         case .position: return "GetPositionInfo"

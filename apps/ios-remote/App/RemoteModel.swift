@@ -418,6 +418,9 @@ final class RemoteModel {
         note(player.map { "oynatıcı bulundu: \(String($0.renderer.port))" } ?? "oynatıcı bulunamadı")
     }
 
+    /// Fotoğraf, video ve müzik oynatma. Sayfa kapanınca da sürer.
+    @ObservationIgnored private(set) lazy var player = PlayModel { [weak self] text in self?.note("\(text)") }
+
     private func change(_ edit: (inout ChannelList) -> Void) {
         guard practice == nil else { return edit(&samples) }
         edit(&saved)

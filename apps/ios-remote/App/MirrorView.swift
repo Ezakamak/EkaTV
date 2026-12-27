@@ -12,10 +12,16 @@ struct MirrorView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PageHeader(title: String(localized: "Ekranı yansıt")) { dismiss() }
+            PageHeader(title: String(localized: "Ekranı yansıt"), close: { dismiss() }, closeLabel: "Geri")
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    MirrorPicture(isLive: phase == .playing).padding(.top, 28)
+                    TelevisionPicture {
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .fill(LinearGradient(colors: phase == .playing ? [Color(hex: 0xF2B84B), Color(hex: 0xC9852A)] : [Color(hex: 0x24507A), Color(hex: 0x173350)], startPoint: .top, endPoint: .bottom))
+                            .frame(width: 84)
+                            .padding(.vertical, 8)
+                    }
+                    .padding(.top, 28)
                     Text(title).font(.system(size: 27, weight: .bold)).padding(.top, 30).accessibilityAddTraits(.isHeader)
                     Text(text).foregroundStyle(Color(hex: 0xC3C9D2)).lineSpacing(3).padding(.top, 8)
                     if isReady && !isLive { points.padding(.top, 22) }
@@ -123,19 +129,17 @@ private struct BroadcastButton: UIViewRepresentable {
     func updateUIView(_ view: RPSystemBroadcastPickerView, context: Context) {}
 }
 
-/// Ortasında telefon ekranı duran televizyon.
-private struct MirrorPicture: View {
-    let isLive: Bool
+/// Ekranında verileni gösteren televizyon çizimi.
+struct TelevisionPicture<Content: View>: View {
+    @ViewBuilder let content: Content
 
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                RoundedRectangle(cornerRadius: 4).fill(Color(hex: 0x08090B))
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(LinearGradient(colors: isLive ? [Color(hex: 0xF2B84B), Color(hex: 0xC9852A)] : [Color(hex: 0x24507A), Color(hex: 0x173350)], startPoint: .top, endPoint: .bottom))
-                    .frame(width: 84)
-                    .padding(.vertical, 8)
+                Color(hex: 0x08090B)
+                content
             }
+            .clipShape(RoundedRectangle(cornerRadius: 4))
             .padding(7)
             .background(LinearGradient(colors: [Color(hex: 0x4A505B), Color(hex: 0x2A2E35)], startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: 10))
             .frame(height: 204)

@@ -1,6 +1,38 @@
 {
   "sourceLanguage" : "tr",
   "strings" : {
+    "%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
+          }
+        }
+      }
+    },
+    "%@ / %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ / %@"
+          }
+        }
+      }
+    },
     "%@ denendi" : {
       "localizations" : {
         "en" : {
@@ -488,6 +520,22 @@
         }
       }
     },
+    "Biçimini tanımamış olabilir. Başka bir dosya dene." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It may not know the format. Try another file."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biçimini tanımamış olabilir. Başka bir dosya dene."
+          }
+        }
+      }
+    },
     "Bu adda kayıtlı kanal yok" : {
       "localizations" : {
         "en" : {
@@ -516,6 +564,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bu bir ev ağı adresi değil"
+          }
+        }
+      }
+    },
+    "Bu dosya bozuk ya da korumalı olabilir." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file may be damaged or protected."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu dosya bozuk ya da korumalı olabilir."
           }
         }
       }
@@ -650,6 +714,22 @@
         }
       }
     },
+    "Deneme modunda oynatılmaz" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No playback in demo mode"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deneme modunda oynatılmaz"
+          }
+        }
+      }
+    },
     "Deneme modunda televizyon yok, örnek kanallar hazır geldi." : {
       "localizations" : {
         "en" : {
@@ -714,6 +794,38 @@
         }
       }
     },
+    "Dosya açılamadı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t open the file"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosya açılamadı"
+          }
+        }
+      }
+    },
+    "Dosyalar’dan seç" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose from Files"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosyalar’dan seç"
+          }
+        }
+      }
+    },
     "Doğa" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -727,6 +839,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Doğa"
+          }
+        }
+      }
+    },
+    "Duraklat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duraklat"
+          }
+        }
+      }
+    },
+    "Durdur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durdur"
           }
         }
       }
@@ -824,6 +968,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ekranını televizyonda gör"
+          }
+        }
+      }
+    },
+    "Fotoğraf" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğraf"
+          }
+        }
+      }
+    },
+    "Fotoğraf ve video" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos and videos"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğraf ve video"
+          }
+        }
+      }
+    },
+    "Fotoğraflar’dan seç" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose from Photos"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğraflar’dan seç"
           }
         }
       }
@@ -938,6 +1130,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Haber"
+          }
+        }
+      }
+    },
+    "Hazırlanıyor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getting it ready…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hazırlanıyor"
           }
         }
       }
@@ -1401,6 +1609,22 @@
         }
       }
     },
+    "Müzik ve dosya" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Music and files"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Müzik ve dosya"
+          }
+        }
+      }
+    },
     "No" : {
       "comment" : "Numara kutusundaki ipucu.",
       "localizations" : {
@@ -1478,6 +1702,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Onay verilmedi"
+          }
+        }
+      }
+    },
+    "Oynarken kanal durur. Bitene kadar uygulama açık kalsın." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The channel stops while it plays. Keep the app open until it ends."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynarken kanal durur. Bitene kadar uygulama açık kalsın."
+          }
+        }
+      }
+    },
+    "Oynatılan yer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oynatılan yer"
           }
         }
       }
@@ -1780,6 +2036,22 @@
         }
       }
     },
+    "Sonraki" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonraki"
+          }
+        }
+      }
+    },
     "Spor" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1793,6 +2065,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spor"
+          }
+        }
+      }
+    },
+    "Sürdür" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sürdür"
           }
         }
       }
@@ -1826,6 +2114,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Telefon kilitlenirse ya da arama gelirse yansıtma durur."
+          }
+        }
+      }
+    },
+    "Telefonda ne varsa televizyonda" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whatever is on your phone"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefonda ne varsa televizyonda"
+          }
+        }
+      }
+    },
+    "Telefonundan bir şey seç" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick something from your phone"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefonundan bir şey seç"
           }
         }
       }
@@ -1923,6 +2243,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Televizyon bekleniyor"
+          }
+        }
+      }
+    },
+    "Televizyon dosyayı açmadı" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The TV didn’t open the file"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Televizyon dosyayı açmadı"
           }
         }
       }
@@ -2103,6 +2439,22 @@
         }
       }
     },
+    "Televizyonda oynat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play on TV"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Televizyonda oynat"
+          }
+        }
+      }
+    },
     "Televizyondaki pencere kapandı ya da süresi doldu. Yeniden deneyince tekrar çıkar." : {
       "localizations" : {
         "en" : {
@@ -2131,6 +2483,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Televizyondan al"
+          }
+        }
+      }
+    },
+    "Televizyonla aynı ağda olduğundan emin ol. Televizyon izin sorduysa kendi kumandasıyla izin ver." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make sure you’re on the same network as the TV. If the TV asked, use its own remote to choose Allow."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Televizyonla aynı ağda olduğundan emin ol. Televizyon izin sorduysa kendi kumandasıyla izin ver."
           }
         }
       }
@@ -2323,6 +2691,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vazgeç"
+          }
+        }
+      }
+    },
+    "Video" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
+          }
+        }
+      }
+    },
+    "Video televizyonun açabileceği biçime çevriliyor." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Converting it to a format the TV can play."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video televizyonun açabileceği biçime çevriliyor."
           }
         }
       }
@@ -3208,6 +3608,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Önce televizyona bağlan."
+          }
+        }
+      }
+    },
+    "Önceki" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önceki"
           }
         }
       }

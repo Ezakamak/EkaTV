@@ -36,6 +36,7 @@ struct PageHeader: View {
     let title: String
     let close: () -> Void
     var edit: (() -> Void)?
+    var closeLabel: LocalizedStringKey = "Kumandaya dön"
     var body: some View {
         HStack {
             Text(title).font(.system(size: 32, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
@@ -49,7 +50,7 @@ struct PageHeader: View {
             Button(action: close) { Image(systemName: "xmark").font(.system(size: 18, weight: .semibold)) }
                 .buttonStyle(PadStyle(shape: Circle()))
                 .frame(width: 52, height: 52)
-                .accessibilityLabel("Kumandaya dön")
+                .accessibilityLabel(closeLabel)
         }
         .frame(height: 52)
     }

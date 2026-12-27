@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Sınama için sahte televizyon oynatıcısı: 7676'da DLNA komutlarını alır, verilen akışı açar ve gerçek bir oynatıcı gibi tüketir.
 
-Dört saniyelik görüntü biriktirip başlar, kendi hızında oynatır, tampon boşalınca durup yeniden biriktirir. Akışı dosyaya yazar.
+Canlı akışta dört saniyelik görüntü biriktirip başlar, kendi hızında oynatır, tampon boşalınca durup yeniden biriktirir.
+Bitmiş dosyayı önce HEAD ile sorar, parça parça ister, üç saniye oynatıp durur. Aldıklarını akis.ts'nin yanına yazar.
 Gerçek televizyonun davranışını kanıtlamaz.
 
     sahte_oynatici.py akis.ts [kapı]    çalışır; her saniye durumunu yazar
     sahte_oynatici.py denetle akis.ts   dosyanın paketlerini ve saatini denetler
 """
 import http.server
+import os
 import re
 import sys
 import threading
@@ -35,14 +37,35 @@ class Player:
         self.path, self.url, self.state, self.lock = path, '', 'NO_MEDIA_PRESENT', threading.Lock()
         self.first = self.last = None
         self.position, self.playing, self.stalls = 0.0, False, 0
-        self.turn = 0
+        self.turn = self.files = 0
 
     def play(self):
         self.turn += 1
         self.first = self.last = None
         self.position, self.playing, self.state = 0.0, False, 'TRANSITIONING'
+        if not self.url.endswith('.ts'):
+            threading.Thread(target=self.whole, args=(self.turn,), daemon=True).start()
+            return
         threading.Thread(target=self.fetch, args=(self.turn,), daemon=True).start()
         threading.Thread(target=self.run, args=(self.turn,), daemon=True).start()
+
+    def whole(self, turn):
+        kind = self.url.rpartition('.')[2]
+        with urllib.request.urlopen(urllib.request.Request(self.url, method='HEAD')) as answer:
+            size, mime = int(answer.headers['Content-Length']), answer.headers['Content-Type']
+        self.files += 1
+        with open(os.path.join(os.path.dirname(self.path), 'dosya-%d.%s' % (self.files, kind)), 'wb') as out:
+            for at in range(0, size, 400000):
+                with urllib.request.urlopen(urllib.request.Request(self.url, headers={'Range': 'bytes=%d-%d' % (at, min(at + 399999, size - 1))})) as part:
+                    out.write(part.read())
+            print('dosya', self.files, kind, mime, size, out.tell(), flush=True)
+        self.state = 'PLAYING'
+        begun = time.monotonic()
+        while turn == self.turn and (kind == 'jpg' or time.monotonic() - begun < 3):
+            time.sleep(0.05)
+            self.position = 0 if kind == 'jpg' else time.monotonic() - begun
+        if turn == self.turn:
+            self.state = 'STOPPED'
 
     def fetch(self, turn):
         rest = b''

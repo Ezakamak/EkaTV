@@ -71,6 +71,28 @@ final class MirrorTests: XCTestCase {
         XCTAssertFalse(body.contains("&quot;"), "bazı televizyonlar tırnağın kaçışını kabul etmez")
     }
 
+    func testFilesAndRanges() {
+        let form = Renderer.Form.file(.photo, mime: "image/jpeg", size: 1000)
+        XCTAssertEqual(form.features.components(separatedBy: "FLAGS=")[1].count, 32)
+        let body = Renderer(description: "<service><serviceType>AVTransport</serviceType><controlURL>a</controlURL></service>", port: 1)!.body(.open(url: "http://a/1.jpg", title: "Fotoğraf", form: form))
+        XCTAssertTrue(body.contains("object.item.imageItem") && body.contains(" size=\"1000\""), body)
+        XCTAssertEqual(Renderer.clock(3725.9), "1:02:05")
+        func answer(_ range: String, _ method: String = "GET") -> MediaRequest.Answer? {
+            MediaRequest("\(method) /x.jpg HTTP/1.1\r\nHost: a\r\n\(range)")?.answer(form, size: 1000)
+        }
+        XCTAssertEqual(MediaRequest("GET http://1.2.3.4:80/x.jpg HTTP/1.1")?.path, "/x.jpg")
+        XCTAssertNil(MediaRequest("POST /x HTTP/1.1"))
+        XCTAssertEqual(answer("")?.bytes, 0..<1000)
+        XCTAssertTrue(answer("")!.head.hasPrefix("HTTP/1.1 200 OK\r\n"))
+        XCTAssertEqual(answer("Range: bytes=200-")?.bytes, 200..<1000)
+        XCTAssertTrue(answer("range: bytes=200-299")!.head.contains("Content-Range: bytes 200-299/1000\r\n"))
+        XCTAssertEqual(answer("Range: bytes=200-5000")?.bytes, 200..<1000)
+        XCTAssertEqual(answer("Range: bytes=-100")?.bytes, 900..<1000)
+        XCTAssertTrue(answer("Range: bytes=1000-")!.head.hasPrefix("HTTP/1.1 416"))
+        XCTAssertEqual(answer("", "HEAD")?.bytes, 0..<0)
+        XCTAssertTrue(answer("", "HEAD")!.head.contains("Content-Length: 1000\r\n"))
+    }
+
     /// Dört saniye biriktirip başlayan, kendi hızında oynatan televizyon. step: söylediği yerin adımı (0: kesintisiz, 1: tam saniye).
     private func settle(step: Double, hold: Double = 4, breaks: Double = 0.2) -> (delay: Double, stalls: Int, target: Double) {
         var clock = StreamClock(start: 0), control = LatencyControl(), position = 0.0, playing = false, stalls = 0, now = 0.0

@@ -26,7 +26,7 @@ ESCAPES = {'n': '\n', 'r': '\r', 't': '\t', '0': '\0'}
 TECHNICAL = re.compile(r'[a-z0-9.:/%{}"\0-]+|[A-Z]+|CFBundle\w+|.*(?:_|\r\n).*', re.S)
 VISIBLE = ('localized: ', 'Text(', 'Button(', 'note(', 'finish(', 'rejected(')
 # Ekrana çıkmayan işler: yalnız "localized:" ile yazılan metin aranır, gerisi protokol ve günlüktür.
-BACKSTAGE = ('Shared', 'Mirror')
+BACKSTAGE = ('Shared', 'Mirror', 'Play')
 # Televizyonla konuşulan ya da hiçbir dilde değişmeyen metinler.
 FIXED = {'EkaTV Kumanda', 'EkaTV kanal adları', '(ad yok)', 'Error'}
 # Çekirdekte ekrana çıkan adlar yalnız bu dosyalardadır; ötekilerde protokol metinleri durur.

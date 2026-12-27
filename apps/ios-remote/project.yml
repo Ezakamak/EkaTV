@@ -18,7 +18,7 @@ targets:
   EkaTVRemote:
     type: application
     platform: iOS
-    sources: [App, Shared]
+    sources: [App, Shared, Play]
     dependencies:
       - package: EkaRemoteCore
       - target: EkaTVMirror
@@ -60,7 +60,7 @@ targets:
   EkaTVMirrorTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [MirrorTests, Mirror, Shared, App/Localizable.xcstrings]
+    sources: [MirrorTests, Mirror, Shared, Play, App/Localizable.xcstrings]
     dependencies:
       - package: EkaRemoteCore
       - sdk: ReplayKit.framework

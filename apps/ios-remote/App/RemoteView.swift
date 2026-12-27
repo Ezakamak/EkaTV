@@ -3,7 +3,7 @@ import SwiftUI
 
 struct RemoteView: View {
     enum Page: String, Identifiable {
-        case digits, channels, connection, mirror
+        case digits, channels, connection, play
         var id: String { rawValue }
     }
 
@@ -44,7 +44,7 @@ struct RemoteView: View {
             case .digits: DigitsView()
             case .channels: ChannelsView()
             case .connection: ConnectionView()
-            case .mirror: MirrorView()
+            case .play: PlayView()
             }
         }
         .onChange(of: model.status, initial: true) { _, status in
@@ -78,10 +78,10 @@ struct RemoteView: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("durum")
             Spacer()
-            Button { page = .mirror } label: { Image(systemName: "rectangle.on.rectangle").font(.system(size: 19, weight: .semibold)) }
+            Button { page = .play } label: { Image(systemName: "play.tv").font(.system(size: 20, weight: .semibold)) }
                 .buttonStyle(PadStyle(shape: Circle()))
                 .frame(width: 52, height: 52)
-                .accessibilityLabel("Ekranı yansıt")
+                .accessibilityLabel("Televizyonda oynat")
             Button { asksPower = true } label: { Image(systemName: "power").font(.system(size: 20, weight: .semibold)) }
                 .buttonStyle(PadStyle(shape: Circle()))
                 .foregroundStyle(Color(hex: 0xFF7A6B))

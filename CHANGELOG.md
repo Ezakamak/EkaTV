@@ -9,6 +9,7 @@ Tried only in the simulator.
 - Channel numbers above 999 no longer show a thousands separator
 - Channel numbers and the TV address can be typed with Arabic, Persian or Indic digits
 - Screen mirroring through the TV's own media player; nothing has to be installed on the TV. Not tried on a real TV yet
+- Photos, videos and music from the phone play on the TV; formats a 2013 set cannot open are converted first. Not tried on a real TV yet
 
 ## 0.6.2 — 2026-12-27
 
