@@ -138,8 +138,14 @@ stages:
                   - script: |
                       set -euo pipefail
                       python3 scripts/imza.py anahtar /tmp/asc_key.p8
-                      app-store-connect publish --path "build/out/*.ipa" --enable-package-validation \
-                        --private-key @file:/tmp/asc_key.p8 --no-color
+                      # altool bazen "Defaults.properties couldn't be opened" deyip açılmıyor; yeniden denenir.
+                      for i in 1 2 3 4 5; do
+                        xcrun altool --version || true
+                        app-store-connect publish --path "build/out/*.ipa" --enable-package-validation \
+                          --private-key @file:/tmp/asc_key.p8 --no-color && exit 0
+                        sleep 20
+                      done
+                      exit 1
                     displayName: App Store Connect'e yükle
                     workingDirectory: $(DIR)
                     env:
