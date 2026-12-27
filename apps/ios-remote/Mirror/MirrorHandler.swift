@@ -18,6 +18,8 @@ final class MirrorHandler: RPBroadcastSampleHandler {
             // Her yansıtmada biraz daha azı denenir; televizyon takılırsa yeniden büyür.
             stream.target = max(1.7, Handoff.delay - 0.1)
             stream.onTarget = { Handoff.delay = $0 }
+            stream.way = Handoff.way
+            stream.onWay = { Handoff.way = $0 }
             try stream.start()
             self.stream = stream
         } catch {

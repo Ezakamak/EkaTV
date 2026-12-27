@@ -21,6 +21,8 @@ final class MirrorStream {
     var onPlaying: (() -> Void)?
     /// Denenecek gecikme; televizyon takılınca yükselir ve bildirilir.
     var target = 1.9, onTarget: ((Double) -> Void)?
+    /// Önce denenecek yolun sırası.
+    var way = 0, onWay: ((Int) -> Void)?
     private var player: TelevisionPlayer?
     private var server: StreamServer?
     private var stream: TransportStream
@@ -182,11 +184,14 @@ final class MirrorStream {
         if player == nil { player = await TelevisionPlayer.find(on: host) }
         guard let player else { note("televizyonda oynatıcı bulunamadı"); return end(.noPlayer) }
         note("oynatıcı: kapı \(player.renderer.port) \(player.renderer.control)")
-        for (index, form) in Renderer.Form.all.enumerated() {
+        // Geçen sefer açılan yol önce denenir; televizyonun beğenmediği her yol yedi saniye yer.
+        for index in [way] + Renderer.Form.all.indices.filter({ $0 != way }) where Renderer.Form.all.indices.contains(index) {
+            let form = Renderer.Form.all[index]
             queue.sync { server?.form = form }
             while await open(form, on: player, port: port) {
                 note("oynuyor, yol \(index + 1)")
                 onPlaying?()
+                onWay?(index)
                 guard await follow(player) else { return }
                 // Donan ya da çok geride kalan oynatıcı kendini toplamıyor; akış baştan açılınca birkaç saniyede düzelir.
                 queue.sync { server?.restart(); clock.change(rate: 1, at: Self.now()) }

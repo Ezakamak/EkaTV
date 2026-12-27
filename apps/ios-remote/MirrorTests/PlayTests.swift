@@ -43,6 +43,20 @@ final class PlayTests: XCTestCase {
         XCTAssertEqual(seen, ["image/jpeg", "video/mp4", "audio/mp4"])
     }
 
+    /// Küçük video televizyonda ortada minik kalmasın diye tam ekrana büyür.
+    @MainActor
+    func testSmallVideoFillsTheScreen() async throws {
+        let made = try await MediaFile.video(try await movie(small: true), title: "Küçük") { _ in }, asset = AVURLAsset(url: made.url)
+        let size = try await asset.loadTracks(withMediaType: .video)[0].load(.naturalSize)
+        XCTAssertEqual(size, CGSize(width: 1920, height: 1080))
+        let shot = try await AVAssetImageGenerator(asset: asset).image(at: .zero).image
+        var pixels = [UInt8](repeating: 0, count: 64 * 36 * 4)
+        let context = try XCTUnwrap(CGContext(data: &pixels, width: 64, height: 36, bitsPerComponent: 8, bytesPerRow: 256, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(shot, in: CGRect(x: 0, y: 0, width: 64, height: 36))
+        // Kaynak düz gridir; köşeler siyahsa görüntü ekranı doldurmamıştır.
+        for corner in [65, 126, 34 * 64 + 1, 34 * 64 + 62] { XCTAssertGreaterThan(pixels[corner * 4], 25, "köşe \(corner)") }
+    }
+
     /// Ayrıntılı video 10 Mbit/s'e iner ama kısalmaz.
     @MainActor
     func testHeavyVideoFitsTheNetwork() async throws {
@@ -74,19 +88,20 @@ final class PlayTests: XCTestCase {
         }
     }
 
-    private func movie(noisy: Bool = false) async throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appending(path: noisy ? "agir.mov" : "kaynak.mov")
+    private func movie(noisy: Bool = false, small: Bool = false) async throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appending(path: noisy ? "agir.mov" : small ? "kucuk.mp4" : "kaynak.mov")
         try? FileManager.default.removeItem(at: url)
-        let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
-        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 1280, AVVideoHeightKey: 720].merging(noisy ? [AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 40_000_000]] : [:]) { $1 })
-        input.transform = CGAffineTransform(rotationAngle: .pi / 2)
+        let writer = try AVAssetWriter(outputURL: url, fileType: small ? .mp4 : .mov)
+        let width = small ? 640 : 1280, height = small ? 360 : 720
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height].merging(noisy ? [AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 40_000_000]] : [:]) { $1 })
+        if !small { input.transform = CGAffineTransform(rotationAngle: .pi / 2) }
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: nil)
         writer.add(input)
         XCTAssertTrue(writer.startWriting())
         writer.startSession(atSourceTime: .zero)
         for index in 0..<180 {
             while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
-            adaptor.append(image(1280, 720, index, noisy: noisy), withPresentationTime: CMTime(value: CMTimeValue(index), timescale: 60))
+            adaptor.append(image(width, height, index, noisy: noisy), withPresentationTime: CMTime(value: CMTimeValue(index), timescale: small ? 30 : 60))
         }
         input.markAsFinished()
         await writer.finishWriting()

@@ -21,6 +21,11 @@ enum Handoff {
         get { read("gecikme").flatMap { Double(String(decoding: $0, as: UTF8.self)) } ?? 1.9 }
         set { write("gecikme", Data(String(newValue).utf8)) }
     }
+    /// Televizyonun akışı en son açtığı yol.
+    static var way: Int {
+        get { read("yol").flatMap { Int(String(decoding: $0, as: UTF8.self)) } ?? 0 }
+        set { write("yol", Data(String(newValue).utf8)) }
+    }
     static var sound: SoundKind {
         get { read("ses").flatMap { SoundKind(rawValue: String(decoding: $0, as: UTF8.self)) } ?? .mp2 }
         set { write("ses", Data(newValue.rawValue.utf8)) }

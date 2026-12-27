@@ -91,15 +91,16 @@ struct MediaFile {
         guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw Failure() }
         let (formats, size, rate, turn, bits) = try await track.load(.formatDescriptions, .naturalSize, .nominalFrameRate, .preferredTransform, .estimatedDataRate)
         let sounds = try await asset.loadTracks(withMediaType: .audio), voices = try await sounds.first?.load(.formatDescriptions) ?? []
-        // Televizyon dönüş bilgisine bakmaz; F8000 yüksekliği 20'nin katı olmayan videoyu açmaz.
-        let fits = formats.allSatisfy { $0.mediaSubType == .h264 } && turn.isIdentity && size.width <= 1920 && size.height <= 1080 && Int(size.height) % 20 == 0 && rate < 31 && Double(bits) / 8 < pace * 1.2
+        // Televizyon dönüş bilgisine bakmaz ve küçük videoyu büyütmeden ekranın ortasında gösterir. Yalnız tam ekranı dolduran video olduğu gibi gider.
+        let fits = formats.allSatisfy { $0.mediaSubType == .h264 } && turn.isIdentity && size.width == 1920 && size.height == 1080 && rate < 31 && Double(bits) / 8 < pace * 1.2
             && sounds.count < 2 && voices.allSatisfy { $0.mediaSubType.rawValue == kAudioFormatMPEG4AAC }
         let url = place("mp4")
         // Çevirme uzun sürer; televizyonun zaten açabildiği video yalnız yeniden paketlenir.
         let kept: Void? = fits ? try? await export(asset, AVAssetExportPresetPassthrough, to: url, .mp4, progress: progress) : nil
         if kept == nil {
             try? FileManager.default.removeItem(at: url)
-            let plain = turn.isIdentity && rate < 31 && size.width * 9 == size.height * 16
+            // Hazır ayar büyütmez; küçük video tuvalde büyütülür.
+            let plain = turn.isIdentity && rate < 31 && size.width >= 1920 && size.width * 9 == size.height * 16
             let canvas = plain ? nil : canvas(track, size, turn, rate, length)
             try await export(asset, AVAssetExportPreset1920x1080, to: url, .mp4, composition: canvas, limit: Int64(max(2, seconds) * pace), progress: progress)
             // Sınır videoyu küçültmek yerine sonunu kestiyse sınırsız yapılır.
