@@ -7,6 +7,7 @@
 Türkçesi de açıkça yazılır. Xcode kaynak dilin boş bırakılan kayıtlarını pakete koymaz; Türkçe telefonda uygulama
 İngilizce açılırdı. Yer tutucunun türünü (%@, %lld) derleyici belirler; koddaki metinle yalnız yeri karşılaştırılır.
 """
+import itertools
 import json
 import pathlib
 import plistlib
@@ -16,6 +17,8 @@ import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TABLES, LANGUAGES = ('Localizable', 'InfoPlist'), ('tr', 'en')
+# Uygulama ve içindeki ekran yansıtma eklentisi; ikisi de metinleri kendi paketinden okur.
+PARTS = ('', 'PlugIns/EkaTVMirror.appex/')
 HOLE = '\0'  # koddaki \(...) ile kayıttaki %@ ya da %lld yerine
 SPECIFIER = re.compile(r'%(?:(\d+)\$)?(@|l{0,2}[du]|l?f)')
 ESCAPES = {'n': '\n', 'r': '\r', 't': '\t', '0': '\0'}
@@ -107,7 +110,7 @@ def check_entries(errors):
                 errors.append('%s: yer tutucular farklı: %s' % (table, key))
             if table == 'Localizable' and turkish != key:
                 errors.append('Türkçesi koddakinden farklı: ' + key)
-            if table == 'InfoPlist' and 'INFOPLIST_KEY_%s: "%s"' % (key, english) not in project:
+            if table == 'InfoPlist' and set(re.findall('INFOPLIST_KEY_%s: "(.*)"' % key, project)) != {english}:
                 errors.append('project.yml içindeki metin İngilizcesiyle aynı değil: ' + key)
 
 
@@ -122,16 +125,17 @@ def reader(package):
 
 def check_package(package, errors):
     read = reader(package)
-    region = plistlib.loads(read('Info.plist')).get('CFBundleDevelopmentRegion')
-    if region != 'en':
-        errors.append('CFBundleDevelopmentRegion %s; en olmalı' % region)
-    for table in TABLES:
-        for language in LANGUAGES:
-            data = read('%s.lproj/%s.strings' % (language, table))
+    for part in PARTS:
+        region = plistlib.loads(read(part + 'Info.plist') or plistlib.dumps({})).get('CFBundleDevelopmentRegion')
+        if region != 'en':
+            errors.append('%sInfo.plist: CFBundleDevelopmentRegion %s; en olmalı' % (part, region))
+        for table, language in itertools.product(TABLES, LANGUAGES):
+            name = '%s%s.lproj/%s.strings' % (part, language, table)
+            data = read(name)
             found = plistlib.loads(data) if data else {}
             missing = [key for key, entry in load(table).items() if found.get(key) != value(entry, language)]
             if missing:
-                errors.append('%s.lproj/%s.strings: %d metin eksik ya da farklı, ilki: %s' % (language, table, len(missing), missing[0]))
+                errors.append('%s: %d metin eksik ya da farklı, ilki: %s' % (name, len(missing), missing[0]))
 
 
 if __name__ == '__main__':

@@ -19,6 +19,8 @@ Bağlantı ve tuşlar gerçek bir UE46F8000 üzerinde doğrulandı; televizyonda
 |---|---|
 | `Core/` | Paket düzeni, ağ taraması, kanal listesi, kaydırma; saf Swift, Linux'ta da sınanır |
 | `App/` | SwiftUI ekranları, bağlantı ve iki dilin metinleri (`Localizable.xcstrings`) |
+| `Mirror/` | Ekranı televizyona gönderen yayın eklentisi; `MirrorTests/` sahte oynatıcıyla sınar |
+| `Shared/` | Uygulama ile eklentinin ortak kodu |
 | `UITests/` | Sahte televizyonla uçtan uca sınama; App Store görsellerinin ham ekranları |
 | `magaza/` | App Store sayfasının metinleri ve görselleri; `scripts/magaza.py` doldurur |
 

@@ -314,7 +314,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Some movie apps hide their picture, so the TV shows black."
+            "value" : "Some streaming apps block mirroring, so the TV shows a black screen."
           }
         },
         "tr" : {
@@ -542,7 +542,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This TV has no media player that can show the screen."
+            "value" : "This TV has no media player that can show your screen."
           }
         },
         "tr" : {
@@ -736,7 +736,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap the button and start the broadcast in the window that opens. If the TV asks, choose Allow with its own remote."
+            "value" : "Tap the button, then start the broadcast in the window that opens. If the TV asks, use its own remote to choose Allow."
           }
         },
         "tr" : {
@@ -785,7 +785,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mirror the screen"
+            "value" : "Screen mirroring"
           }
         },
         "tr" : {
@@ -1061,7 +1061,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The channel stops and comes back when mirroring ends."
+            "value" : "The channel you’re watching stops and comes back when mirroring ends."
           }
         },
         "tr" : {
@@ -1932,7 +1932,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The TV didn’t open the screen. Share the Connection log in EkaTV to see why."
+            "value" : "The TV didn’t show your screen. To see why, share the Connection log from EkaTV."
           }
         },
         "tr" : {
@@ -2156,7 +2156,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turn the TV off and on, then try again. If that doesn’t help, share the Connection log from the connection page."
+            "value" : "Turn the TV off and back on, then try again. If that doesn’t help, share the Connection log from the connection page."
           }
         },
         "tr" : {
@@ -2332,7 +2332,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mirroring was closed on the TV."
+            "value" : "Mirroring was stopped on the TV."
           }
         },
         "tr" : {
@@ -3169,7 +3169,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open any app and it shows on the TV. To stop, tap the button below."
+            "value" : "Open any app and it shows up on the TV. To stop, tap the button below."
           }
         },
         "tr" : {

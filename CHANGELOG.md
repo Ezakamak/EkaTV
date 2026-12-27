@@ -7,6 +7,8 @@ Tried only in the simulator.
 - English added; the app follows the phone's language and opens in English on phones set to any other language
 - When the TV cannot be reached, the app says which models it works with
 - Channel numbers above 999 no longer show a thousands separator
+- Channel numbers and the TV address can be typed with Arabic, Persian or Indic digits
+- Screen mirroring through the TV's own media player; nothing has to be installed on the TV. Not tried on a real TV yet
 
 ## 0.6.2 — 2026-12-27
 
