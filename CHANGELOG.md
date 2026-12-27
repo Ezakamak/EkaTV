@@ -6,7 +6,7 @@
 - The TV can be given a name; "Salon TV" is gone
 - Links to the privacy and support pages on ekatech.net
 - The channel import says that EkaTV must be installed on the TV
-- `tools/build/icons.js logo.png` makes the TV and iPhone icons from one square image
+- New app icon, made from `design/ios-icon.png` by `tools/build/icons.js`
 
 ## 0.5.2 — 2026-12-26
 
