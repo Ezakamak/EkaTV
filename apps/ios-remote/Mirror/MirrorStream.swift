@@ -20,7 +20,7 @@ final class MirrorStream {
     /// Televizyon oynatmaya başladı.
     var onPlaying: (() -> Void)?
     /// Denenecek gecikme; televizyon takılınca yükselir ve bildirilir.
-    var target = 1.6, onTarget: ((Double) -> Void)?
+    var target = 1.9, onTarget: ((Double) -> Void)?
     private var player: TelevisionPlayer?
     private var server: StreamServer?
     private var stream: TransportStream
@@ -238,7 +238,7 @@ final class MirrorStream {
 
     /// Yansıtma sürdükçe izler. true: akış yeniden açılmalı.
     private func follow(_ player: TelevisionPlayer) async -> Bool {
-        var control = LatencyControl(target: target), alive = Self.now(), stateAt = 0.0, reported = 0.0, memoryAt = 0.0
+        var control = LatencyControl(target: target), alive = Self.now(), stateAt = 0.0, seen = "PLAYING", reported = 0.0, memoryAt = 0.0
         while !Task.isCancelled {
             let asked = Self.now(), position = await player.position(), heard = Self.now()
             if let position {
@@ -268,6 +268,11 @@ final class MirrorStream {
                 }
                 if let state = await player.state() {
                     alive = heard
+                    if state != seen {
+                        seen = state
+                        note("durum: \(state)")
+                        if state == "TRANSITIONING", control.delay != nil { control.stalled() }
+                    }
                     if state == "STOPPED" || state == "NO_MEDIA_PRESENT" { note("televizyon durdurdu"); end(.closedByTV); return false }
                 }
             }

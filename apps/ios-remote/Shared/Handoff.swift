@@ -18,7 +18,7 @@ enum Handoff {
     }
     /// Televizyonun takılmadan dayandığı gecikme, saniye. Takıldıkça büyür, sonraki yansıtma oradan başlar.
     static var delay: Double {
-        get { read("gecikme").flatMap { Double(String(decoding: $0, as: UTF8.self)) } ?? 1.6 }
+        get { read("gecikme").flatMap { Double(String(decoding: $0, as: UTF8.self)) } ?? 1.9 }
         set { write("gecikme", Data(String(newValue).utf8)) }
     }
     static var sound: SoundKind {

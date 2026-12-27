@@ -30,6 +30,8 @@ final class StreamServer {
         let tcp = NWProtocolTCP.Options()
         tcp.noDelay = true
         let parameters = NWParameters(tls: nil, tcp: tcp)
+        // Wi-Fi görüntüyü öbür trafiğin önüne alsın.
+        parameters.serviceClass = .interactiveVideo
         (parameters.defaultProtocolStack.internetProtocol as? NWProtocolIP.Options)?.version = .v4
         listener = try NWListener(using: parameters)
         listener.stateUpdateHandler = { [weak self] state in

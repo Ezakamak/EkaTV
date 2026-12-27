@@ -83,13 +83,16 @@ struct MediaFile {
         return try MediaFile(url, title: title, kind: .music, mime: "audio/mp4", duration: seconds)
     }
 
+    /// Saniyede en çok bayt (10 Mbit/s): kişisel erişim noktasının Wi-Fi'ı fazlasına yetişemez, televizyon oynatırken durup yükler.
+    private static let pace = 1_250_000.0
+
     static func video(_ file: URL, title: String, progress: @escaping @MainActor (Double) -> Void) async throws -> MediaFile {
         let asset = AVURLAsset(url: file), length = try await asset.load(.duration), seconds = length.seconds
         guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw Failure() }
-        let (formats, size, rate, turn) = try await track.load(.formatDescriptions, .naturalSize, .nominalFrameRate, .preferredTransform)
+        let (formats, size, rate, turn, bits) = try await track.load(.formatDescriptions, .naturalSize, .nominalFrameRate, .preferredTransform, .estimatedDataRate)
         let sounds = try await asset.loadTracks(withMediaType: .audio), voices = try await sounds.first?.load(.formatDescriptions) ?? []
         // Televizyon dönüş bilgisine bakmaz; F8000 yüksekliği 20'nin katı olmayan videoyu açmaz.
-        let fits = formats.allSatisfy { $0.mediaSubType == .h264 } && turn.isIdentity && size.width <= 1920 && size.height <= 1080 && Int(size.height) % 20 == 0 && rate < 31
+        let fits = formats.allSatisfy { $0.mediaSubType == .h264 } && turn.isIdentity && size.width <= 1920 && size.height <= 1080 && Int(size.height) % 20 == 0 && rate < 31 && Double(bits) / 8 < pace * 1.2
             && sounds.count < 2 && voices.allSatisfy { $0.mediaSubType.rawValue == kAudioFormatMPEG4AAC }
         let url = place("mp4")
         // Çevirme uzun sürer; televizyonun zaten açabildiği video yalnız yeniden paketlenir.
@@ -97,7 +100,13 @@ struct MediaFile {
         if kept == nil {
             try? FileManager.default.removeItem(at: url)
             let plain = turn.isIdentity && rate < 31 && size.width * 9 == size.height * 16
-            try await export(asset, AVAssetExportPreset1920x1080, to: url, .mp4, composition: plain ? nil : canvas(track, size, turn, rate, length), progress: progress)
+            let canvas = plain ? nil : canvas(track, size, turn, rate, length)
+            try await export(asset, AVAssetExportPreset1920x1080, to: url, .mp4, composition: canvas, limit: Int64(max(2, seconds) * pace), progress: progress)
+            // Sınır videoyu küçültmek yerine sonunu kestiyse sınırsız yapılır.
+            if try await AVURLAsset(url: url).load(.duration).seconds < seconds - 0.5 {
+                try FileManager.default.removeItem(at: url)
+                try await export(asset, AVAssetExportPreset1920x1080, to: url, .mp4, composition: canvas, progress: progress)
+            }
         }
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
@@ -125,7 +134,7 @@ struct MediaFile {
         return made
     }
 
-    private static func export(_ asset: AVAsset, _ preset: String, to url: URL, _ type: AVFileType, composition: AVVideoComposition? = nil,
+    private static func export(_ asset: AVAsset, _ preset: String, to url: URL, _ type: AVFileType, composition: AVVideoComposition? = nil, limit: Int64? = nil,
                                progress: @escaping @MainActor (Double) -> Void) async throws {
         // İptal edilmiş işte cancelExport başlamadan önce çağrılmış olur ve etkisiz kalabilir.
         try Task.checkCancellation()
@@ -134,6 +143,7 @@ struct MediaFile {
         session.outputFileType = type
         session.shouldOptimizeForNetworkUse = true
         session.videoComposition = composition
+        if let limit { session.fileLengthLimit = limit }
         let watch = Task {
             while !Task.isCancelled {
                 await progress(Double(session.progress))

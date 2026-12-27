@@ -36,7 +36,7 @@ final class MirrorTests: XCTestCase {
         XCTAssertNil(ended, text)
         XCTAssertTrue(text.contains("oynuyor, yol 1"), text)
         let delays = text.matches(of: #/gecikme (\d+\.\d)/#).compactMap { Double($0.1) }
-        XCTAssertLessThan(delays.last ?? 99, 2.2, text)
+        XCTAssertLessThan(delays.last ?? 99, 2.5, text)
     }
 
     /// Ses, akışla aynı kuyrukta kodlanır; işlemcinin küçük bir payını almalı.

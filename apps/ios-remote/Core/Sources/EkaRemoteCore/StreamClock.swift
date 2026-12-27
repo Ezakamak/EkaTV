@@ -33,7 +33,7 @@ public struct LatencyControl {
     private var precise = false
 
     /// target: televizyonun takılmadan dayandığı bilinen gecikme.
-    public init(target: Double = 1.6) { self.target = target }
+    public init(target: Double = 1.9) { self.target = target }
 
     /// position: televizyonun söylediği yer. first: televizyona giden ilk karenin akış zamanı. clock: sorunun ortasındaki saat.
     public mutating func add(position: Double, first: Double, now: Double, clock: StreamClock) {
@@ -50,7 +50,7 @@ public struct LatencyControl {
         guard position > previous.position, position - previous.position < 3 else { samples = []; return }
         // Tam saniye söyleyen televizyonda saniye iki sorunun arasında değişmiştir.
         let sample = clock.time(at: precise ? now : (previous.seen + now) / 2) - first - position
-        if let delay, samples.count >= 3, sample > delay + 1 { samples = []; raise(0.25) }
+        if let delay, samples.count >= 3, sample > delay + (precise ? 0.4 : 0.7) { samples = []; raise(0.3) }
         // Tam saniye söyleyen televizyonda örnek seyrek gelir; çok beklenirse hedefin altına kaçılır.
         samples = (samples + [sample]).suffix(precise ? 5 : 3)
         let middle = samples.sorted()[samples.count / 2]
@@ -58,6 +58,9 @@ public struct LatencyControl {
         guard samples.count >= 3, !gaveUp else { return }
         if middle > target + 0.5 { rate = Self.slow } else if middle < target + 0.2 { rate = 1 }
     }
+
+    /// Televizyon kısa süre yüklemeye geçti: yedeği az geliyor. Beklerken gecikme kendiliğinden büyür, yeniden küçültülmez.
+    public mutating func stalled() { samples = []; raise(0.3) }
 
     private mutating func raise(_ step: Double) {
         rate = 1

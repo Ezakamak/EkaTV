@@ -15,7 +15,8 @@ final class MirrorHandler: RPBroadcastSampleHandler {
         do {
             let stream = try MirrorStream(host: target.host, player: target.player, sound: { Handoff.sound }, note: log.add) { [weak self] in self?.ended($0) }
             stream.onPlaying = { Handoff.phase = .playing }
-            stream.target = Handoff.delay
+            // Her yansıtmada biraz daha azı denenir; televizyon takılırsa yeniden büyür.
+            stream.target = max(1.7, Handoff.delay - 0.1)
             stream.onTarget = { Handoff.delay = $0 }
             try stream.start()
             self.stream = stream

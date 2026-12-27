@@ -122,6 +122,13 @@ final class MirrorTests: XCTestCase {
         XCTAssertEqual(MP2Encoder().encode([Int16](repeating: 0, count: 2304)).count, 768)
     }
 
+    func testStallsKeepAWiderMargin() {
+        var control = LatencyControl(target: 1.9)
+        control.stalled()
+        XCTAssertEqual(control.target, 2.2, accuracy: 0.001)
+        XCTAssertEqual(control.rate, 1)
+    }
+
     func testFilesAndRanges() {
         let form = Renderer.Form.file(.photo, mime: "image/jpeg", size: 1000)
         XCTAssertEqual(form.features.components(separatedBy: "FLAGS=")[1].count, 32)

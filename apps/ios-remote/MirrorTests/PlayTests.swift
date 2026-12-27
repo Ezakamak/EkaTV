@@ -43,12 +43,24 @@ final class PlayTests: XCTestCase {
         XCTAssertEqual(seen, ["image/jpeg", "video/mp4", "audio/mp4"])
     }
 
-    private func image(_ width: Int, _ height: Int, _ mark: Int) -> CVPixelBuffer {
+    /// Ayrıntılı video 10 Mbit/s'e iner ama kısalmaz.
+    @MainActor
+    func testHeavyVideoFitsTheNetwork() async throws {
+        let source = try await movie(noisy: true), seconds = try await AVURLAsset(url: source).load(.duration).seconds
+        let made = try await MediaFile.video(source, title: "Ağır") { _ in }, length = try await AVURLAsset(url: made.url).load(.duration).seconds
+        let before = try source.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0, after = try made.url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+        print(String(format: "oynat: ağır video %.1f sn %.1f Mbit/s, sonra %.1f sn %.1f Mbit/s", seconds, Double(before) * 8e-6 / seconds, length, Double(after) * 8e-6 / length))
+        XCTAssertEqual(length, seconds, accuracy: 0.2)
+        XCTAssertLessThan(Double(after) * 8 / length, 14_000_000)
+    }
+
+    private func image(_ width: Int, _ height: Int, _ mark: Int, noisy: Bool) -> CVPixelBuffer {
         var made: CVPixelBuffer?
         CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_32BGRA, nil, &made)
         let buffer = made!
         CVPixelBufferLockBaseAddress(buffer, [])
         memset(CVPixelBufferGetBaseAddress(buffer)!, Int32(40 + mark % 160), CVPixelBufferGetDataSize(buffer))
+        if noisy { arc4random_buf(CVPixelBufferGetBaseAddress(buffer)!, CVPixelBufferGetDataSize(buffer)) }
         CVPixelBufferUnlockBaseAddress(buffer, [])
         return buffer
     }
@@ -62,11 +74,11 @@ final class PlayTests: XCTestCase {
         }
     }
 
-    private func movie() async throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appending(path: "kaynak.mov")
+    private func movie(noisy: Bool = false) async throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appending(path: noisy ? "agir.mov" : "kaynak.mov")
         try? FileManager.default.removeItem(at: url)
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
-        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 1280, AVVideoHeightKey: 720])
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 1280, AVVideoHeightKey: 720].merging(noisy ? [AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 40_000_000]] : [:]) { $1 })
         input.transform = CGAffineTransform(rotationAngle: .pi / 2)
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: nil)
         writer.add(input)
@@ -74,7 +86,7 @@ final class PlayTests: XCTestCase {
         writer.startSession(atSourceTime: .zero)
         for index in 0..<180 {
             while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
-            adaptor.append(image(1280, 720, index), withPresentationTime: CMTime(value: CMTimeValue(index), timescale: 60))
+            adaptor.append(image(1280, 720, index, noisy: noisy), withPresentationTime: CMTime(value: CMTimeValue(index), timescale: 60))
         }
         input.markAsFinished()
         await writer.finishWriting()

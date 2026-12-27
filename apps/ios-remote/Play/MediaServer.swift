@@ -20,6 +20,7 @@ final class MediaServer: @unchecked Sendable {
         self.host = host
         self.note = note
         let parameters = NWParameters.tcp
+        parameters.serviceClass = .interactiveVideo
         (parameters.defaultProtocolStack.internetProtocol as? NWProtocolIP.Options)?.version = .v4
         listener = try NWListener(using: parameters)
         listener.newConnectionHandler = { [weak self] in self?.accept($0) }
