@@ -69,6 +69,7 @@ WORDS = {
     True: 'evet', False: 'hayır', 'MANUAL': 'onaydan sonra elle', 'AFTER_APPROVAL': 'onaylanınca kendiliğinden',
     'DOES_NOT_USE_THIRD_PARTY_CONTENT': 'başkasına ait içerik yok', 'USES_THIRD_PARTY_CONTENT': 'başkasına ait içerik var',
 }
+SELLABLE = ('AVAILABLE', 'AVAILABLE_FOR_SALE_UNRELEASED_APP', 'PROCESSING_TO_AVAILABLE')
 CONTACT = {'contactFirstName': 'ad', 'contactLastName': 'soyad', 'contactPhone': 'telefon', 'contactEmail': 'e-posta'}
 WRITTEN, UPLOADED, DELETED = ('Yazıldı', 'Yazılacak'), ('Yüklendi', 'Yüklenecek'), ('Silindi', 'Silinecek')
 
@@ -97,13 +98,13 @@ class Refusal(Problem):
 
 
 def retry(request):
-    """İsteği gönderir; 429, 5xx ve kopan bağlantıda bekleyip birkaç kez daha dener."""
+    """İsteği gönderir; 429, 5xx, geçici 401 ve kopan bağlantıda bekleyip birkaç kez daha dener."""
     for wait in (*WAITS, None):
         try:
             answer = request()
         except requests.RequestException:
             answer = None
-        if answer is not None and answer.status_code != 429 and answer.status_code < 500:
+        if answer is not None and answer.status_code not in (401, 429) and answer.status_code < 500:
             return answer
         if wait:
             asked = '' if answer is None else answer.headers.get('Retry-After', '')
@@ -130,10 +131,10 @@ class Api:
         self.changes, self.problems = 0, []
 
     def headers(self):
-        """15 dakikalık kimlik; 10 dakikada bir yenilenir."""
+        """15 dakikalık kimlik; 10 dakikada bir yenilenir. Saat Apple'ınkinden az ileriyse reddedilmesin diye bir dakika geriden başlar."""
         now = int(time.time())
         if now >= self.renew:
-            claims = {'iss': os.environ['APP_STORE_CONNECT_ISSUER_ID'], 'iat': now, 'exp': now + 900, 'aud': 'appstoreconnect-v1'}
+            claims = {'iss': os.environ['APP_STORE_CONNECT_ISSUER_ID'], 'iat': now - 60, 'exp': now + 900, 'aud': 'appstoreconnect-v1'}
             self.token = jwt.encode(claims, self.key, 'ES256', {'kid': os.environ['APP_STORE_CONNECT_KEY_IDENTIFIER']})
             self.renew = now + 600
         return {'Authorization': 'Bearer ' + self.token}
@@ -141,10 +142,16 @@ class Api:
     def call(self, method, path, query=None, body=None):
         if not path.startswith('/v'):
             raise Problem('Apple beklenmeyen bir adres verdi')
-        answer = retry(lambda: requests.request(method, API + path, params=query, json=body, headers=self.headers(), timeout=60))
+        answer = retry(lambda: self.request(method, path, query, body))
         if answer.status_code >= 400:
             raise Refusal(answer)
         return answer.json() if answer.content else {}
+
+    def request(self, method, path, query, body):
+        answer = requests.request(method, API + path, params=query, json=body, headers=self.headers(), timeout=60)
+        if answer.status_code == 401:
+            self.renew = 0
+        return answer
 
     def find(self, path, query=None):
         """Tek kayıt; yoksa None."""
@@ -343,7 +350,7 @@ def current_price(api, app):
 
 def territory_rows(api, availability):
     """Ülke kodu -> satış kaydı."""
-    query = {'fields[territoryAvailabilities]': 'available,territory', 'include': 'territory', 'limit': 200}
+    query = {'fields[territoryAvailabilities]': 'available,contentStatuses,territory', 'include': 'territory', 'limit': 200}
     rows = api.each('/v2/appAvailabilities/%s/territoryAvailabilities' % availability['id'], query)
     return {related(row, 'territory'): row for row in rows}
 
@@ -431,9 +438,16 @@ def fill_text(api, app, version, plan):
 
 
 def fill_review(api, app, version, plan):
+    """İnceleme notunu yazar. Apple iletişim bilgisi boşken bunu kabul etmiyor; o bilgiyi uygulamanın sahibi doldurur."""
     item = review_detail(api, version, SECTIONS['review'])
     owner = {'appStoreVersion': ref('appStoreVersions', version)}
-    save(api, 'appStoreReviewDetails', item, differences(attributes(item), plan['review']), owner)
+    try:
+        save(api, 'appStoreReviewDetails', item, differences(attributes(item), plan['review']), owner)
+    except Refusal as refusal:
+        if any(name in str(refusal) for name in CONTACT):
+            raise Problem('Apple önce iletişim bilgini istiyor. App Review Information bölümünü doldur, sonra bunu yeniden çalıştır. %s'
+                          % refusal) from None
+        raise
 
 
 def fill_price(api, app, version, plan):
@@ -483,7 +497,11 @@ def open_sales(api, app, closed, codes, later):
 
 def remove(api, shots):
     for shot in shots:
-        api.write('DELETE', '/v1/appScreenshots/' + shot['id'])
+        try:
+            api.write('DELETE', '/v1/appScreenshots/' + shot['id'])
+        except Refusal as refusal:
+            if refusal.status != 404:
+                raise
         api.log(DELETED, 'eski görüntü %s' % attributes(shot).get('fileName'))
 
 
@@ -628,8 +646,10 @@ def show_info(api, app, version, plan):
     for name in SECTIONS['info']:
         show(name, texts.get(name))
     age = attributes(api.find('/v1/appInfos/%s/ageRatingDeclaration' % info['id']))
-    asked = [name for name, answer in plan['ageRating'].items() if answer is not None]
-    show('Yaş sınırı soruları', '%d sorunun %d tanesi cevaplı' % (len(asked), sum(age.get(name) is not None for name in asked)))
+    empty = [name for name, answer in age.items() if answer is None]
+    if len(empty) == len(age):
+        return show('Yaş sınırı soruları', None)
+    say('  Yaş sınırı soruları: %d cevaplı, boş duranlar: %s' % (len(age) - len(empty), ', '.join(empty) or 'yok'))
 
 
 def show_version(api, app, version, plan):
@@ -655,10 +675,15 @@ def show_sales(api, app, version, plan):
     base, price = current_price(api, app)
     show('Fiyat', price if price is None else 'ücretsiz' if price == 0 else '%s (%s)' % (price, base))
     availability = api.find('/v1/apps/%s/appAvailabilityV2' % app['id'])
-    rows = territory_rows(api, availability) if availability else {}
+    if not availability:
+        return show('Satış ülkeleri', None)
+    rows = territory_rows(api, availability)
     closed = sorted(code for code, row in rows.items() if not attributes(row).get('available'))
-    show('Satış ülkeleri', '%d ülkenin %d tanesi açık; kapalı: %s' % (len(rows), len(rows) - len(closed), ', '.join(closed) or 'yok') if availability else None)
+    say('  Satış ülkeleri: %d ülkenin %d tanesi açık; kapalı: %s' % (len(rows), len(rows) - len(closed), ', '.join(closed) or 'yok'))
     show('Yeni ülkelerde kendiliğinden satışa açılsın', attributes(availability).get('availableInNewTerritories'))
+    opened = {code: attributes(row).get('contentStatuses') or () for code, row in sorted(rows.items()) if code not in closed}
+    for reason in sorted({reason for reasons in opened.values() for reason in reasons} - set(SELLABLE)):
+        say('  Açık ama Apple engel gösteriyor (%s): %s' % (reason, ', '.join(code for code, reasons in opened.items() if reason in reasons)))
 
 
 def show_builds(api, app, version, plan):
@@ -674,15 +699,16 @@ def show_builds(api, app, version, plan):
 
 def show_todo(api, app, version, plan):
     """API'nin yazamadıkları. İletişim bilgisinin yalnız dolu mu boş mu olduğuna bakılır."""
-    place = 'Apps > %s > ' % attributes(app).get('name')
-    say('  - Gizlilik soruları: %sApp Privacy > Get Started. Uygulama veri toplamadığı için "No, we do not collect data from this app"'
-        ' seçilir, sonra Publish. Buradan görünmüyor; yaptıysan geç.' % place)
-    say('  - AB satıcı durumu (trader): Business > Agreements > Compliance > Digital Services Act. Uygulama AB\'de satılmasa da Apple'
-        ' bunu soruyor. Buradan görünmüyor; yaptıysan geç.')
+    page = 'Apps > %s > ' % attributes(app).get('name')
     review = attributes(review_detail(api, version, CONTACT))
     empty = [label for name, label in CONTACT.items() if not review.get(name)]
     if empty:
-        say('  - İnceleme için iletişim bilgin (boş: %s): %sApp Review Information' % (', '.join(empty), place))
+        say('  - İnceleme için iletişim bilgin (boş: %s): %s%s > App Review Information. Bunlar boşken Apple inceleme notunu da almıyor;'
+            ' doldurunca sayfayı bir kez daha doldur.' % (', '.join(empty), page, plan['version']['versionString']))
+    say('  - Gizlilik soruları: %sApp Privacy > Get Started. Uygulama veri toplamadığı için "No, we do not collect data from this app"'
+        ' seçilir, sonra Publish. Buradan görünmüyor; yaptıysan geç.' % page)
+    say('  - AB satıcı durumu (trader): Business > Agreements > Compliance > Digital Services Act. Bu bildirilmeden uygulama AB ülkelerinde'
+        ' yayınlanmaz. Buradan yazılamıyor; yaptıysan geç.')
 
 
 def status(api, plan):
