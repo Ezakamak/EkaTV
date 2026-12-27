@@ -5,7 +5,7 @@ Paketleri indirir, doğrular ve eski Samsung Orsay televizyonun "Start App Sync"
 ile okuyabileceği http://<ip>/widgetlist.xml adresini bu cihazdan sunar.
 
 Tek satırla çalışır (a-Shell):
-  python3 -c "import urllib.request as u;exec(u.urlopen('https://github.com/Ezakamak/EkaTV/releases/latest/download/ekatv-install.py').read())"
+  python3 -c "import urllib.request as u;exec(u.urlopen('https://indir.ekatech.net/ekatv/kur.py').read())"
 
 Design constraints (please keep them):
 * One file, stdlib only, Python 3.8+. It may run through exec() from `python3 -c`,
@@ -40,7 +40,7 @@ import urllib.request
 import zipfile
 
 INSTALLER_VERSION = '0.6.2'
-RELEASES = 'https://github.com/Ezakamak/EkaTV/releases'
+RELEASES = 'https://indir.ekatech.net/ekatv'       # düzeni: tools/build/yayinla.js
 HOTSPOT_IP = '172.20.10.1'
 MAIN_ID = 'EkaTV'
 TICKER_ID = 'EkaTVTickerTest'
@@ -233,7 +233,7 @@ def select_packages(manifest, only=None, everything=False, ticker=False):
 # --------------------------------------------------------------------- indirme
 
 class _SafeRedirect(urllib.request.HTTPRedirectHandler):
-    """GitHub başka bir https adresine yönlendirir; http'ye düşmesine izin verme."""
+    """Sunucu başka bir https adresine yönlendirebilir; http'ye düşmesine izin verme."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if req.full_url.lower().startswith('https:') and not newurl.lower().startswith('https:'):
