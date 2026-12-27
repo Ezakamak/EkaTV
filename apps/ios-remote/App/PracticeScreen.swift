@@ -9,8 +9,8 @@ struct PracticeScreen: View {
     var body: some View {
         HStack(spacing: 12) {
             if tv.isOn {
-                Text("\(tv.channel)").monospacedDigit().foregroundStyle(Color.amber)
-                Text(tv.lastKey?.title ?? name).lineLimit(1)
+                Text(verbatim: "\(tv.channel)").monospacedDigit().foregroundStyle(Color.amber)
+                Text(tv.lastKey?.label ?? name).lineLimit(1)
                 Spacer(minLength: 8)
                 Image(systemName: tv.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill").font(.system(size: 15))
                 Text("\(tv.volume)").monospacedDigit().opacity(tv.isMuted ? 0.4 : 1)
@@ -29,8 +29,13 @@ struct PracticeScreen: View {
         .accessibilityElement(children: .ignore)
         .accessibilityIdentifier("sanal-ekran")
         .accessibilityLabel("Sanal televizyon")
-        .accessibilityValue(tv.isOn ? "Kanal \(tv.channel), \(name), ses \(tv.volume)\(tv.isMuted ? ", sessiz" : "")" : "Kapalı")
+        .accessibilityValue(spoken)
     }
 
-    private var name: String { channels.channels.first { $0.number == tv.channel }?.name ?? "Kanal yok" }
+    private var name: String { channels.channels.first { $0.number == tv.channel }?.name ?? String(localized: "Kanal yok") }
+
+    private var spoken: LocalizedStringKey {
+        if !tv.isOn { return "Kapalı" }
+        return tv.isMuted ? "Kanal \(tv.channel), \(name), ses \(tv.volume), sessiz" : "Kanal \(tv.channel), \(name), ses \(tv.volume)"
+    }
 }

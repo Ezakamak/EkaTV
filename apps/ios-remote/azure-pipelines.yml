@@ -27,6 +27,9 @@ stages:
             steps:
               - checkout: self
                 fetchDepth: 1
+              - script: python3 scripts/ceviri_denetle.py
+                displayName: Çeviriler
+                workingDirectory: $(DIR)
               - script: |
                   set -euo pipefail
                   sudo xcode-select -s "$(XCODE_APP)"
@@ -55,6 +58,10 @@ stages:
                   exit $RESULT
                 displayName: Birim ve arayüz sınamaları
                 workingDirectory: $(DIR)
+              - script: python3 scripts/ceviri_denetle.py build/dd/Build/Products/Debug-iphonesimulator/EkaTV.app
+                displayName: Paketteki diller
+                condition: succeededOrFailed()
+                workingDirectory: $(DIR)
               - script: |
                   set -euo pipefail
                   cat build/logs/tuslar.txt build/logs/liste.txt
@@ -81,6 +88,9 @@ stages:
             steps:
               - checkout: self
                 fetchDepth: 1
+              - script: python3 scripts/ceviri_denetle.py
+                displayName: Çeviriler
+                workingDirectory: $(DIR)
               - script: |
                   set -euo pipefail
                   sudo xcode-select -s "$(XCODE_APP)"
@@ -128,6 +138,7 @@ stages:
               - script: |
                   set -euo pipefail
                   python3 scripts/imza.py dogrula ${{ parameters.paket }} build/out/*.ipa
+                  python3 scripts/ceviri_denetle.py build/out/*.ipa
                   (cd build/out && shasum -a 256 *.ipa | tee SHA256SUMS)
                 displayName: IPA'yı doğrula
                 workingDirectory: $(DIR)

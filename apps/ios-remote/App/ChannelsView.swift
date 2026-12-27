@@ -14,9 +14,9 @@ struct ChannelsView: View {
     @FocusState private var focus: Field?
 
     var body: some View {
-        let rows = model.channels.matching(query)
+        let rows = model.channels.matching(query) { $0.label }
         VStack(spacing: 14) {
-            PageHeader(title: "Kanallar") { dismiss() }
+            PageHeader(title: String(localized: "Kanallar")) { dismiss() }
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Color.quiet)
                 TextField("Kanal ara", text: $query, prompt: Text("Ad ya da numara").foregroundStyle(Color(hex: 0xA0A7B1)))
@@ -91,15 +91,15 @@ struct ChannelsView: View {
         .background(Color.panel, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 
-    private var importTitle: String {
+    private var importTitle: LocalizedStringKey {
         switch model.importing {
-        case .received(let count): return "\(count) kanal geldi"
+        case .received(let count): return "\(String(count)) kanal geldi"
         case .failed: return "Liste beklenemiyor"
         default: return "Televizyon bekleniyor"
         }
     }
 
-    private var importHelp: String {
+    private var importHelp: LocalizedStringKey {
         switch model.importing {
         case .received: return "Kısayolların yerinde kaldı. Sırasını değiştirmek için kanalı sağa kaydır."
         case .failed:
@@ -116,10 +116,10 @@ struct ChannelsView: View {
                 model.open(channel)
             } label: {
                 HStack(spacing: 14) {
-                    Text("\(channel.number)").monospacedDigit().foregroundStyle(Color.amber).frame(width: 48, alignment: .leading)
-                    Text(channel.name).lineLimit(1)
+                    Text(verbatim: "\(channel.number)").monospacedDigit().foregroundStyle(Color.amber).frame(width: 48, alignment: .leading)
+                    Text(channel.label).lineLimit(1)
                     Spacer()
-                    if model.lastChannel == channel.number && model.lastTitle == channel.name, let problem = model.problem {
+                    if model.lastChannel == channel.number && model.lastTitle == channel.label, let problem = model.problem {
                         Text(problem).font(.system(size: 15)).foregroundStyle(Color.quiet)
                     }
                 }
@@ -129,7 +129,7 @@ struct ChannelsView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("kanal-\(channel.number)")
-            .accessibilityValue(model.lastChannel == channel.number ? model.lastResult : "")
+            .accessibilityValue(model.lastChannel == channel.number ? model.spokenResult : "")
             .listRowBackground(model.lastChannel == channel.number ? Color(hex: 0x2B2F37) : Color.panel)
             .listRowInsets(EdgeInsets(top: 0, leading: 18, bottom: 0, trailing: 18))
             .listRowSeparator(.hidden)

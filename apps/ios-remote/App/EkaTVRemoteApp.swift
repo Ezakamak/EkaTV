@@ -11,7 +11,6 @@ struct EkaTVRemoteApp: App {
                 .environment(model)
                 .preferredColorScheme(.dark)
                 .tint(.amber)
-                .environment(\.locale, Locale(identifier: "tr"))
         }
         .onChange(of: phase, initial: true) { _, phase in
             switch phase {

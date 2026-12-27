@@ -41,7 +41,7 @@ struct TouchPad: View {
             .accessibilityElement()
             .accessibilityIdentifier("yuzey")
             .accessibilityLabel("Dokunma yüzeyi")
-            .accessibilityValue("\(model.lastTitle) \(model.lastResult)")
+            .accessibilityValue(model.spoken)
             .accessibilityHint("Dokununca Tamam gönderir")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { press(.ok) }
@@ -117,7 +117,7 @@ struct ArrowPad: View {
                     .buttonStyle(PadStyle(shape: Circle(), fill: .ground))
                     .frame(width: side * 0.4, height: side * 0.4)
                     .accessibilityIdentifier("sonuc")
-                    .accessibilityValue("\(model.lastTitle) \(model.lastResult)")
+                    .accessibilityValue(model.spoken)
             }
             .frame(width: side, height: side)
             .position(x: space.size.width / 2, y: 50 + (space.size.height - 50) / 2)
@@ -131,12 +131,12 @@ struct ArrowPad: View {
             .buttonRepeatBehavior(.enabled)
             .frame(width: side * 0.27, height: side * 0.27)
             .offset(x: x * side * 0.345, y: y * side * 0.345)
-            .accessibilityLabel(key.title)
+            .accessibilityLabel(key.label)
     }
 }
 
 private struct ModeButton: View {
-    let title: String, fill: Color
+    let title: LocalizedStringKey, fill: Color
     let action: () -> Void
     var body: some View {
         Button(action: action) { Text(title).font(.system(size: 15)).padding(.horizontal, 14) }

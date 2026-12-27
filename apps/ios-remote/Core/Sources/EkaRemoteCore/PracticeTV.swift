@@ -10,7 +10,7 @@ public struct PracticeTV: Equatable, Sendable {
 
     public init() {}
 
-    /// Gerçek kanal adı kullanılmaz.
+    /// Gerçek kanal adı kullanılmaz. Adlar çeviri dosyasının anahtarıdır.
     public static let channels: ChannelList = {
         var list = ChannelList()
         for (index, name) in ["Haber", "Spor", "Belgesel", "Müzik", "Sinema", "Çocuk", "Yemek", "Doğa"].enumerated() {

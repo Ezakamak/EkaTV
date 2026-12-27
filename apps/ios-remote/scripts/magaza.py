@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""App Store Connect'teki uygulama sayfasını magaza/magaza.json ve magaza/ekran/*.png dosyalarından doldurur.
+"""App Store Connect'teki uygulama sayfasını magaza/magaza.json ve oradaki ekran görüntülerinden, bütün dillerde doldurur.
 
     magaza.py durum            sayfanın şu anki hâlini gösterir, hiçbir şey yazmaz
     magaza.py doldur [--kuru]  dosyalardan farklı olan alanları yazar; --kuru yalnızca neyin yazılacağını gösterir
@@ -43,26 +43,30 @@ WRITES = {
     'DELETE': ('appScreenshots',),
 }
 
-# magaza.json'un bölümleri ve Apple'ın uzunluk sınırları (karakter ve UTF-8 bayt).
+# magaza.json'un bölümleri. PAGE, "locales" içinde her dil için ayrı yazılır.
 SECTIONS = {
     'app': ('contentRightsDeclaration', 'primaryCategory', 'secondaryCategory'),
-    'info': ('name', 'subtitle', 'privacyPolicyUrl'),
     'version': ('versionString', 'copyright', 'releaseType'),
-    'text': ('description', 'keywords', 'promotionalText', 'supportUrl', 'marketingUrl'),
     'review': ('demoAccountRequired', 'notes'),
     'price': ('baseTerritory', 'customerPrice'),
     'availability': ('closed', 'availableInNewTerritories'),
-    'screenshots': ('displayType', 'folder'),
+    'screenshots': ('displayType',),
 }
+PAGE = {
+    'info': ('name', 'subtitle', 'privacyPolicyUrl'),
+    'text': ('description', 'keywords', 'promotionalText', 'whatsNew', 'supportUrl', 'marketingUrl'),
+}
+
+# Apple'ın uzunluk sınırları: karakter ve UTF-8 bayt.
 LIMITS = {'name': 30, 'subtitle': 30, 'promotionalText': 170, 'description': 4000}
 BYTE_LIMITS = {'keywords': 100, 'notes': 4000}
 REQUIRED = {'platform', 'versionString', 'locale', 'name'}
 
 LABELS = {
     'contentRightsDeclaration': 'İçerik hakları', 'primaryCategory': 'Ana kategori', 'secondaryCategory': 'İkinci kategori',
-    'locale': 'Dil', 'name': 'Ad', 'subtitle': 'Alt başlık', 'privacyPolicyUrl': 'Gizlilik sayfası',
+    'primaryLocale': 'Ana dil', 'locale': 'Dil', 'name': 'Ad', 'subtitle': 'Alt başlık', 'privacyPolicyUrl': 'Gizlilik sayfası',
     'platform': 'Platform', 'versionString': 'Sürüm', 'copyright': 'Telif hakkı', 'releaseType': 'Yayınlama',
-    'description': 'Açıklama', 'keywords': 'Anahtar kelimeler', 'promotionalText': 'Tanıtım metni',
+    'description': 'Açıklama', 'keywords': 'Anahtar kelimeler', 'promotionalText': 'Tanıtım metni', 'whatsNew': 'Yenilikler',
     'supportUrl': 'Destek sayfası', 'marketingUrl': 'Tanıtım sayfası',
     'demoAccountRequired': 'İnceleyene hesap gerekir mi', 'notes': 'İnceleme notu',
 }
@@ -210,6 +214,11 @@ def shown(value):
     return text if len(text) <= 120 else '%d karakter' % len(value)
 
 
+def label(name, locale=None):
+    """Alanın ya da bölümün ekrandaki adı; dile bağlıysa dili de yazar."""
+    return LABELS.get(name, name) + (' (%s)' % locale if locale and name != 'locale' else '')
+
+
 def attempt(api, title, action, *args):
     """Bir bölümü çalıştırır; takılırsa hatayı not eder ki öteki bölümler sürsün."""
     try:
@@ -223,14 +232,22 @@ def attempt(api, title, action, *args):
 
 # --- magaza klasörü ---
 
+def odd_fields(given, sections, others):
+    """Eksik ya da fazla alanların adları."""
+    odd = set(given) ^ {*sections, *others}
+    for section, keys in sections.items():
+        odd |= {'%s.%s' % (section, key) for key in set(given.get(section) or ()) ^ set(keys)}
+    return odd
+
+
 def text_faults(texts):
     """Apple'ın sınırlarına uymayan metinler."""
-    faults = ['%s %d karakter, en çok %d olabilir' % (LABELS[k], len(texts[k]), n) for k, n in LIMITS.items() if len(texts[k]) > n]
-    sizes = {k: len(texts[k].encode()) for k in BYTE_LIMITS}
-    faults += ['%s %d bayt, en çok %d olabilir' % (LABELS[k], sizes[k], n) for k, n in BYTE_LIMITS.items() if sizes[k] > n]
-    if len(texts['name']) < 2:
+    sizes = [(k, len(v), LIMITS[k], 'karakter') for k, v in texts.items() if k in LIMITS]
+    sizes += [(k, len(v.encode()), BYTE_LIMITS[k], 'bayt') for k, v in texts.items() if k in BYTE_LIMITS]
+    faults = ['%s %d %s, en çok %d olabilir' % (LABELS[k], size, unit, most) for k, size, most, unit in sizes if size > most]
+    if 'name' in texts and len(texts['name']) < 2:
         faults.append('Ad en az 2 karakter olmalı')
-    words = [w.strip() for w in texts['keywords'].split(',')] if texts['keywords'] else []
+    words = [w.strip() for w in texts['keywords'].split(',')] if texts.get('keywords') else []
     return faults + ['"%s" anahtar kelimesi çok kısa, en az 3 karakter olmalı' % w for w in words if len(w) < 3]
 
 
@@ -241,12 +258,17 @@ def read_plan():
             plan = json.load(src)
     except (OSError, ValueError) as error:
         raise Problem('magaza.json okunamadı: %s' % error) from None
-    odd = set(plan) ^ {*SECTIONS, 'locale', 'ageRating'}
-    for section, keys in SECTIONS.items():
-        odd |= {'%s.%s' % (section, key) for key in set(plan.get(section) or ()) ^ set(keys)}
+    pages = plan.get('locales') or {}
+    odd = odd_fields(plan, SECTIONS, ('primaryLocale', 'locales', 'ageRating'))
+    for locale, page in pages.items():
+        odd |= {'%s.%s' % (locale, name) for name in odd_fields(page, PAGE, ('screenshots',))}
     if odd:
         raise Problem('magaza.json içinde eksik ya da fazla alan: ' + ', '.join(sorted(odd)))
-    faults = text_faults({**plan['info'], **plan['text'], **plan['review']})
+    faults = text_faults(plan['review'])
+    for locale, page in pages.items():
+        faults += ['%s: %s' % (locale, fault) for fault in text_faults({**page['info'], **page['text']})]
+    if plan['primaryLocale'] not in pages:
+        faults.append('ana dilin (%s) metinleri yok' % plan['primaryLocale'])
     if faults:
         raise Problem('magaza.json düzeltilmeli: ' + '; '.join(faults))
     return plan
@@ -380,6 +402,7 @@ def save(api, kind, item, changes, owner=None, part='attributes', summary=None):
     """Alanları yazar, kayıt yoksa açar. Apple bir alanı geri çevirirse onu hata diye not eder, kalanları yine yazar."""
     if item and not changes:
         return item
+    locale = attributes(item).get('locale') or changes.get('locale')
     while True:
         try:
             if item:
@@ -391,21 +414,26 @@ def save(api, kind, item, changes, owner=None, part='attributes', summary=None):
             bad = refusal.fields(changes)
             if refusal.status != 409 or not bad or bad == set(changes) or (not item and bad & REQUIRED):
                 raise
-            api.problems.append('%s: %s' % (', '.join(LABELS.get(k, k) for k in changes if k in bad), refusal))
+            api.problems.append('%s: %s' % (', '.join(label(k, locale) for k in changes if k in bad), refusal))
             changes = {k: v for k, v in changes.items() if k not in bad}
     if summary:
         api.log(WRITTEN, summary.format(len(changes)))
     else:
         for key, value in changes.items():
-            api.log(WRITTEN, '%s: %s' % (LABELS[key], shown(value['data']['id'] if part == 'relationships' else value)))
+            api.log(WRITTEN, '%s: %s' % (label(key, locale), shown(value['data']['id'] if part == 'relationships' else value)))
     return answer.get('data', item)
 
 
 def save_texts(api, owner, relation, kind, locale, wanted):
-    """Bu dildeki metinleri yazar; dil yoksa ekler."""
+    """Bu dildeki metinleri yazar; dil yoksa ekler. Apple dili o arada kendisi eklemişse onun üzerine yazar."""
     item = localization(api, owner, kind, locale)
     changes = differences(attributes(item), wanted)
-    save(api, kind, item, changes if item else {'locale': locale, **changes}, {relation: ref(relation + 's', owner)})
+    try:
+        save(api, kind, item, changes if item else {'locale': locale, **changes}, {relation: ref(relation + 's', owner)})
+    except Refusal:
+        if item or not localization(api, owner, kind, locale):
+            raise
+        save_texts(api, owner, relation, kind, locale, wanted)
 
 
 def fill_version(api, app, version, plan):
@@ -423,8 +451,8 @@ def fill_categories(api, app, version, plan):
     save(api, 'appInfos', info, {n: ref('appCategories', {'id': v}) for n, v in changes.items()}, part='relationships')
 
 
-def fill_info(api, app, version, plan):
-    save_texts(api, editable_info(api, app), 'appInfo', 'appInfoLocalizations', plan['locale'], plan['info'])
+def fill_info(api, app, version, plan, locale):
+    save_texts(api, editable_info(api, app), 'appInfo', 'appInfoLocalizations', locale, plan['locales'][locale]['info'])
 
 
 def fill_age(api, app, version, plan):
@@ -434,8 +462,8 @@ def fill_age(api, app, version, plan):
     save(api, 'ageRatingDeclarations', item, differences(attributes(item), plan['ageRating']), summary='Yaş sınırı soruları: {} cevap')
 
 
-def fill_text(api, app, version, plan):
-    save_texts(api, version, 'appStoreVersion', 'appStoreVersionLocalizations', plan['locale'], plan['text'])
+def fill_text(api, app, version, plan, locale):
+    save_texts(api, version, 'appStoreVersion', 'appStoreVersionLocalizations', locale, plan['locales'][locale]['text'])
 
 
 def fill_review(api, app, version, plan):
@@ -496,14 +524,14 @@ def open_sales(api, app, closed, codes, later):
     api.log(WRITTEN, 'Satış ülkeleri: %d ülke açık; kapalı: %s' % (len(codes) - len(closed), ', '.join(sorted(closed)) or 'yok'))
 
 
-def remove(api, shots):
+def remove(api, shots, locale):
     for shot in shots:
         try:
             api.write('DELETE', '/v1/appScreenshots/' + shot['id'])
         except Refusal as refusal:
             if refusal.status != 404:
                 raise
-        api.log(DELETED, 'eski görüntü %s' % attributes(shot).get('fileName'))
+        api.log(DELETED, 'eski görüntü %s (%s)' % (attributes(shot).get('fileName'), locale))
 
 
 def open_set(api, texts, kind):
@@ -544,42 +572,67 @@ def wait_processed(api, name, shot_id, end):
         time.sleep(5)
 
 
-def fill_screenshots(api, app, version, plan):
+def fill_screenshots(api, app, version, plan, locale):
     """Takımı klasörle aynı yapar: aynı görüntü kalır, fazlası silinir, eksiği yüklenir, sıra ayarlanır."""
-    kind, files = plan['screenshots']['displayType'], read_screenshots(plan['screenshots']['folder'])
-    texts = localization(api, version, 'appStoreVersionLocalizations', plan['locale'])
+    kind, files = plan['screenshots']['displayType'], read_screenshots(plan['locales'][locale]['screenshots'])
+    texts = localization(api, version, 'appStoreVersionLocalizations', locale)
     if not texts and not api.dry:
         raise Problem('Sürümün bu dilde metin kaydı yok, görüntü yüklenemez')
     group, current = screenshot_set(api, texts, kind)
     usable = {attributes(s).get('sourceFileChecksum'): s['id'] for s in current if delivery(s) in ('UPLOAD_COMPLETE', 'COMPLETE')}
     ids = {name: usable.get(md5) for name, _, md5 in files}
     same = [s['id'] for s in current] == list(ids.values())
-    remove(api, [s for s in current if s['id'] not in ids.values()])
+    remove(api, [s for s in current if s['id'] not in ids.values()], locale)
     group = group or open_set(api, texts, kind)
     for name, data, md5 in files:
         if not ids[name]:
             ids[name] = upload(api, group, name, data, md5)
-            api.log(UPLOADED, 'ekran görüntüsü ' + name)
+            api.log(UPLOADED, 'ekran görüntüsü %s (%s)' % (name, locale))
     if not api.dry:
         end = time.monotonic() + 600
         for name, shot_id in ids.items():
             wait_processed(api, name, shot_id, end)
     if not same:
-        set_order(api, texts, kind, group, ids)
+        set_order(api, texts, kind, group, ids, locale)
 
 
-def set_order(api, texts, kind, group, ids):
+def set_order(api, texts, kind, group, ids, locale):
     """Sırayı yazar. Yanıtı kaybolup yinelenmiş bir istekten artan boş kayıt varsa önce onu siler."""
     if not api.dry:
-        remove(api, [s for s in screenshot_set(api, texts, kind)[1] if s['id'] not in ids.values()])
+        remove(api, [s for s in screenshot_set(api, texts, kind)[1] if s['id'] not in ids.values()], locale)
         order = [{'type': 'appScreenshots', 'id': shot_id} for shot_id in ids.values()]
         api.write('PATCH', '/v1/appScreenshotSets/%s/relationships/appScreenshots' % group['id'], order)
-    api.log(WRITTEN, 'Görüntü sırası: ' + ', '.join(ids))
+    api.log(WRITTEN, '%s: %s' % (label('Görüntü sırası', locale), ', '.join(ids)))
 
 
-APP_PARTS = (('İçerik hakları', fill_rights), ('Kategoriler', fill_categories), ('Ad ve alt başlık', fill_info),
-             ('Yaş sınırı', fill_age), ('Fiyat', fill_price), ('Satış ülkeleri', fill_territories))
-VERSION_PARTS = (('Sayfa metinleri', fill_text), ('İnceleme notu', fill_review), ('Ekran görüntüleri', fill_screenshots))
+def fill_primary(api, app, plan, complete):
+    """Ana dil: sayfanın kendi dilinde yazılmadığı ülkeler bunu görür. Apple görüntüsü eksik dili ana dil yapmadığı için en son yazılır."""
+    wanted = plan['primaryLocale']
+    if attributes(app).get('primaryLocale') == wanted:
+        return
+    if not complete:
+        return say('Not: %s sayfası eksik kaldığı için ana dil değiştirilmedi.' % wanted)
+    try:
+        save(api, 'apps', app, {'primaryLocale': wanted})
+    except Refusal as refusal:
+        raise Problem('%s. Apple yeni ana dilin önce bir sürümle onaylanmasını isteyebiliyor; o zaman onaydan sonraki sürümde yeniden çalıştır'
+                      % refusal) from None
+
+
+APP_PARTS = (('İçerik hakları', fill_rights), ('Kategoriler', fill_categories), ('Yaş sınırı', fill_age),
+             ('Fiyat', fill_price), ('Satış ülkeleri', fill_territories))
+VERSION_PARTS = (('İnceleme notu', fill_review),)
+# Her dil için ayrı yazılanlar
+PAGE_APP_PARTS = (('Ad ve alt başlık', fill_info),)
+PAGE_VERSION_PARTS = (('Sayfa metinleri', fill_text), ('Ekran görüntüleri', fill_screenshots))
+
+
+def fill_page(api, app, version, plan, locale):
+    """Bir dilin adını, metinlerini ve görüntülerini yazar; hepsi sorunsuz yazıldıysa True."""
+    before, writable = len(api.problems), bool(version) or api.dry
+    for title, part in PAGE_APP_PARTS + (PAGE_VERSION_PARTS if writable else ()):
+        attempt(api, label(title, locale), part, app, version, plan, locale)
+    return writable and len(api.problems) == before
 
 
 def fill(api, plan):
@@ -591,6 +644,8 @@ def fill(api, plan):
         api.problems.append('Sürüm kaydı olmadığı için metinler, inceleme notu ve görüntüler yazılamadı')
     for title, part in APP_PARTS + (VERSION_PARTS if version or api.dry else ()):
         attempt(api, title, part, app, version, plan)
+    complete = [locale for locale in plan['locales'] if fill_page(api, app, version, plan, locale)]
+    attempt(api, 'Ana dil', fill_primary, app, plan, plan['primaryLocale'] in complete)
     if not api.changes and not api.problems:
         say('Değişecek bir şey yok, sayfa dosyalarla aynı.')
 
@@ -668,7 +723,16 @@ def open_testing(api, plan):
 
 
 def show(name, value):
-    say('  %s: %s' % (LABELS.get(name, name), shown(value)))
+    say('  %s: %s' % (label(name), shown(value)))
+
+
+def show_each(name, values):
+    """Bir alanın bütün dillerdeki hâli, tek satırda."""
+    say('  %s: %s' % (label(name), ' | '.join('%s (%s)' % (shown(value), locale) for locale, value in values.items())))
+
+
+def shot_count(shots):
+    return '%d adet, %d tanesi hazır' % (len(shots), sum(delivery(s) == 'COMPLETE' for s in shots)) if shots else None
 
 
 def show_info(api, app, version, plan):
@@ -677,9 +741,9 @@ def show_info(api, app, version, plan):
     show('contentRightsDeclaration', attributes(app).get('contentRightsDeclaration'))
     for name in ('primaryCategory', 'secondaryCategory'):
         show(name, related(info, name))
-    texts = attributes(localization(api, info, 'appInfoLocalizations', plan['locale']))
-    for name in SECTIONS['info']:
-        show(name, texts.get(name))
+    texts = {locale: attributes(localization(api, info, 'appInfoLocalizations', locale)) for locale in plan['locales']}
+    for name in PAGE['info']:
+        show_each(name, {locale: text.get(name) for locale, text in texts.items()})
     age = attributes(api.find('/v1/appInfos/%s/ageRatingDeclaration' % info['id']))
     empty = [name for name, answer in age.items() if answer is None]
     if len(empty) == len(age):
@@ -694,16 +758,16 @@ def show_version(api, app, version, plan):
     show('Durum', '%s, %s' % (state, 'düzenlenebilir' if state in EDITABLE else 'düzenlenemez'))
     for name in ('copyright', 'releaseType'):
         show(name, attributes(version).get(name))
-    texts = localization(api, version, 'appStoreVersionLocalizations', plan['locale'])
-    for name in SECTIONS['text']:
-        show(name, attributes(texts).get(name))
+    texts = {locale: localization(api, version, 'appStoreVersionLocalizations', locale) for locale in plan['locales']}
+    for name in PAGE['text']:
+        show_each(name, {locale: attributes(text).get(name) for locale, text in texts.items()})
     review = attributes(review_detail(api, version, SECTIONS['review']))
     show('demoAccountRequired', review.get('demoAccountRequired'))
     show('notes', review.get('notes') and '%d karakter' % len(review['notes']))
     build = api.find('/v1/appStoreVersions/%s/build' % version['id'], {'fields[builds]': 'version'})
     show('Bağlı derleme', attributes(build).get('version'))
-    shots = screenshot_set(api, texts, plan['screenshots']['displayType'])[1]
-    show('Ekran görüntüleri', '%d adet, %d tanesi hazır' % (len(shots), sum(delivery(s) == 'COMPLETE' for s in shots)) if shots else None)
+    kind = plan['screenshots']['displayType']
+    show_each('Ekran görüntüleri', {locale: shot_count(screenshot_set(api, text, kind)[1]) for locale, text in texts.items()})
 
 
 def show_sales(api, app, version, plan):

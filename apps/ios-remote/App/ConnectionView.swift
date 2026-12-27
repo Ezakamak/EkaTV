@@ -13,7 +13,7 @@ struct ConnectionView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PageHeader(title: model.practice == nil ? model.name : "Sanal televizyon", close: { dismiss() }, edit: model.practice == nil ? startRenaming : nil)
+            PageHeader(title: model.practice == nil ? model.name : String(localized: "Sanal televizyon"), close: { dismiss() }, edit: model.practice == nil ? startRenaming : nil)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Television(status: model.status, practice: model.practice, height: model.status == .unreachable ? 104 : 204).padding(.top, model.status == .unreachable ? 14 : 28)
@@ -23,7 +23,7 @@ struct ConnectionView: View {
                     if model.status.busy || model.status == .waitingForApproval {
                         HStack(spacing: 12) {
                             ProgressView().tint(.amber)
-                            Text(model.status == .waitingForApproval ? "Onay bekleniyor" : model.status.short)
+                            Text(model.status == .waitingForApproval ? String(localized: "Onay bekleniyor") : model.status.short)
                         }
                         .padding(.top, 24)
                     }
@@ -64,7 +64,7 @@ struct ConnectionView: View {
         renaming = true
     }
 
-    private var title: String {
+    private var title: LocalizedStringKey {
         if let tv = model.practice { return tv.isOn ? "Deneme modu" : "Sanal televizyon kapalı" }
         switch model.status {
         case .searching: return "Televizyon aranıyor"
@@ -80,17 +80,17 @@ struct ConnectionView: View {
 
     private var text: String {
         if model.practice != nil {
-            return "Karşıda gerçek bir televizyon yok. Tuşlar yalnızca bu telefondaki sanal televizyonu değiştirir, hiçbir yere bir şey gönderilmez."
+            return String(localized: "Karşıda gerçek bir televizyon yok. Tuşlar yalnızca bu telefondaki sanal televizyonu değiştirir, hiçbir yere bir şey gönderilmez.")
         }
         switch model.status {
-        case .searching: return "iPhone yerel ağ izni isterse izin ver. Televizyon açık ve aynı ağda olmalı."
-        case .connecting: return model.address ?? "Televizyonun yanıtı bekleniyor."
-        case .waitingForApproval: return "Ekranda bir pencere çıktı. Televizyonun kendi kumandasıyla izin ver. Bunu bir kez yaparsın."
-        case .connected: return model.address.map { "Adresi \($0)" } ?? ""
-        case .denied: return "Bu telefon televizyonda reddedilmiş görünüyor. Televizyonun menüsündeki kablosuz kumanda ya da aygıt listesinden EkaTV Kumanda’ya izin ver, sonra yeniden dene."
-        case .approvalMissed: return "Televizyondaki pencere kapandı ya da süresi doldu. Yeniden deneyince tekrar çıkar."
-        case .unreachable: return "Şunlara bak, sonra yeniden dene."
-        case .permissionDenied: return "Ayarlar’da EkaTV için Yerel Ağ’ı aç. Uygulama yalnızca televizyonunla konuşur."
+        case .searching: return String(localized: "iPhone yerel ağ izni isterse izin ver. Televizyon açık ve aynı ağda olmalı.")
+        case .connecting: return model.address ?? String(localized: "Televizyonun yanıtı bekleniyor.")
+        case .waitingForApproval: return String(localized: "Ekranda bir pencere çıktı. Televizyonun kendi kumandasıyla izin ver. Bunu bir kez yaparsın.")
+        case .connected: return model.address.map { String(localized: "Adresi \($0)") } ?? ""
+        case .denied: return String(localized: "Bu telefon televizyonda reddedilmiş görünüyor. Televizyonun menüsündeki kablosuz kumanda ya da aygıt listesinden EkaTV Kumanda’ya izin ver, sonra yeniden dene.")
+        case .approvalMissed: return String(localized: "Televizyondaki pencere kapandı ya da süresi doldu. Yeniden deneyince tekrar çıkar.")
+        case .unreachable: return String(localized: "Bu uygulama 2010–2013 model Samsung televizyonlarla çalışır. Seninki öyleyse şunlara bak:")
+        case .permissionDenied: return String(localized: "Ayarlar’da EkaTV için Yerel Ağ’ı aç. Uygulama yalnızca televizyonunla konuşur.")
         }
     }
 
@@ -100,12 +100,12 @@ struct ConnectionView: View {
             Divider().overlay(Color(hex: 0x2A2E35))
             check("Aynı ağda mı?", "iPhone’un erişim noktası ya da aynı Wi-Fi.")
             Divider().overlay(Color(hex: 0x2A2E35))
-            check("Yerel ağ izni açık mı?", "Ayarlar › EkaTV › Yerel Ağ")
+            check("Yerel ağ izni açık mı?", "Ayarlar › Gizlilik ve Güvenlik › Yerel Ağ")
         }
         .background(Color.panel, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 
-    private func check(_ title: String, _ detail: String) -> some View {
+    private func check(_ title: LocalizedStringKey, _ detail: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.system(size: 17, weight: .semibold))
             Text(detail).font(.system(size: 15)).foregroundStyle(Color.quiet)
@@ -152,19 +152,21 @@ struct ConnectionView: View {
         .padding(.top, 12)
     }
 
-    private static let privacy = URL(string: "https://ekatech.net/ekatv/privacy")!
-    private static let support = URL(string: "https://ekatech.net/ekatv/support")!
+    /// Site telefonun diline göre yönlendirmez; İngilizce sayfalar ayrı adreste durur.
+    private static let site = "https://ekatech.net/" + (Bundle.main.preferredLocalizations.first == "tr" ? "" : "en/") + "ekatv/"
+    private static let privacy = URL(string: site + "privacy")!
+    private static let support = URL(string: site + "support")!
 
-    private func small(_ title: String) -> some View {
+    private func small(_ title: LocalizedStringKey) -> some View {
         Text(title).font(.system(size: 15)).foregroundStyle(Color.quiet).frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
     }
 
-    private func main(_ title: String, action: @escaping () -> Void) -> some View {
+    private func main(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) { Text(title).font(.system(size: 18, weight: .semibold)) }
             .buttonStyle(PadStyle.amber).foregroundStyle(Color.onAmber).frame(height: 56)
     }
 
-    private func other(_ title: String, action: @escaping () -> Void) -> some View {
+    private func other(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) { Text(title).font(.system(size: 18, weight: .medium)) }
             .buttonStyle(PadStyle.plain).frame(height: 56)
     }
@@ -203,7 +205,7 @@ private struct Television: View {
 
     private var question: some View {
         VStack(spacing: 12) {
-            Text("EkaTV Kumanda").font(.system(size: 14, weight: .semibold))
+            Text(RemoteModel.nameOnTV).font(.system(size: 14, weight: .semibold))
             HStack(spacing: 8) {
                 Text("İzin ver").fontWeight(.semibold).frame(width: 86, height: 32).background(Color.amber, in: RoundedRectangle(cornerRadius: 6))
                 Text("Reddet").frame(width: 86, height: 32).background(Color(hex: 0xD9DCE1), in: RoundedRectangle(cornerRadius: 6))

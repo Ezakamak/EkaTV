@@ -64,7 +64,7 @@ struct RemoteView: View {
                     Circle().fill(dot).frame(width: 10, height: 10)
                     VStack(alignment: .leading, spacing: 1) {
                         HStack(spacing: 5) {
-                            Text(model.practice == nil ? model.name : "Sanal televizyon").font(.system(size: 20, weight: .semibold)).lineLimit(1)
+                            Text(model.practice == nil ? model.name : String(localized: "Sanal televizyon")).font(.system(size: 20, weight: .semibold)).lineLimit(1)
                             Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold))
                         }
                         Text(subtitle).font(.system(size: 14)).foregroundStyle(Color.quiet)
@@ -86,7 +86,7 @@ struct RemoteView: View {
     }
 
     private var subtitle: String {
-        if model.practice != nil { return "Deneme modu" }
+        if model.practice != nil { return String(localized: "Deneme modu") }
         return model.status == .connected ? model.problem ?? model.status.short : model.status.short
     }
 
@@ -125,7 +125,7 @@ struct RemoteView: View {
         Button { press(key) } label: { Image(systemName: icon).font(.system(size: 22, weight: .semibold)) }
             .buttonStyle(PadStyle(shape: Circle()))
             .frame(width: size, height: size)
-            .accessibilityLabel(key.title)
+            .accessibilityLabel(key.label)
     }
 
     private func shortcuts(width: CGFloat) -> some View {
@@ -138,7 +138,7 @@ struct RemoteView: View {
                     taps += 1
                     model.open(channel)
                 } label: {
-                    Text(channel.name).font(.system(size: 16, weight: .medium)).lineLimit(1).minimumScaleFactor(0.75).padding(.horizontal, 6)
+                    Text(channel.label).font(.system(size: 16, weight: .medium)).lineLimit(1).minimumScaleFactor(0.75).padding(.horizontal, 6)
                 }
                 .buttonStyle(PadStyle(shape: shape, fill: .panel))
                 .frame(width: unit)
@@ -153,14 +153,14 @@ struct RemoteView: View {
 
 /// Ses ve kanal için iki uçlu tuş; basılı tutunca yineler.
 private struct Rocker: View {
-    let name: String, size: CGFloat
+    let name: LocalizedStringKey, size: CGFloat
     let up: TVKey, upIcon: String, down: TVKey, downIcon: String
     let press: (TVKey) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
             half(up, upIcon)
-            Text(name).font(.system(size: 14)).foregroundStyle(Color.quiet).accessibilityHidden(true)
+            Text(name).font(.system(size: 14)).foregroundStyle(Color.quiet).lineLimit(1).minimumScaleFactor(0.8).accessibilityHidden(true)
             half(down, downIcon)
         }
         .padding(4)
@@ -173,6 +173,6 @@ private struct Rocker: View {
         Button { press(key) } label: { Image(systemName: icon).font(.system(size: 21, weight: .semibold)) }
             .buttonStyle(PadStyle(shape: Capsule()))
             .buttonRepeatBehavior(.enabled)
-            .accessibilityLabel(key.title)
+            .accessibilityLabel(key.label)
     }
 }

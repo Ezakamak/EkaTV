@@ -5,7 +5,7 @@ import Network
 /// Televizyonla tek TCP bağlantısı. Bütün çağrılar ve olaylar ana kuyruktadır.
 @MainActor
 final class TVLink {
-    enum Event { case opened(localAddress: String), reply(LegacyProtocol.Reply), closed(String, permissionDenied: Bool) }
+    enum Event { case opened(localAddress: String), reply(LegacyProtocol.Reply), closed(String.LocalizationValue, permissionDenied: Bool) }
 
     private let connection: NWConnection
     private var reader = LegacyProtocol.Reader()
@@ -27,7 +27,7 @@ final class TVLink {
     func send(_ data: Data) {
         connection.send(content: data, completion: .contentProcessed { [weak self] error in
             guard let error else { return }
-            MainActor.assumeIsolated { self?.finish("gönderilemedi: \(error)") }
+            MainActor.assumeIsolated { self?.finish("gönderilemedi: \(String(describing: error))") }
         })
     }
 
@@ -50,9 +50,9 @@ final class TVLink {
             receive()
         case .waiting(let error):
             // "Bekliyor" burada ulaşılamıyor demektir: ağ düzelince kullanıcı ya da uygulama yeniden dener.
-            finish("ulaşılamadı: \(error)")
+            finish("ulaşılamadı: \(String(describing: error))")
         case .failed(let error):
-            finish("koptu: \(error)")
+            finish("koptu: \(String(describing: error))")
         default:
             break
         }
@@ -65,14 +65,14 @@ final class TVLink {
                 if let data {
                     for reply in self.reader.append(data) { self.onEvent?(.reply(reply)) }
                 }
-                if let error { self.finish("okunamadı: \(error)") }
+                if let error { self.finish("okunamadı: \(String(describing: error))") }
                 else if done { self.finish("televizyon bağlantıyı kapattı") }
                 else { self.receive() }
             }
         }
     }
 
-    private func finish(_ reason: String) {
+    private func finish(_ reason: String.LocalizationValue) {
         guard let onEvent else { return }
         let denied = connection.currentPath?.unsatisfiedReason == .localNetworkDenied
         close()

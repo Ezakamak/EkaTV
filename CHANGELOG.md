@@ -1,5 +1,13 @@
 # Changelog
 
+## iPhone remote 1.1 — unreleased
+
+Tried only in the simulator.
+
+- English added; the app follows the phone's language and opens in English on phones set to any other language
+- When the TV cannot be reached, the app says which models it works with
+- Channel numbers above 999 no longer show a thousands separator
+
 ## 0.6.1 — 2026-12-27
 
 Fixes from a review of the new home screen. Tried only in the simulator.

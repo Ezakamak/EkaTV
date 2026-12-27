@@ -6,7 +6,7 @@ import Network
 /// yalnız bilinen televizyonun adresinden gelen bağlantı kabul edilir.
 @MainActor
 final class ReportReceiver {
-    enum Event { case ready, received([Channel]), rejected(String), failed(String) }
+    enum Event { case ready, received([Channel]), rejected(String.LocalizationValue), failed(String) }
 
     private let listener: NWListener
     private let television: String
@@ -79,7 +79,7 @@ final class ReportReceiver {
                 case .preflight:
                     self.answer(connection, 200)
                 case .refuse(let code):
-                    self.answer(connection, code) { self.onEvent?(.rejected("istek reddedildi: \(code)")) }
+                    self.answer(connection, code) { self.onEvent?(.rejected("istek reddedildi: \(String(code))")) }
                 case .body(let text):
                     guard let channels = ChannelReport.parse(text) else {
                         self.answer(connection, 400) { self.onEvent?(.rejected("kanal listesi okunamadı")) }

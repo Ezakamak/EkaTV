@@ -9,7 +9,7 @@ public enum TVKey: String, CaseIterable, Sendable {
     case digit0 = "KEY_0", digit1 = "KEY_1", digit2 = "KEY_2", digit3 = "KEY_3", digit4 = "KEY_4"
     case digit5 = "KEY_5", digit6 = "KEY_6", digit7 = "KEY_7", digit8 = "KEY_8", digit9 = "KEY_9"
 
-    /// Ekranda gösterilen ad.
+    /// Türkçe adı; uygulamadaki çeviri dosyasının da anahtarıdır.
     public var title: String {
         switch self {
         case .up: return "Yukarı"

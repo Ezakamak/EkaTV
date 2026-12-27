@@ -1,0 +1,23 @@
+{
+  "sourceLanguage" : "tr",
+  "strings" : {
+    "NSLocalNetworkUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EkaTV uses this to find your TV, send it button presses, and get its channel list. Nothing is sent anywhere else."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Televizyonunu bulup kumanda tuşlarını göndermek ve kanal listesini almak için. Başka bir yere veri gitmez."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

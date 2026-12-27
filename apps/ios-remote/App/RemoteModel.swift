@@ -11,14 +11,14 @@ final class RemoteModel {
         var busy: Bool { self == .searching || self == .connecting }
         var short: String {
             switch self {
-            case .searching: return "Aranıyor"
-            case .connecting: return "Bağlanıyor"
-            case .waitingForApproval: return "Televizyonda onay bekliyor"
-            case .connected: return "Bağlı"
-            case .denied: return "Televizyon izin vermedi"
-            case .approvalMissed: return "Onay verilmedi"
-            case .unreachable: return "Ulaşılamıyor"
-            case .permissionDenied: return "Yerel ağ izni kapalı"
+            case .searching: return String(localized: "Aranıyor")
+            case .connecting: return String(localized: "Bağlanıyor")
+            case .waitingForApproval: return String(localized: "Televizyonda onay bekliyor")
+            case .connected: return String(localized: "Bağlı")
+            case .denied: return String(localized: "Televizyon izin vermedi")
+            case .approvalMissed: return String(localized: "Onay verilmedi")
+            case .unreachable: return String(localized: "Ulaşılamıyor")
+            case .permissionDenied: return String(localized: "Yerel ağ izni kapalı")
             }
         }
     }
@@ -26,27 +26,60 @@ final class RemoteModel {
     /// Televizyondan kanal listesi alma.
     enum Import: Equatable { case off, waiting, received(Int), failed }
 
+    /// Son komutun sonucu. "sent" yalnızca televizyon yanıt verince olur.
+    enum Outcome: Equatable {
+        case waiting, sent, practiced, dropped, notConnected, practiceOff, noAnswer, listReceived(Int)
+    }
+
     private struct Press {
         let key: TVKey, title: String, last: Bool
     }
 
     private(set) var status = Status.searching
-    /// Son komutun adı ve sonucu. Sonuç yalnızca televizyon yanıt verince "gönderildi" olur.
+    /// Son komutun adı ve sonucu.
     private(set) var lastTitle = ""
-    private(set) var lastResult = ""
+    private(set) var lastResult: Outcome?
     /// Ekranda yalnız aksayan yazılır; giden komut yazılmaz, VoiceOver okur.
     var problem: String? {
-        if lastResult.hasPrefix("gönderilemedi") { return "Gönderilemedi" }
-        return lastResult == Self.noAnswer ? "Televizyon yanıt vermedi" : nil
+        switch lastResult {
+        case .dropped, .notConnected, .practiceOff: return String(localized: "Gönderilemedi")
+        case .noAnswer: return String(localized: "Televizyon yanıt vermedi")
+        default: return nil
+        }
     }
-    private static let noAnswer = "televizyon yanıt vermedi"
+    /// VoiceOver'ın okuduğu cümle. Dillerde sözcük sırası değiştiği için parçalardan kurulmaz.
+    var spoken: String {
+        switch lastResult {
+        case nil: return ""
+        case .waiting: return lastTitle
+        case .sent: return String(localized: "\(lastTitle) gönderildi")
+        case .practiced: return String(localized: "\(lastTitle) denendi")
+        case .dropped: return String(localized: "\(lastTitle) gönderilemedi")
+        case .notConnected: return String(localized: "\(lastTitle) gönderilemedi: bağlı değil")
+        case .practiceOff: return String(localized: "\(lastTitle) gönderilemedi: sanal televizyon kapalı")
+        case .noAnswer: return String(localized: "\(lastTitle) televizyon yanıt vermedi")
+        case .listReceived(let count): return String(localized: "Kanal listesi geldi: \(String(count)) kanal")
+        }
+    }
+    /// Kanal satırında ad zaten okunur; yalnız sonuç.
+    var spokenResult: String {
+        switch lastResult {
+        case nil, .waiting, .listReceived: return ""
+        case .sent: return String(localized: "gönderildi")
+        case .practiced: return String(localized: "denendi")
+        case .dropped: return String(localized: "gönderilemedi")
+        case .notConnected: return String(localized: "gönderilemedi: bağlı değil")
+        case .practiceOff: return String(localized: "gönderilemedi: sanal televizyon kapalı")
+        case .noAnswer: return String(localized: "televizyon yanıt vermedi")
+        }
+    }
     /// Son gönderilen kanal; listede işaretlenir.
     private(set) var lastChannel: Int?
     private(set) var address: String?
     /// Denemede örnek kanallar görünür; kullanıcının listesine dokunulmaz.
     var channels: ChannelList { practice == nil ? saved : samples }
     private var saved = ChannelList()
-    private var samples = PracticeTV.channels
+    private var samples = PracticeTV.samples
     /// Televizyonsuz deneme. Doluyken ağa hiçbir şey gitmez.
     private(set) var practice: PracticeTV?
     /// Kullanıcının televizyonuna verdiği ad.
@@ -121,7 +154,8 @@ final class RemoteModel {
         search = Task { [weak self] in
             let interfaces = TVFinder.localAddresses()
             let hosts = interfaces.flatMap { Subnet.neighbours(of: $0.address, mask: $0.mask) }
-            self?.note("arama: \(interfaces.map { "\($0.name) \($0.address)" }.joined(separator: ", ")) · \(hosts.count) adres")
+            let own = interfaces.map { "\($0.name) \($0.address)" }.joined(separator: ", ")
+            self?.note("arama: \(own) · \(String(hosts.count)) adres")
             let found = await TVFinder.find(in: hosts, port: port)
             guard let self, !Task.isCancelled else { return }
             self.note(found.map { "bulundu: \($0)" } ?? "bulunamadı")
@@ -141,7 +175,7 @@ final class RemoteModel {
         drop()
         status = .connecting
         searchAfterFailure = thenSearch
-        note("bağlanılıyor: \(address):\(port)")
+        note("bağlanılıyor: \(address):\(String(port))")
         link = TVLink(address: address, port: port) { [weak self] event in self?.handle(event, address: address) }
     }
 
@@ -151,7 +185,7 @@ final class RemoteModel {
         link?.close()
         link = nil
         connectedAt = nil
-        if !queue.isEmpty || !unanswered.isEmpty { lastResult = "gönderilemedi" }
+        if !queue.isEmpty || !unanswered.isEmpty { lastResult = .dropped }
         queue.removeAll()
         unanswered.removeAll()
     }
@@ -160,9 +194,9 @@ final class RemoteModel {
         switch event {
         case .opened(let local):
             note("kapı açık, yerel adres \(local)")
-            link?.send(LegacyProtocol.handshake(address: local, identifier: identifier, name: "EkaTV Kumanda"))
+            link?.send(LegacyProtocol.handshake(address: local, identifier: identifier, name: Self.nameOnTV))
         case .reply(let reply):
-            note("yanıt: \(describe(reply))")
+            note(describe(reply))
             answered(reply, address: address)
         case .closed(let reason, let permissionDenied):
             note(reason)
@@ -202,7 +236,7 @@ final class RemoteModel {
         case .keyAccepted:
             guard !unanswered.isEmpty else { return }
             let press = unanswered.removeFirst()
-            if press.last && queue.isEmpty && unanswered.isEmpty { lastResult = "gönderildi" }
+            if press.last && queue.isEmpty && unanswered.isEmpty { lastResult = .sent }
         case .unknown:
             break
         }
@@ -218,7 +252,11 @@ final class RemoteModel {
 
     // MARK: Ad
 
-    static let defaultName = "Televizyon"
+    /// Ad verilmemişse görünür. Saklanmaz, uygulamanın dilini izler.
+    static var defaultName: String { String(localized: "Televizyon") }
+
+    /// Televizyonun onay penceresinde ve aygıt listesinde yazar. Verilmiş izinler sürsün diye dile göre değişmez.
+    static let nameOnTV = "EkaTV Kumanda"
 
     /// Boş bırakılırsa ilk ada döner.
     func rename(_ text: String) {
@@ -232,7 +270,7 @@ final class RemoteModel {
     func startPractice() {
         stopImport()
         drop()
-        samples = PracticeTV.channels
+        samples = PracticeTV.samples
         practice = PracticeTV()
         forgetLast()
         status = .connected
@@ -250,16 +288,16 @@ final class RemoteModel {
 
     private func forgetLast() {
         lastTitle = ""
-        lastResult = ""
+        lastResult = nil
         lastChannel = nil
     }
 
     // MARK: Tuşlar
 
-    func press(_ key: TVKey) { send([key], title: key.title) }
+    func press(_ key: TVKey) { send([key], title: key.label) }
 
     func open(_ channel: Channel) {
-        if send(TVKey.channel(channel.number), title: channel.name) { lastChannel = channel.number }
+        if send(TVKey.channel(channel.number), title: channel.label) { lastChannel = channel.number }
     }
 
     func open(number: Int) {
@@ -273,16 +311,16 @@ final class RemoteModel {
         if practice != nil {
             var worked = true
             for key in keys { worked = practice?.press(key) ?? false }
-            lastResult = worked ? "denendi" : "gönderilemedi: sanal televizyon kapalı"
+            lastResult = worked ? .practiced : .practiceOff
             return worked
         }
         guard status == .connected || (status == .connecting && link != nil) else {
-            lastResult = "gönderilemedi: bağlı değil"
+            lastResult = .notConnected
             return false
         }
         // Basılı tutulan tuş televizyonun hızını aşarsa fazlası atılır, parmak kalkınca devam etmesin.
         guard queue.count < 6 else { return false }
-        lastResult = " "
+        lastResult = .waiting
         queue += keys.enumerated().map { Press(key: $1, title: title, last: $0 == keys.count - 1) }
         pump()
         return true
@@ -304,8 +342,8 @@ final class RemoteModel {
         if press.last {
             Task { [weak self] in
                 try? await Task.sleep(for: .seconds(2))
-                guard let self, self.lastTitle == press.title, self.lastResult == " ", self.queue.isEmpty else { return }
-                self.lastResult = Self.noAnswer
+                guard let self, self.lastTitle == press.title, self.lastResult == .waiting, self.queue.isEmpty else { return }
+                self.lastResult = .noAnswer
                 self.unanswered.removeAll()
             }
         }
@@ -326,7 +364,7 @@ final class RemoteModel {
         do {
             receiver = try ReportReceiver(port: reportPort, television: address) { [weak self] event in self?.handle(event) }
         } catch {
-            note("liste kapısı açılamadı: \(error)")
+            note("liste kapısı açılamadı: \(String(describing: error))")
             importing = .failed
         }
     }
@@ -339,18 +377,18 @@ final class RemoteModel {
 
     private func handle(_ event: ReportReceiver.Event) {
         switch event {
-        case .ready: note("kanal listesi bekleniyor: \(reportPort)")
+        case .ready: note("kanal listesi bekleniyor: \(String(reportPort))")
         case .rejected(let reason): note(reason)
         case .failed(let reason):
             note("liste kapısı açılamadı: \(reason)")
             receiver = nil
             importing = .failed
         case .received(let list):
-            note("kanal listesi geldi: \(list.count)")
+            note("kanal listesi geldi: \(String(list.count))")
             change { $0.replace(with: list) }
             lastChannel = nil
-            lastTitle = "Kanal listesi"
-            lastResult = "geldi: \(list.count) kanal"
+            lastTitle = ""
+            lastResult = .listReceived(list.count)
             importing = .received(list.count)
             // Televizyon yanıtı alabilsin diye kapı hemen değil, biraz sonra kapanır.
             let old = receiver
@@ -374,22 +412,24 @@ final class RemoteModel {
     var logText: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
-        return (["EkaTV Kumanda \(version) (\(build)) · \(status.short)"] + log).joined(separator: "\n")
+        return ([String(localized: "EkaTV Kumanda \(version) (\(build)) · \(status.short)")] + log).joined(separator: "\n")
     }
 
-    private func note(_ text: String) {
-        log.append(Date().formatted(.dateTime.hour().minute().second()) + "  " + text)
+    private func note(_ text: String.LocalizationValue) {
+        log.append(Date().formatted(.dateTime.hour().minute().second()) + "  " + String(localized: text))
         if log.count > 400 { log.removeFirst(100) }
     }
 
-    private func describe(_ reply: LegacyProtocol.Reply) -> String {
+    private func describe(_ reply: LegacyProtocol.Reply) -> String.LocalizationValue {
         switch reply {
-        case .granted: return "izin verildi"
-        case .denied: return "reddedildi"
-        case .waitingForApproval: return "televizyonda onay bekleniyor"
-        case .cancelled: return "onay iptal ya da süre doldu"
-        case .keyAccepted: return "tuş kabul edildi"
-        case .unknown(let data): return "bilinmeyen " + data.prefix(40).map { String(format: "%02x", $0) }.joined(separator: " ")
+        case .granted: return "yanıt: izin verildi"
+        case .denied: return "yanıt: reddedildi"
+        case .waitingForApproval: return "yanıt: televizyonda onay bekleniyor"
+        case .cancelled: return "yanıt: onay iptal ya da süre doldu"
+        case .keyAccepted: return "yanıt: tuş kabul edildi"
+        case .unknown(let data):
+            let bytes = data.prefix(40).map { String(format: "%02x", $0) }.joined(separator: " ")
+            return "yanıt: bilinmeyen \(bytes)"
         }
     }
 }

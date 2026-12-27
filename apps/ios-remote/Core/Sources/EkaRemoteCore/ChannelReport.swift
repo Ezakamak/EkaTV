@@ -2,6 +2,7 @@ import Foundation
 
 /// EkaTV'nin "Kanal adlarını gönder" ile yolladığı metin: numara, ad, yayın kimliği, logo; sekmeyle ayrılır.
 public enum ChannelReport {
+    /// Listede bu adla saklanır; ekranda uygulamanın dilinde görünür.
     public static let unnamed = "Adsız kanal"
 
     public static func parse(_ text: String) -> [Channel]? {

@@ -81,6 +81,9 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(list.matching("işi").map(\.number), [24])
         XCTAssertEqual(list.matching("sov").map(\.number), [31])
         XCTAssertEqual(list.matching("7").map(\.number), [7])
+        // Ekranda başka adla görünen kanal o adla aranır.
+        XCTAssertEqual(list.matching("unnamed") { $0.number == 7 ? "Unnamed channel" : $0.name }.map(\.number), [7])
+        XCTAssertEqual(list.matching("tv8") { $0.number == 7 ? "Unnamed channel" : $0.name }, [])
         list.remove(1)
         XCTAssertEqual(try JSONDecoder().decode(ChannelList.self, from: JSONEncoder().encode(list)), list)
         XCTAssertNil(Channel(number: 5, name: "  "))

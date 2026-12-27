@@ -6,8 +6,10 @@ final class RemoteUITests: XCTestCase {
 
     override func setUp() { continueAfterFailure = false }
 
-    private func launch(port: String) {
+    /// Benzetici İngilizcedir; uygulamanın dili burada seçilir.
+    private func launch(port: String, locale: String = "tr_TR") {
         app.launchEnvironment = ["EKATV_TEST_HOST": "127.0.0.1", "EKATV_TEST_PORT": port]
+        app.launchArguments = ["-AppleLanguages", "(\(locale.prefix(2)))", "-AppleLocale", locale]
         app.launch()
     }
 
@@ -22,6 +24,20 @@ final class RemoteUITests: XCTestCase {
         let match = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)
         let done = XCTNSPredicateExpectation(predicate: match, object: element)
         XCTAssertEqual(XCTWaiter.wait(for: [done], timeout: 15), .completed, "\(text): \(element.label) / \(element.value ?? "")", line: line)
+    }
+
+    /// Ekrandaki bütün metinler; VoiceOver'ın okudukları da içindedir.
+    private func texts(in element: XCUIElementSnapshot) -> [String] {
+        [element.label, element.title, element.value as? String ?? "", element.placeholderValue ?? ""] + element.children.flatMap { texts(in: $0) }
+    }
+
+    /// Ekranın görüntüsünü alır; çevrilmemiş Türkçe metin kaldıysa durur.
+    private func assertEnglish(_ name: String, line: UInt = #line) throws {
+        sleep(1)
+        shot(name)
+        let turkish = "[çğışöüÇĞİŞÖÜ]|(?i:televizyon|kanal|deneme|rakam|yeniden)"
+        let left = try texts(in: app.snapshot()).filter { $0.range(of: turkish, options: .regularExpression) != nil }
+        XCTAssertEqual(left, [], name, line: line)
     }
 
     func testPairAndControl() {
@@ -169,5 +185,69 @@ final class RemoteUITests: XCTestCase {
         // Örnek kanallar kullanıcının listesine karışmaz.
         app.buttons["Kanallar"].tap()
         XCTAssertTrue(app.staticTexts["Henüz kanal yok"].waitForExistence(timeout: 5))
+    }
+
+    /// İngilizce telefonda bütün sayfalar. Tuşlar sanal televizyona gider; sahte televizyona bağlanılmaz.
+    func testEnglish() throws {
+        launch(port: "55999", locale: "en_US")
+        let state = app.descendants(matching: .any)["durum"].firstMatch
+        XCTAssertTrue(state.waitForExistence(timeout: 30))
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "Can’t connect"), object: state)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 60), .completed, state.label)
+        state.tap()
+        XCTAssertTrue(app.staticTexts["Can’t reach the TV"].waitForExistence(timeout: 5))
+        try assertEnglish("en-1-connection")
+        app.buttons["Rename"].tap()
+        XCTAssertTrue(app.alerts.textFields.firstMatch.waitForExistence(timeout: 5))
+        try assertEnglish("en-2-rename")
+        app.alerts.buttons["Cancel"].tap()
+
+        app.buttons["Try without a TV"].tap()
+        let screen = app.descendants(matching: .any)["sanal-ekran"].firstMatch
+        XCTAssertTrue(screen.waitForExistence(timeout: 5))
+        app.buttons["Channel up"].tap()
+        wait(screen, contains: "Channel 2, Sports, volume 12")
+        try assertEnglish("en-3-remote")
+        app.buttons["Arrows"].tap()
+        app.buttons["Down"].tap()
+        wait(app.buttons["sonuc"], contains: "Down sent to the virtual TV")
+        try assertEnglish("en-4-arrows")
+
+        app.buttons["Numbers and other buttons"].tap()
+        app.buttons["5"].tap()
+        app.buttons["Go"].tap()
+        wait(app.staticTexts["numara"], contains: "5 sent to the virtual TV")
+        try assertEnglish("en-5-numbers")
+        app.buttons["Back to remote"].tap()
+        wait(screen, contains: "Channel 5, Movies")
+
+        app.buttons["Channels"].tap()
+        app.buttons["Get from TV"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["alma"].firstMatch.waitForExistence(timeout: 5))
+        try assertEnglish("en-6-channels")
+        app.buttons["Add channel"].tap()
+        XCTAssertTrue(app.textFields["kanal-no"].waitForExistence(timeout: 5))
+        try assertEnglish("en-7-add-channel")
+        app.buttons["Cancel"].tap()
+        app.buttons["Back to remote"].tap()
+
+        app.buttons["Turn off the TV"].tap()
+        XCTAssertTrue(app.buttons["Turn off"].waitForExistence(timeout: 5))
+        try assertEnglish("en-8-turn-off")
+        app.buttons["Turn off"].tap()
+        wait(screen, contains: "Off")
+        state.tap()
+        XCTAssertTrue(app.buttons["Turn back on"].waitForExistence(timeout: 5))
+        try assertEnglish("en-9-virtual-tv")
+    }
+
+    /// Dili Türkçe de İngilizce de olmayan telefonda uygulama İngilizce açılır.
+    func testOtherLanguage() {
+        launch(port: "55999", locale: "de_DE")
+        let state = app.descendants(matching: .any)["durum"].firstMatch
+        XCTAssertTrue(state.waitForExistence(timeout: 30))
+        XCTAssertTrue(state.label.contains("TV"), state.label)
+        for name in ["Turn off the TV", "Volume up", "Channels"] { XCTAssertTrue(app.buttons[name].exists, name) }
+        shot("de-1-remote")
     }
 }

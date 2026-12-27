@@ -11,10 +11,10 @@ struct DigitsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PageHeader(title: "Rakamlar") { dismiss() }
+            PageHeader(title: String(localized: "Rakamlar")) { dismiss() }
             VStack(spacing: 0) {
                 Text(number.isEmpty ? "–" : number).font(.system(size: 52, weight: .semibold)).monospacedDigit().accessibilityIdentifier("numara")
-                    .accessibilityValue("\(model.lastTitle) \(model.lastResult)")
+                    .accessibilityValue(model.spoken)
                 Text(note).font(.system(size: 15)).foregroundStyle(Color.quiet)
             }
             .frame(height: 92)
@@ -68,7 +68,7 @@ struct DigitsView: View {
 
     private var note: String {
         if sent || usedKey { return model.problem ?? " " }
-        return number.isEmpty ? "Kanal numarasını yaz" : "Git deyince televizyona gider"
+        return number.isEmpty ? String(localized: "Kanal numarasını yaz") : String(localized: "Git deyince televizyona gider")
     }
 
     private func tap() {
@@ -88,13 +88,13 @@ struct DigitsView: View {
     }
 
     private func colour(_ key: TVKey, _ fill: UInt32, _ ink: Color) -> some View {
-        Button { send(key) } label: { Text(key.title).font(.system(size: 15, weight: .semibold)).minimumScaleFactor(0.8).lineLimit(1) }
+        Button { send(key) } label: { Text(key.label).font(.system(size: 15, weight: .semibold)).minimumScaleFactor(0.8).lineLimit(1) }
             .buttonStyle(PadStyle(shape: Capsule(), fill: Color(hex: fill), pressed: Color(hex: fill).opacity(0.7)))
             .foregroundStyle(ink)
     }
 
     private func extra(_ key: TVKey) -> some View {
-        Button { send(key) } label: { Text(key.title).font(.system(size: 16, weight: .medium)) }
+        Button { send(key) } label: { Text(key.label).font(.system(size: 16, weight: .medium)) }
             .buttonStyle(PadStyle(shape: RoundedRectangle(cornerRadius: 18, style: .continuous), fill: .panel))
     }
 

@@ -54,9 +54,10 @@ public struct ChannelList: Codable, Equatable, Sendable {
         channels = kept + report.filter { item in !kept.contains { $0.number == item.number } }.sorted { $0.number < $1.number }
     }
 
-    public func matching(_ query: String) -> [Channel] {
+    /// Uygulama bir kanalı saklanandan başka adla gösteriyorsa o adı verir; aranan, ekranda görünendir.
+    public func matching(_ query: String, name: (Channel) -> String = { $0.name }) -> [Channel] {
         let query = Self.fold(query.trimmingCharacters(in: .whitespacesAndNewlines))
-        return query.isEmpty ? channels : channels.filter { Self.fold("\($0.number) \($0.name)").contains(query) }
+        return query.isEmpty ? channels : channels.filter { Self.fold("\($0.number) \(name($0))").contains(query) }
     }
 
     /// "İ/I/ı/i" ayrımı ve aksan aramayı bozmasın.
