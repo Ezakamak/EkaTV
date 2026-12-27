@@ -6,8 +6,8 @@ EKA.orsay.player = (function () {
 
   var current = null;
 
-  /* cb({ ok, detail }). Başarı = oynatma süresinin gerçekten ilerlemesi. */
-  function probe(url, cb) {
+  /* cb({ ok, detail }). Başarı = oynatma süresinin gerçekten ilerlemesi. need: kaç ms oynasın; izleyen görüp duyabilsin diye uzatılır. */
+  function probe(url, cb, need) {
     var finished = false;
     var player = null;
     var before = EKA.orsay.video.source();
@@ -19,20 +19,27 @@ EKA.orsay.player = (function () {
       current = null;
       clearTimeout(timer);
       EKA.util.attempt(function () { player.OnEvent = null; player.Execute('Stop'); });
+      var from = new Date().getTime();
       if (before !== null && before !== SOURCE_MEDIA) {
         EKA.util.attempt(function () { EKA.orsay.video.setSource(before); });
       }
-      setTimeout(function () { cb({ ok: ok, detail: detail + (seen.length ? ' [olay ' + seen.join(',') + ']' : '') }); }, 800);
+      /* Yayın kaynağının ne kadar sürede geri geldiği de ölçülür. */
+      setTimeout(function back() {
+        var ms = new Date().getTime() - from;
+        var home = EKA.orsay.video.source() === before;
+        if (!home && ms < 5000) { setTimeout(back, 200); return; }
+        cb({ ok: ok, detail: detail + (seen.length ? ' [olay ' + seen.join(',') + ']' : '') + (home ? '' : ', yayın kaynağı geri gelmedi') });
+      }, 800);
     }
     current = finish;
-    timer = setTimeout(function () { finish(false, '15 sn içinde oynatma başlamadı'); }, 15000);
+    timer = setTimeout(function () { finish(false, (need ? 'Süre ' : '15 sn içinde ') + (need ? need / 1000 + ' saniyeye ulaşmadı' : 'oynatma başlamadı')); }, 15000 + (need || 0));
     var r = EKA.util.attempt(function () {
       player = P.sef('Player');
       player.OnEvent = function (type, data) {
         type = parseInt(type, 10);
         if (seen[seen.length - 1] !== type && seen.length < 12) { seen.push(type); }
         if (ERRORS[type]) { finish(false, ERRORS[type]); return; }
-        if (type === 14 && parseInt(data, 10) > 500) { finish(true, 'oynadı'); }
+        if (type === 14 && parseInt(data, 10) > (need || 500)) { finish(true, 'oynadı'); }
       };
       EKA.orsay.video.setSource(SOURCE_MEDIA);
       var a = player.Execute('InitPlayer', url);

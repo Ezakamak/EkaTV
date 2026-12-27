@@ -55,8 +55,8 @@ EKA.main = (function () {
     EKA.remote,
     EKA.shell.resultSection({ id: 'otomatik', prefix: 'E.', title: 'Otomatik başlatma', lead: 'Bu uygulama kendini açılışa eklemez. Deneme ayrı Ticker Test paketiyle yapılır.',
       actions: function () { return [{ label: 'Bilgileri oku', run: T.once(T.autostart) }]; } }),
-    EKA.shell.resultSection({ id: 'ag', prefix: 'F.', title: 'Ağ', lead: 'HTTP, HTTPS ve telefona erişim. Oynatma testi yayını kısa süre keser.',
-      actions: function () { return [{ label: T.busy() ? 'Deneniyor…' : 'Ağ testini başlat', run: T.once(T.network) }, { label: 'MP4, MP3 ve HLS oynatma testi', run: T.once(T.media) }]; } }),
+    EKA.shell.resultSection({ id: 'ag', prefix: 'F.', title: 'Ağ', lead: 'HTTP, HTTPS ve telefona erişim. Oynatma testi yayını yaklaşık bir dakika keser.',
+      actions: function () { return [{ label: T.busy() ? 'Deneniyor…' : 'Ağ testini başlat', run: T.once(T.network) }, { label: 'Oynatma testi', help: 'Dört dosyayı altışar saniye oynatır. a-Shell açık kalmalı.', run: T.once(T.media) }]; } }),
     EKA.report.section
   ];
 

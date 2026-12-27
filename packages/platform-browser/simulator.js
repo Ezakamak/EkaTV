@@ -4,6 +4,7 @@
  * test yalnızca kodun kendi içinde tutarlı olduğunu gösterir.
  *
  * &nameless=1: 8-40 arası adsız (gerçek raporda görülen durum); açılınca adını söyler.
+ * window.EKA_SIM_NAMES = ['TRT 1', ...] sayfadan önce verilirse kanallar bu adları alır (önizleme ve testler).
  * &epg=none: gerçek cihazdaki gibi program bilgisi -1 döner.
  * Hata taklitleri: &current=minus &stale=1 &keys=fail
  * Adres seçenekleri: ?channels=1200 &satmode=4 &tune=sef|none &video=setsource|none &rect=sef960 &ver=1.2.14 &nosef=1
@@ -19,6 +20,7 @@
   for (var i = 0; i < total; i += 1) {
     FAKE_CHANNELS.push({ major: i + 1, minor: 65534, name: opt.nameless && i >= 7 && i < 40 ? '' : 'Deneme Kanalı ' + (i + 1), type: 8, ptc: 100 + Math.floor(i / 8), sid: 1000 + i, tsid: 40 + Math.floor(i / 8), onid: 1070 });
   }
+  for (i = 0; w.EKA_SIM_NAMES && i < w.EKA_SIM_NAMES.length && i < total; i += 1) { FAKE_CHANNELS[i].name = w.EKA_SIM_NAMES[i]; }
   function now() { return FAKE_CHANNELS[state.at]; }
   function fire(id) { setTimeout(function () { if (state.tvEvent && state.tvEvent.OnEvent) { state.tvEvent.OnEvent('0', String(id), ''); } }, 40); }
   function tuneTo(index) {
@@ -70,7 +72,7 @@
     if (name === 'Audio' && method === 'GetVolume') { return state.volume; }
     if (name === 'Network') { return method === 'GetActiveType' ? 0 : 1; }
     if (name === 'Player') {
-      if (method === 'StartPlayback') { setTimeout(function () { if (node.OnEvent) { node.OnEvent(7); node.OnEvent(14, 1200); } }, 200); }
+      if (method === 'StartPlayback') { setTimeout(function () { if (node.OnEvent) { node.OnEvent(7); node.OnEvent(14, 1200); } }, 200); setTimeout(function () { if (node.OnEvent) { node.OnEvent(14, 6200); } }, 500); }
       return 1;
     }
     throw new Error('bilinmeyen yöntem ' + name + '.' + method);

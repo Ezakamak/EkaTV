@@ -6,7 +6,7 @@
   "styles": ["packages/ui/base.css", "apps/ekatv/src/app.css"],
   "scripts": [
     "packages/core/base.js", "packages/core/results.js", "packages/core/keys.js", "packages/core/channels.js", "packages/core/text.js",
-    "packages/core/net.js", "packages/core/groups.js", "packages/core/logos.js", "packages/core/cities.js",
+    "packages/core/net.js", "packages/core/groups.js", "packages/core/logos.js", "packages/core/cities.js", "packages/core/qr.js",
     "packages/ui/ui.js",
     "packages/platform-orsay/plugins.js", "packages/platform-orsay/keys.js", "packages/platform-orsay/system.js",
     "packages/platform-orsay/channel.js", "packages/platform-orsay/video.js", "packages/platform-orsay/player.js",

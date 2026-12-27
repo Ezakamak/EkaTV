@@ -210,24 +210,40 @@ EKA.tests = (function () {
     EKA.runSteps(steps, done);
   }
 
+  /* Paketteki dosyanın oynatıcıya verilebilecek yolları; hangisinin geçerli olduğu belgelerde açık değil. */
+  function packaged(file) {
+    var out = [];
+    var here = EKA.util.attempt(function () { return decodeURIComponent(window.location.pathname).replace(/[^\/]*$/, ''); });
+    var id = EKA.util.attempt(function () { return window.curWidget.id; });
+    if (here.ok && here.value.length > 1) { out.push(here.value + file); }
+    if (id.ok && id.value) { out.push('/mtd_down/widgets/user/' + id.value + '/' + file); }
+    if (out.length) { out.push('file://' + out[0]); }
+    return out;
+  }
   /* Oynatıcı yayın kaynağını kısa süre değiştirir; bu yüzden ayrı ve isteğe bağlıdır. */
   function media(done) {
+    var PLAY = 6000;
     var list = [
       ['F.mp4', 'MP4 oynatma', phoneUrl('/media/ekatv-test.mp4')],
       ['F.mp3', 'MP3 oynatma', phoneUrl('/media/ekatv-test.mp3')],
+      ['F.muzik', 'Paketteki müzik', packaged('assets/muzik.mp3')],
       ['F.hls', 'HLS oynatma', 'http://devimages.apple.com/iphone/samples/bipbop/bipbopall.m3u8|COMPONENT=HLS']
     ];
     var steps = [];
     function step(m) {
-      return { name: m[1], timeout: 20000, run: function (d) {
+      var urls = typeof m[2] === 'string' ? [m[2]] : m[2];
+      return { name: m[1], timeout: 30000 * urls.length, run: function (d) {
         if (EKA.journal.hasCrashed(m[0])) { set(m[0], m[1], S.CRASH, 'önceki açılışta televizyon dondu, atlandı'); d(); return; }
         EKA.shell.toast(m[1] + ' deneniyor…');
         EKA.journal.begin(m[0]);
-        O.player.probe(m[2], function (r) {
-          EKA.journal.end();
-          set(m[0], m[1], r.ok ? S.PASS : S.FAIL, r.detail);
-          d();
-        });
+        (function next(i) {
+          O.player.probe(urls[i], function (r) {
+            if (!r.ok && urls[i + 1]) { EKA.log.add(m[0] + ' ' + urls[i] + ': ' + r.detail); next(i + 1); return; }
+            EKA.journal.end();
+            set(m[0], m[1], r.ok ? S.PASS : S.FAIL, r.detail + (urls.length > 1 ? ' (' + (i + 1) + '. yol)' : ''));
+            d();
+          }, PLAY);
+        }(0));
       } };
     }
     for (var i = 0; i < list.length; i += 1) { steps.push(step(list[i])); }

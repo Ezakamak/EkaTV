@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.4 — 2026-12-27
+
+- Diagnostics: the playback test runs each file for 6 seconds so it can be seen and heard, tries music from inside the package, and checks that the broadcast comes back
+
 ## 0.5.3 — 2026-12-27
 
 - New app icon on the TV, made from `design/tv-icon.png`
