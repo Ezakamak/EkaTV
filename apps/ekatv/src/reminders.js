@@ -34,30 +34,31 @@ EKA.reminders = (function () {
   /* Sıradaki yarım saatler: 20:30, 21:00… */
   function slots(now) {
     var out = [];
-    var first = (Math.floor(now / HALF) + 1) * HALF;
+    var off = EKA.net.ahead();               // yarım saatler ekrandaki saate göre
+    var first = (Math.floor((now + off) / HALF) + 1) * HALF - off;
     for (var i = 0; i < SLOTS; i += 1) { out.push(first + i * HALF); }
     return out;
   }
   function label(t, now) {
-    var d = new Date(t);
-    var n = new Date(now);
+    var d = EKA.net.wall(t);
+    var n = EKA.net.wall(now);
     var clock = EKA.util.clock(d);
     if (d.toDateString() === n.toDateString()) { return clock; }
-    return d.toDateString() === new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1).toDateString() ? 'yarın ' + clock : EKA.text.date(d) + ' ' + clock;
+    return d.toDateString() === new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1).toDateString() ? 'Yarın ' + clock : EKA.text.date(d) + ' ' + clock;
   }
   function check(now) {
     while (list.length && list[0].t <= now && !asking) {
       var r = list.shift();
       save();
       var c = D.find(r.k);
-      if (c && now - r.t < LATE && EKA.channels.same(c, EKA.live.heading()) !== true) { ask(c, r); }
+      if (c && now - r.t < LATE && (EKA.orsay.music.active() || EKA.channels.same(c, EKA.live.heading()) !== true)) { ask(c, r); }
     }
   }
   function ask(c, r) {
     var box = document.getElementById('remind');
     ui.clear(box);
-    box.appendChild(ui.el('div', 'rname', r.n || EKA.util.clock(new Date(r.t)) + '   ' + D.title(c)));
-    if (r.n) { box.appendChild(ui.el('div', '', EKA.util.clock(new Date(r.t)) + '   ' + D.title(c))); }
+    box.appendChild(ui.el('div', 'rname', r.n || EKA.util.clock(EKA.net.wall(r.t)) + '   ' + D.title(c)));
+    if (r.n) { box.appendChild(ui.el('div', '', EKA.util.clock(EKA.net.wall(r.t)) + '   ' + D.title(c))); }
     box.appendChild(ui.el('div', 'muted small', 'OK: aç  ·  Başka tuş: kapat'));
     opened = new Date().getTime();
     box.style.display = 'block';

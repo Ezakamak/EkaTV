@@ -39,7 +39,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-INSTALLER_VERSION = '0.6.1'
+INSTALLER_VERSION = '0.6.2'
 RELEASES = 'https://github.com/Ezakamak/EkaTV/releases'
 HOTSPOT_IP = '172.20.10.1'
 MAIN_ID = 'EkaTV'

@@ -3,7 +3,7 @@
  * televizyonun kanal veritabanına hiçbir şey yazılmaz.
  */
 EKA.data = (function () {
-  /* team: '' sorulmadı, 'yok' maç gösterme, 'hepsi' takım seçmeden göster, 'gs'... takım anahtarı (EKA.football.teams). */
+  /* team: '' sorulmadı, 'yok' maç gösterme, 'hepsi' takım seçmeden göster, 'gs'... takım anahtarı (EKA.football.teams). city: '' sorulmadı, 'yok' kapalı. */
   var DEFAULTS = { start: 'home', banner: 5, nameless: false, zap: 'all', city: '', clock: false, news: true, team: '', goals: true, festive: true, music: false };
   var RECENT_MAX = 12;
   var POPULAR = ['trt1', 'atv', 'kanald', 'showtv', 'startv', 'now', 'tv8', 'trthaber', 'ntv', 'cnnturk', 'haberturk', 'trtspor', 'aspor', 'kanal7', 'teve2', 'beyaztv', 'tv360', 'trtcocuk'];
@@ -17,6 +17,7 @@ EKA.data = (function () {
   var anyNamed = false;
   var groups = null;
   var picks = null;
+  var lost = null;           // son çıkarılan favori ve yeri: yanlış basış geri alınınca sırası bozulmaz
 
   function listOf(v) { return v && typeof v === 'object' && v.length !== undefined ? v : []; }
   function init() {
@@ -138,8 +139,9 @@ EKA.data = (function () {
     return out;
   }
   function toggleFav(c) {
-    var i = find(favs, key(c));
-    if (i >= 0) { favs.splice(i, 1); } else { favs.push(key(c)); }
+    var k = key(c);
+    var i = find(favs, k);
+    if (i >= 0) { favs.splice(i, 1); lost = { k: k, i: i }; } else { favs.splice(lost && lost.k === k ? lost.i : favs.length, 0, k); }
     EKA.store.set('favs', favs);
     return i < 0;
   }

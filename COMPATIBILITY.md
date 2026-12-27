@@ -19,7 +19,7 @@
 | Saydam arayüz altında yayın | **Televizyonda doğrulandı** (gözle); "US and Korea only" notu bu cihazda engel olmadı |
 | Küçük yayın penceresi | **Televizyonda doğrulandı**: `webapis.tv.window.setRect` |
 | Açık kanalın EPG'si | Çağrı var ama denenen kanalda boş döndü (`title=-1`, 0 program) |
-| Diğer kanalların EPG'si | Çağrı bulunamadı |
+| Diğer kanalların EPG'si | UPnP'de `GetCurrentProgramInformationURL` var; bu televizyonda daha çağrılmadı |
 | Şifreli / radyo / favori bilgisi | Belgelenmiş alan bulunamadı |
 | Ticker ile otomatik başlatma | Kurulamadı: `ticker=y` olan paket reddedildi |
 | Modern HTTPS | **Televizyonda doğrulandı**: github.com, google.com, example.com açıldı; httpbin.org açılmadı |

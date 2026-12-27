@@ -444,6 +444,20 @@ Object.assign(tests, {
     assert.ok(!(await shown(page, 'cclock')));
     assert.deepStrictEqual(page.errors, []);
   },
+  async 'ana: televizyonun saati geriyse hatırlatma saatleri ekrandaki saate uyar'() {
+    const page = await openMain();
+    const r = await page.evaluate(() => { const E = window.EKA; E.net.sync(Date.now() + 3600000); const now = Date.now(); return [E.util.clock(E.net.wall()), E.reminders.label(E.reminders.slots(now)[0], now)]; });
+    const min = (s) => { const m = /(\d\d):(\d\d)/.exec(s); return m[1] * 60 + Number(m[2]); };
+    const gap = (min(r[1]) - min(r[0]) + 1440) % 1440;
+    assert.ok(gap > 0 && gap <= 30, r.join());
+  },
+  async 'ana: gol kutusu ayrıntı gelmeden önceki golün dakikasını yazmaz'() {
+    const page = await openMain();
+    const box = (goals) => page.evaluate((g) => { window.EKA.live.score({ type: 'goal', side: 'home', view: { home: { name: 'A' }, away: { name: 'B' }, hs: 2, as: 0, status: '38. dakika', channels: [], goals: g } }); return document.getElementById('score').textContent; }, goals);
+    const first = { side: 'home', minute: '12', name: 'Birinci', type: '' };
+    assert.ok((await box([first])).endsWith('38. dakika'));
+    assert.ok((await box([first, { side: 'home', minute: '37', name: 'İkinci', type: '' }])).endsWith('37. dakika, İkinci'));
+  },
   async 'ana: hatırlatma sorar, kendiliğinden kanal değiştirmez'() {
     const page = await openMain();
     const fire = () => page.evaluate(() => { const n = window.EKA.reminders.next(); window.EKA.reminders.check(n.t + 1000); });

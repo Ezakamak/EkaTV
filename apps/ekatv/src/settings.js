@@ -47,16 +47,16 @@ EKA.settingsScreen = (function () {
         run: function () { cycle('zap', ['all', 'favs']); } },
       { id: 'team', title: 'Takımım', value: teamName(), help: 'Maçları, skoru ve golleri ana ekranda gösterir. Seçmeden hiçbir istek gönderilmez.' + tried(EKA.matches),
         run: function () { picking = 'team'; } },
-      { title: 'Gol bildirimi', value: D.setting('goals') ? 'Açık' : 'Kapalı', help: 'Takımın oynarken golü köşede gösterir; maçı verebilecek kanallardayken göstermez. Maç boyunca iki dakikada bir sorar, bir maç en çok 1 MB.',
+      { title: 'Gol bildirimi', value: D.setting('goals') ? 'Açık' : 'Kapalı', help: 'Takımın oynarken golü köşede gösterir; maçı verebilecek kanallardayken göstermez. Maç boyunca iki dakikada bir sorar; bir maç 1-2 MB tutar.',
         run: function () { D.setSetting('goals', !D.setting('goals')); } },
       { title: 'Haberler', value: D.setting('news') ? 'Açık' : 'Kapalı', help: 'Kaynaklar: BBC News Türkçe, Euronews, CNN Türk. Yalnız ana ekran açıkken, günde en çok yarım megabayt.' + tried(EKA.news),
         run: function () { D.setSetting('news', !D.setting('news')); } },
-      { id: 'city', title: 'Hava durumu', value: D.setting('city') || 'Kapalı',
+      { id: 'city', title: 'Hava durumu', value: EKA.cities.find(D.setting('city')) ? D.setting('city') : 'Kapalı',
         help: 'Ana ekranda gösterilir. Seçtiğin ilin koordinatı Open-Meteo.com\'a gönderilir, başka bilgi gitmez.' + tried(EKA.weather),
         run: function () { picking = 'city'; } },
       { title: 'Yılbaşı süsleri', value: D.setting('festive') ? 'Açık' : 'Kapalı', help: '10 Aralık ile 5 Ocak arasında ana ekranda çam dalları, kar ve geri sayım.',
         run: function () { D.setSetting('festive', !D.setting('festive')); EKA.store.set('snow', null); EKA.snow.reset(); EKA.festive.apply(); } },
-      { title: 'Yılbaşı müziği', value: D.setting('music') ? 'Açık' : 'Kapalı', help: 'Ana ekranda mavi tuşla da açılır. Yayın durur, kış gecesi gelir; bir dakika dokunmazsan yalnız manzara kalır. Açık bırakırsan EkaTV açılınca kendiliğinden başlar.',
+      { title: 'Yılbaşı müziği', value: D.setting('music') ? 'Açık' : 'Kapalı', help: 'Ana ekranda mavi tuşla da açılır. Yayın durur, kış gecesi gelir; bir dakika dokunmazsan yalnız manzara kalır. Açık bırakırsan EkaTV ana ekranla açılınca kendiliğinden başlar.',
         run: function () { D.setSetting('music', !D.setting('music')); } },
       { title: 'Adsız kanallar', value: D.setting('nameless') ? 'Göster' : 'Gizle',
         help: 'Televizyonun ad vermediği kayıtlar. Gizliyken de Tümü sekmesinde ve numarasıyla açılabilir.',
@@ -102,7 +102,7 @@ EKA.settingsScreen = (function () {
     return 'Seç';
   }
   function cities() {
-    var out = [{ title: 'Kapalı', value: '', help: 'Hiçbir istek gönderilmez.', run: function () { choose(''); } }];
+    var out = [{ id: 'yok', title: 'Kapalı', value: '', help: 'Hiçbir istek gönderilmez.', run: function () { choose('yok'); } }];
     function add(c) { out.push({ id: c.name, title: c.name, value: '', help: 'Hava verisi: Open-Meteo.com. Kanal + ve − ile sayfa sayfa geçilir.', run: function () { choose(c.name); } }); }
     for (var i = 0; i < EKA.cities.list.length; i += 1) { add(EKA.cities.list[i]); }
     return out;
@@ -114,7 +114,7 @@ EKA.settingsScreen = (function () {
   function count() { ui.setText(document.getElementById('setcount'), list.index + 1 + ' / ' + list.items.length); }
   function draw(i) {
     ui.setText(document.getElementById('settitle'), picking === 'city' ? 'Hava durumu' : (picking ? 'Takımım' : 'Ayarlar'));
-    list.setItems(picking === 'city' ? cities() : (picking ? teams() : items()), i);
+    list.setItems(picking === 'city' ? cities() : (picking ? teams() : items()), i, picking ? i - 3 : 0);
     ui.setText(help, list.items[list.index].help);
     count();
   }

@@ -36,7 +36,7 @@ EKA.matches = (function () {
   }
   function init() {
     var v = EKA.cache.get('matches');
-    if (v && v.matches && v.tried && v.fails) { saved = v; }
+    saved = v && v.matches && v.tried && v.fails ? v : { matches: [], tried: {}, fails: {}, calendar: null, http: '' };
     written = mark();
   }
   function choose(key) {
@@ -178,7 +178,7 @@ EKA.matches = (function () {
     var out = [];
     var first = main();
     var all = list();
-    if (first) { out.push(first.id); }
+    if (first) { out.push(first.id); } else if (empty()) { out.push(empty().text); }
     for (var i = 0; i < all.length; i += 1) {
       var v = all[i];
       out.push(v.id, v.state, v.hs, v.as, v.pens, v.status, v.when, v.until, v.stale, v.goals.length, v.reds.length, v.channels.length);
@@ -194,18 +194,20 @@ EKA.matches = (function () {
     var now = EKA.net.now();
     for (var i = 0; on() && i < saved.matches.length; i += 1) {
       var m = saved.matches[i];
-      if (F.involves(m, followed()) && m.timeKnown && m.state !== 'done' && m.state !== 'off' && now > m.time - 15 * MIN && now < m.time + 150 * MIN) { return true; }
+      if (F.involves(m, followed()) && m.timeKnown && m.state !== 'done' && m.state !== 'off' && now > m.time - 15 * MIN && now < m.time + (F.on(m) ? 240 : 150) * MIN) { return true; }
     }
     return false;
   }
-  /* Takip edilen takımın gösterilecek maçı yokken kartta duran: { name, text } ya da null. */
+  /* Şimdi sorulması gerekenler, önemlisi önce. */
+  function due(onScreen) {
+    return F.plan({ visible: onScreen, goals: D.setting('goals') && !!followed(), team: followed(), matches: saved.matches, tried: saved.tried, fails: saved.fails, calendar: saved.calendar }, EKA.net.now());
+  }
+  /* Seçim yapıldı ama gösterilecek maç yokken kartta duran: { name, text } ya da null. */
   function empty() {
-    var all = F.teams();
+    var all = on() ? teams() : [];
     for (var i = 0; i < all.length; i += 1) {
       if (all[i].key === team()) {
-        var asked = false;
-        for (var k in saved.tried) { if (saved.tried.hasOwnProperty(k)) { asked = true; } }
-        return { name: all[i].name, text: busy || !asked ? 'Maçı aranıyor' : (notes.league || notes.cup ? 'Maç bilgisi alınamadı' : 'Yakında maçı görünmüyor') };
+        return { name: all[i].name, text: busy || due(true).length ? 'Maçlar aranıyor' : (notes.league || notes.cup ? 'Maç bilgisi alınamadı' : 'Yakında maç görünmüyor') };
       }
     }
     return null;
@@ -217,7 +219,7 @@ EKA.matches = (function () {
       visible = !!nowVisible;
       say = cb;
       if (on() && !busy) {
-        var r = F.plan({ visible: visible, goals: D.setting('goals') && !!followed(), team: followed(), matches: saved.matches, tried: saved.tried, fails: saved.fails, calendar: saved.calendar }, EKA.net.now())[0];
+        var r = due(visible)[0];
         if (r) { ask(r); }
       }
       tell();

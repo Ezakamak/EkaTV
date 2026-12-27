@@ -167,7 +167,7 @@
 .rest #hactions, .rest #hnow, .rest #hhint, .rest #hbox, .rest #hmore, .rest #scrim, .rest #drift { display: none; }
 .rest #hside { bottom: 48px; }
 .rest #hclock { height: 92px; line-height: 92px; font-size: 88px; }
-.rest #hside { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8); }
+.rest #hside { text-shadow: 0 0 6px #000, 0 1px 3px #000; }
 /* Saatin altındaki kar akşam gölgesine iner; yazı okunur. */
 .rest.playing #hscene { background: #0d1626 url(assets/gece.jpg) no-repeat 0 0;
   background: -webkit-linear-gradient(top, rgba(10, 18, 36, 0) 430px, rgba(10, 18, 36, 0.6) 610px, rgba(10, 18, 36, 0.7) 720px), url(assets/gece.jpg) no-repeat 0 0; }

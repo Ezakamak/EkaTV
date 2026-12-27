@@ -7,7 +7,7 @@ EKA.readerScreen = (function () {
   var FONT = 'Arial, Helvetica, sans-serif';
   var TEXT = 352;            // haber metnine kalan yer, karekodun üstü
   var SMALL = 180;           // karekodun en büyük kenarı, beyaz çerçevesi dahil
-  var LARGE = 450;           // 41 modüllük kod kenar boşluğuyla 9 px'ten 441 eder
+  var LARGE = 456;           // 41 modüllük kod kenar boşluğuyla 9 px'ten 441, 49 modüllük 8 px'ten 456 eder
   var WIDTH = 648;
   var QR_WAIT = 250;         // hızlı gezinirken her haberin kodu hesaplanmasın
   var node = {};
@@ -207,10 +207,10 @@ EKA.readerScreen = (function () {
     var large = scored ? '' : (pre ? v.clock || v.when : v.status);
     ui.setText(node.large, large);
     node.large.className = 'rlarge' + (pre && v.clock ? ' rclock' : '');
-    ui.setText(node.state, scored ? v.status : (pre ? day(v) : ''));
+    ui.setText(node.state, scored ? v.status : (pre ? join(day(v), v.status) : ''));
     ui.toggle(node.state, 'rlive', v.live && scored);
     ui.setText(node.extra, v.stale || v.until || (v.pens ? (scored && /^Penaltı/.test(v.status) ? '' : 'Penaltılar ') + v.pens[0] + ' - ' + v.pens[1] : ''));
-    ui.setText(node.pick, EKA.matches.team() ? 'Takımını değiştir' : 'Takımını seç');
+    ui.setText(node.pick, EKA.matches.team() === 'hepsi' ? 'Takımını seç' : 'Takımını değiştir');
     channel(v);
   }
   /* Aynı oyuncunun golleri tek satırda: "Yılmaz 23', 67' (pen.)" */
@@ -333,10 +333,11 @@ EKA.readerScreen = (function () {
     }
     if (stamp(items) !== page.stamp) { put(items, at, l.top + at - l.index); }
   }
-  function wake() { clearTimeout(idle); idle = setTimeout(function () { EKA.app.go('live'); }, IDLE); }
+  /* Boşta: müzik çalıyorsa ana ekrana, değilse yayına dönülür. */
+  function wake() { clearTimeout(idle); idle = setTimeout(function () { if (EKA.orsay.music.playing()) { home(); } else { EKA.app.go('live'); } }, IDLE); }
 
   return {
-    init: init, refresh: refresh,
+    init: init, refresh: refresh, showsMatch: function () { return page !== null && page === pages.matches; },
     /* arg: { page: 'news' | 'matches', id: bağlantı ya da maç, index } */
     open: function (arg) {
       arg = arg || {};
@@ -358,7 +359,7 @@ EKA.readerScreen = (function () {
     },
     onKey: function (ev) {
       wake();
-      if (EKA.live.digitKey(ev) || page.list.onKey(ev) || ev.repeat) { return; }
+      if (EKA.homeScreen.hush(ev) || EKA.live.digitKey(ev) || page.list.onKey(ev) || ev.repeat) { return; }
       if (ev.name === 'RIGHT') { swap('matches'); }
       if (ev.name === 'LEFT') { swap('news'); }
       if (ev.name === 'RETURN') { if (big) { zoom(); } else { home(); } }

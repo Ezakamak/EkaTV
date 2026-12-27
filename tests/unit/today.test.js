@@ -145,6 +145,14 @@ test('haber: çalışan yol hatırlanır, parça vermeyen sunucudan bütünü is
   assert.match(tv.EKA.news.note(), /okunamadı/);
 });
 
+test('haber: arama tuzağı başlık atılır, "birkaç gün" atılmaz; karekod yalnız kaynağın kendi adresine', () => {
+  const tv = newsTv();
+  const items = [['YILBAŞI TATİLİ KAÇ GÜN?', 'https://www.cnnturk.com/a'], ['Yağış birkaç gün sürecek', 'https://www.cnnturk.com/b'], ['Yabancı adres', 'https://baska.example/c']];
+  tv.answer = (url) => ({ text: '<rss><channel>' + (url.includes('cnnturk') ? items : []).map((h) => '<item><title>' + h[0] + '</title><link>' + h[1] + '</link><pubDate>' + stamp(tv.now + 2 * H) + '</pubDate></item>').join('') + '</channel></rss>' });
+  tv.run(2 * MIN, news(tv));
+  same(tv.EKA.news.list().map((h) => h.title + ' ' + h.link), ['Yağış birkaç gün sürecek https://www.cnnturk.com/b', 'Yabancı adres ']);
+});
+
 test('haber: devasa cevap kesilerek okunur, günlük sınır dolunca durur, ertesi gün sürer', () => {
   const tv = newsTv();
   const big = feed(tv, 5, 'dev').text + ' '.repeat(300000);
@@ -287,6 +295,16 @@ test('maç: ilk cevap, uzun aradan sonraki cevap, kapalı ayar ve başka takım 
     tv.run(H, tick(tv, false));
     assert.strictEqual(tv.hits.length, 0);
   }
+});
+
+test('maç: uzatmaya giden maçta da müzik beklenir, bitince beklenmez', () => {
+  const tv = matchTv({ team: 'gs' }, '2027-01-16T19:30:00Z');
+  tv.match = { state: 'in', min: 118, hs: 1, as: 1 };
+  tv.run(8 * MIN, tick(tv, true));
+  assert.ok(tv.now - START > 150 * MIN && tv.EKA.matches.playing());
+  tv.match = { state: 'post', min: 120, hs: 1, as: 1 };
+  tv.run(4 * MIN, tick(tv, true));
+  assert.ok(!tv.EKA.matches.playing());
 });
 
 test('maç: ağ kopunca skor canlı görünmez, geri gelince düzelir; HTTPS olmazsa HTTP ve bu hatırlanır', () => {

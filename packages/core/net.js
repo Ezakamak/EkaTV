@@ -67,10 +67,14 @@ EKA.net = (function () {
     if (skew === null) { skew = EKA.cache ? Number(EKA.cache.get('skew')) || 0 : 0; }
     return skew;
   }
-  /* Ekrana yazılacak saat. Televizyonun saati şaşıyorsa Türkiye saati (hep UTC+3) kaynakların saatinden kurulur. */
-  function wall() {
-    if (!ahead()) { return new Date(); }
-    var t = new Date(new Date().getTime() + ahead() + 3 * 3600000);
+  /*
+   * Ekrana yazılacak saat; ms televizyonun saatiyle bir an, verilmezse şimdi. Televizyonun saati şaşıyorsa Türkiye saati
+   * (hep UTC+3) kaynakların saatinden kurulur.
+   */
+  function wall(ms) {
+    if (ms === undefined) { ms = new Date().getTime(); }
+    if (!ahead()) { return new Date(ms); }
+    var t = new Date(ms + ahead() + 3 * 3600000);
     return new Date(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), t.getUTCHours(), t.getUTCMinutes(), t.getUTCSeconds());
   }
   function describe(r) {

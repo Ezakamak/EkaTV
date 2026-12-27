@@ -288,7 +288,7 @@ kanıt 5. bölümdedir. **Diagnostics'in ilk sorusu bu olmalı.**
 
 - `getProgramList` K1'de `channelInfo`'nun içeriğini **kullanmaz**; TV eklentisinin
   `GetProgramList(startUtc, durationSec)` çağrısını yapar. Yani yalnız **o an açık kanalın** programları gelir.
-  Diğer kanallar için EPG veren bir çağrı **bulunamadı**. *Kaynak kodunda mevcut*
+  Eklentide diğer kanalların programını veren bir çağrı yoktur; ikinci yol bu bölümün sonundadır. *Kaynak kodunda mevcut*
 - Aynı kod `startTime > istenenBaşlangıç` olmayanları eler; yayındaki program listeye girmez. Onu
   `getCurrentProgram` verir.
 - `getCurrentProgram().startTime`, `Time.ConvertEpochToLocalTime` sonucudur; epoch değildir. Ham değer için
@@ -300,7 +300,10 @@ Diğer kanalların program adı için ikinci yol: televizyonun kendi UPnP servis
 `GetCurrentProgramInformationURL`. İşlem adı ve argümanları iki televizyonun servis tanımından alındı: UE D8000 (2011)
 <https://pastebin.com/jhSzuVSp> ve UE55H6400 (2014)
 <https://github.com/kdschlosser/samsungctl/blob/master/tests/upnp/encrypted/upnp/smp_2_/smp_3_.xml>. UE46F8000'de bu işlem daha çağrılmadı;
-dönen dosyanın saat alanları belgesizdir, `guide.js` tanımadığı saati göstermez.
+dönen dosyanın saat alanları belgesizdir, `guide.js` tanımadığı saati göstermez. Dosyayı okuyan örnek kod:
+<https://github.com/cwi-vvatsos/home-assistant-samsungtv/blob/master/samsungtv.py> (`getChannelListProgram`).
+Televizyonun kendi adresi SEF `Network` ile okunur: `GetActiveType()` → 1 kablolu, 0 kablosuz, -1 yok; `GetIP(tür)` → adres ya da boş metin.
+<https://d3unf4s5rp9dfh.cloudfront.net/SmartTV_Legacy/api-references/hardware/network/Network_167.pdf>
 
 ### 4.2 Olay numaraları — *Dokümantasyonda mevcut* (D2, D3)
 
@@ -381,6 +384,6 @@ Her adım `getCurrentChannel()` ve 101/103/113/116 olaylarıyla denetlenmeli; ge
 - F8000 / 1136.0 içindeki `webapis.js` sürümü
 - Orsay uygulamasının DVB-S kanalını listelediğini veya açtığını gösteren açık cihaz kaydı
 - "US and Korea only" notunun Türkiye firmware'inde teknik karşılığı
-- Açık olmayan kanalın EPG'si, şifreli kanal olayı, ikinci tuner/PIP penceresi
+- Açık olmayan kanalın program saatleri (4.1), şifreli kanal olayı, ikinci tuner/PIP penceresi
 - `Security Type` etiketlerinin develop hesabıyla yüklenen uygulamaya etkisi
 - `samsungdforum.com` konuları (fillEPG'nin bağlantısı dahil) okunamadı

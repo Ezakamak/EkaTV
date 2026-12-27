@@ -8,6 +8,17 @@ Tried only in the simulator.
 - When the TV cannot be reached, the app says which models it works with
 - Channel numbers above 999 no longer show a thousands separator
 
+## 0.6.2 — 2026-12-27
+
+Second round of fixes from the review. Tried only in the simulator.
+
+- Digits typed while the winter scene stands alone are no longer lost
+- Stop, Pause and the blue key silence the music on every screen; a failed start does not repeat at every launch
+- A match reminder also asks while music is playing; music waits for the end of extra time
+- Removing a favourite by mistake and adding it back keeps its place; weather can be switched off for good
+- A goal box never shows the minute of the previous goal
+- Damaged stored data is discarded instead of breaking the home screen
+
 ## 0.6.1 — 2026-12-27
 
 Fixes from a review of the new home screen. Tried only in the simulator.
@@ -29,7 +40,7 @@ New home screen. Tried only in the simulator, not yet on a TV.
 
 - Rows for favourites, today, recently watched and genres; two are visible at a time and the focus never moves when data arrives
 - "Bugün": the followed team's match, news headlines and the weather. News come from BBC News Türkçe, Euronews and CNN Türk; scores need a
-  chosen team; a goal, kick-off or full time is announced while another channel is on
+  chosen team; a goal, kick-off or full time is announced while a channel that cannot carry the match is on
 - Reading screen for news and matches; the full story opens on the phone through a QR code
 - New Year look from 10 December to 5 January: branches, snow that measures its own speed, countdown, sparklers at midnight. The blue key
   plays two songs over a winter night; the broadcast pauses meanwhile and comes back

@@ -32,7 +32,7 @@ EKA.snow = (function () {
   var frame = null;
   var lastKey = 0;
   var keys = [];
-  var blamed = 0;                   // karı azaltan yavaş tuşun ortancası; azalınca hızlanmadıysa suç karda değildir
+  var blamed = null;                // { ms, lv }: tuş yavaş diye kar azaltılmadan önceki ortanca ve düzey; sonraki beş tuşta sınanır
   var deaf = false;                 // suç karda çıkmadı, tuşlara bakılmaz
   var last = { late: null, fps: null, key: null, why: '' };
 
@@ -67,6 +67,7 @@ EKA.snow = (function () {
   }
   function calm(on) { if (opts.decor) { EKA.ui.toggle(opts.decor, 'calm', on); } }
   function lower(why) {
+    blamed = null;
     set(lv - 1);
     cap = known = lv;
     last.why = why;
@@ -184,21 +185,30 @@ EKA.snow = (function () {
       if (keys.length > 5) { keys.shift(); }
       last.key = sorted(keys)[Math.floor(keys.length / 2)];
       if (keys.length < 5 || deaf) { return; }
-      if (blamed && last.key > blamed * 0.8) {
+      var was = blamed;
+      blamed = null;
+      if (was && last.key > was.ms * 0.85) {
         deaf = true;
         cap = COUNT.length - 1;
-        set(lv + 1, true);
+        set(was.lv, true);
         known = lv;
         calm(false);
         note('tuşlar kar azalınca hızlanmadı, geri kondu');
         return;
       }
-      if (last.key > KEY_SLOW && lv > 0) { blamed = last.key; keys = []; lower('tuş ' + last.key + ' ms'); }
+      /* Tek adımda altı taneye iner: fark ancak böyle ölçülür, tuş da hemen hızlanır. */
+      if (last.key > KEY_SLOW && lv > 0) {
+        was = { ms: last.key, lv: lv };
+        keys = [];
+        lv = Math.min(lv, 2);
+        lower('tuş ' + last.key + ' ms');
+        blamed = was;
+      }
     }, KEY_WAIT);
   }
   function measure() { if (box && lv > 0 && timer === null) { judge(false); } }
   function level() { return box ? lv : (known === null ? 0 : known); }
-  function reset() { known = null; cap = COUNT.length - 1; blamed = 0; deaf = false; }
+  function reset() { known = null; cap = COUNT.length - 1; blamed = null; deaf = false; }
   function stats() {
     if (known === null && last.late === null) { return 'ölçülmedi'; }
     return COUNT[known === null ? lv : known] + ' tane, gecikme ' + (last.late === null ? '?' : last.late) + '/' + (base === null ? '?' : base) + ' ms' +

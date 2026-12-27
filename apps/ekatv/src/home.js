@@ -35,7 +35,7 @@ EKA.homeScreen = (function () {
   var node = {};
   var front = null;                 // ilk satır: { list, items, mixed }; ekran açıkken kartlar yer değiştirmez
   var hinted = '';                  // ekrandaki ipuçlarının imzası
-  var opened = 0;                   // ana ekran kaç kez açıldı
+  var first = false;                // EkaTV bu ekranla açıldı, daha kanala geçilmedi; müzik yalnız o zaman kendiliğinden başlar
   var wanted = false;               // izleyen müzik istiyor
   var starting = false;             // müzik başlatıldı, daha duyulmadı
   var failed = false;               // başlamadı ya da yarıda kaldı; artık yalnız tuşla denenir
@@ -183,7 +183,7 @@ EKA.homeScreen = (function () {
       out.push({ key: 'takim', title: 'Takımını seç', foot: 'Maçı, skoru ve golleri burada gör', sig: '', run: function () { EKA.app.go('settings', 'team'); } });
     } else if (EKA.matches.empty()) {
       var e = EKA.matches.empty();
-      out.push({ key: 'mac', title: e.name, foot: e.text, sig: e.text, run: function () { EKA.app.go('settings', 'team'); } });
+      out.push({ key: 'mac', title: e.name, foot: e.text, sig: e.name + e.text, run: function () { EKA.app.go('settings', 'team'); } });
     }
     function add(n) {
       out.push({ key: 'h' + n.link + n.title, title: n.title, foot: n.short, sig: n.short, run: function () { EKA.app.go('reader', { page: 'news', id: n.link }); } });
@@ -320,6 +320,8 @@ EKA.homeScreen = (function () {
   /* Verileri okur, satırları tazeler. Odak kartın kimliğini izler; kart gittiyse yerinde kalır. */
   function fill() {
     var fresh = [null, channels(), today(), D.recents(), D.groups()];
+    /* Kanal listesi ekrandan sonra geldi: ilk satır odağın üstünde saklı kalmasın. */
+    if (!rows[1].items.length && fresh[1].length) { head = 1; }
     rows[1].title = front.mixed ? 'Kanallar' : 'Favoriler';
     ui.setText(rows[1].head, rows[1].title);
     for (var r = 1; r < rows.length; r += 1) {
@@ -377,12 +379,14 @@ EKA.homeScreen = (function () {
     var row = rows[at];
     var h = node.hhint;
     var now = new Date().getTime();
-    var it = row.channels && (front.mixed || row.id !== 'favs') ? row.items[row.i] : null;
-    var sig = [r && r.t, r && r.t > now, it && D.isFav(it), F.on(), wanted, M.playing()].join('|');
+    var note = r && r.channel && r.t > now && r.t - now < 86400000 ? EKA.reminders.label(r.t, now) + '  ' + (r.note || plain(r.channel)) : '';
+    var it = row.channels ? row.items[row.i] : null;
+    if (it && row.id === 'favs' && !front.mixed && D.isFav(it)) { it = null; }
+    var sig = [note, it && D.isFav(it), F.on(), wanted, M.playing()].join('|');
     if (sig === hinted) { return; }
     hinted = sig;
     ui.clear(h);
-    if (r && r.channel && r.t > now && r.t - now < 86400000) { h.appendChild(ui.el('span', 'hint', EKA.reminders.label(r.t, now) + '  ' + (r.note || plain(r.channel)))); }
+    if (note) { h.appendChild(ui.el('span', 'hint', note)); }
     if (it) { key(h.appendChild(ui.el('span', 'hint')), 'yellow', 'C', D.isFav(it) ? 'Favoriden çıkar' : 'Favoriye ekle'); }
     if (!F.on()) { return; }
     var m = h.appendChild(ui.el('span', 'hint'));
@@ -411,6 +415,7 @@ EKA.homeScreen = (function () {
     if (!visible()) { return; }
     clock();
     channel();
+    hint();
     EKA.weather.update(refresh);
     EKA.news.update(refresh);
     EKA.matches.update(true, EKA.app.changed);
@@ -442,10 +447,16 @@ EKA.homeScreen = (function () {
     if (starting) { ui.toggle(node.home, 'playing', true); channel(); }
   }
   function music(on) { wanted = on; drive(); hint(); }
+  /* Müziği susturan tuşlar; okuma ekranı da sorar. true: tuş kullanıldı. */
+  function hush(ev) {
+    if (!wanted || !/^(STOP|PAUSE|BLUE)$/.test(ev.name || '')) { return false; }
+    if (!ev.repeat) { D.setSetting('music', false); ui.toggle(node.home, 'rest', false); music(false); }
+    return true;
+  }
   /* Müzik açık bırakıldıysa EkaTV açılınca, ana ekranda oyalanınca başlar. Kanaldan dönenin yayını ve takımının maçı kesilmez. */
   function arm() {
     clearTimeout(timers.music);
-    if (opened > 1 || wanted || failed || M.broken() || !D.setting('music') || !F.on()) { return; }
+    if (!first || wanted || failed || M.broken() || !D.setting('music') || !F.on()) { return; }
     later('music', function () { if (EKA.app.loading() || EKA.matches.playing()) { arm(); } else { music(true); } }, CALM);
   }
 
@@ -472,9 +483,9 @@ EKA.homeScreen = (function () {
         for (var r = 0; r < rows.length; r += 1) { rows[r].i = rows[r].top = 0; }
         at = head = 1;
         touched = 0;
-        front = null;
-        opened += 1;
+        first = !EKA.app.before();
       }
+      front = null;
       node.home.style.display = 'block';
       ui.toggle(node.home, 'playing', M.playing());
       F.show(node.home);
@@ -495,15 +506,20 @@ EKA.homeScreen = (function () {
       ui.toggle(node.home, 'counting', false);
       node.home.style.display = 'none';
     },
-    refresh: refresh, tick: tick, visible: visible, scene: scene,
+    refresh: refresh, tick: tick, visible: visible, scene: scene, hush: hush,
+    /* Maç kartı şu an ekranda mı? */
+    showsMatch: function () { return visible() && !/ rest( |$)/.test(' ' + node.home.className) && / shown( |$)/.test(' ' + rows[2].node.className) && rows[2].top === 0; },
     onKey: function (ev) {
       var row = rows[at];
       touched = new Date().getTime();
       EKA.snow.key();
       wake();
       arm();
-      if (/ rest( |$)/.test(' ' + node.home.className)) { ui.toggle(node.home, 'rest', false); return; }
-      if (EKA.live.digitKey(ev)) { return; }
+      if (hush(ev)) { return; }
+      /* İlk tuş yalnız ekranı uyandırır; rakam ise kanal numarasının başıdır, yutulmaz. */
+      var asleep = / rest( |$)/.test(' ' + node.home.className);
+      if (asleep) { ui.toggle(node.home, 'rest', false); }
+      if (EKA.live.digitKey(ev) || asleep) { return; }
       if (ev.name === 'LEFT') { moveIn(row.i - 1); return; }
       if (ev.name === 'RIGHT') { moveIn(row.i + 1); return; }
       if (ev.name === 'UP') { moveTo(-1); return; }
@@ -514,7 +530,8 @@ EKA.homeScreen = (function () {
       if (ev.name === 'RED') { EKA.app.go('search'); }
       if (ev.name === 'CHLIST' || ev.name === 'GUIDE') { EKA.app.go('list'); }
       if (ev.name === 'TOOLS') { EKA.app.go('settings'); }
-      if (ev.name === 'BLUE' && F.on()) { D.setSetting('music', !wanted); music(!wanted); }
+      /* Kanal listesi okunurken kaynak değiştirilmez; hush() müziği kapatan basışı önceden aldı. */
+      if (ev.name === 'BLUE' && F.on() && !EKA.app.loading()) { D.setSetting('music', true); music(true); }
       if (ev.name === 'GREEN' && row.channels) { EKA.channelMenu.open(row.items[row.i], function () { front = null; fill(); }); }
       if (ev.name === 'YELLOW' && row.channels) { EKA.live.favourite(row.items[row.i]); fill(); }
     }

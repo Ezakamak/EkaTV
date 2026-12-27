@@ -30,11 +30,11 @@ EKA.live = (function () {
     later('toast', function () { show(node.toast, false); }, ms || 3000);
   }
 
-  /* Takip edilen takımın maçı: başladı, gol, bitti. Ana ekranda kart zaten değişir; maçın kendi kanalı açıkken yazılmaz. */
+  /* Takip edilen takımın maçı: başladı, gol, bitti. Maç kartı ekrandayken ya da maçı verebilecek kanal izlenirken yazılmaz. */
   function score(ev) {
     var v = ev.view;
-    if (EKA.app.reading()) { return; }
-    for (var i = 0; i < v.channels.length; i += 1) { if (EKA.channels.same(v.channels[i], cur) === true) { return; } }
+    if (EKA.homeScreen.showsMatch() || EKA.readerScreen.showsMatch()) { return; }
+    for (var i = 0; !EKA.orsay.music.active() && i < v.channels.length; i += 1) { if (EKA.channels.same(v.channels[i], cur) === true) { return; } }
     ui.clear(node.score);
     node.score.appendChild(ui.el('div', 'stitle', ev.type === 'goal' ? 'Gol' : (ev.type === 'start' ? 'Maç başladı' : 'Maç bitti')));
     node.score.appendChild(ui.el('div', 'sline', v.home.name + '  ' + (v.hs === null ? 0 : v.hs) + ' - ' + (v.as === null ? 0 : v.as) + '  ' + v.away.name));
@@ -47,10 +47,12 @@ EKA.live = (function () {
   /* Golün kendi dakikası ve atan; kaynak daha yazmadıysa maçın dakikası. Penaltılarla biten maçta penaltılar. */
   function detail(ev, v) {
     var g = null;
+    var n = 0;
     if (ev.type === 'end') { return v.pens ? 'Penaltılar ' + v.pens[0] + ' - ' + v.pens[1] : ''; }
     if (ev.type !== 'goal') { return ''; }
-    for (var i = 0; i < v.goals.length; i += 1) { if (v.goals[i].side === ev.side) { g = v.goals[i]; } }
-    return g && g.minute ? g.minute + '. dakika' + (g.name ? ', ' + g.name : '') : v.status;
+    for (var i = 0; i < v.goals.length; i += 1) { if (v.goals[i].side === ev.side) { g = v.goals[i]; n += 1; } }
+    /* Skor ayrıntıdan önce gelebilir: sayı tutmuyorsa eldeki son gol eskisidir. */
+    return g && g.minute && n === (ev.side === 'home' ? v.hs : v.as) ? g.minute + '. dakika' + (g.name ? ', ' + g.name : '') : v.status;
   }
 
   /* Televizyona sor, sonucu listedeki kayda bağla. Müzik çalarken yayın kaynağı kapalıdır, cevap anlamsız olur. */
@@ -81,7 +83,7 @@ EKA.live = (function () {
   /* Aynı anda tek komut. Yeni hedef gelirse eskisinin yedek yolları denenmez. */
   function go() {
     if (busy || !target) { return; }
-    if (EKA.orsay.music.active()) { EKA.orsay.music.stop(go); return; }
+    if (EKA.orsay.music.active()) { EKA.orsay.music.stop(function () { EKA.homeScreen.scene(false); go(); }); return; }
     var mine = target;
     if (cur && EKA.channels.same(cur, mine) === true) { target = null; banner(cur); return; }
     busy = true;

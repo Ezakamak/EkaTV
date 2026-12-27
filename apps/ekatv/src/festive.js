@@ -35,7 +35,7 @@ EKA.festive = (function () {
     var left = Math.max(0, Math.ceil((new Date(d.getFullYear() + 1, 0, 1).getTime() - d.getTime()) / 1000));
     var h = Math.floor(left / 3600);
     var m = Math.floor(left / 60) % 60;
-    if (d.getHours() < 18) { return { big: false, label: 'Yeni yıla ' + Math.ceil(left / 3600) + ' saat' }; }
+    if (d.getHours() < 18) { return { big: false, label: 'Yeni yıla ' + Math.round(left / 3600) + ' saat' }; }
     return { big: true, label: 'Yeni yıla kalan süre', value: (h ? h + ':' + pad(m) : m) + ':' + pad(left % 60), spark: left <= 60, near: left <= 1800 };
   }
 
@@ -73,7 +73,7 @@ EKA.festive = (function () {
     if (!want) { M.stop(function () { changed(true); }); return true; }
     if (!on() || M.active()) { return false; }
     M.start(files(), function (ok) {
-      if (!ok) { EKA.live.toast('Müzik başlatılamadı', 4000); }
+      if (!ok) { D.setSetting('music', false); EKA.live.toast('Müzik başlatılamadı', 4000); }
       changed(ok);
       if (ok) { EKA.snow.measure(); }
     }, function () { changed(false); }, track);

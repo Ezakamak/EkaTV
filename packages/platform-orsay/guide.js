@@ -166,8 +166,12 @@ EKA.orsay.guide = (function () {
       var r = EKA.util.attempt(function () { return guarded('rehber.oku', readPlugin); });
       if (!r.ok) { note(r.error); j.n = j.times.length; }
       var fresh = r.ok ? r.value : null;
-      if (fresh) { j.value = fresh; }
-      if (fresh && fresh.now && fresh.next && ms() - active.since >= CONFIRM) { finish(j); return; }
+      var sure = ms() - active.since >= CONFIRM;
+      /* İlk okunan önceki kanaldan kalmış olabilir: sonraki okuma boşsa atılır. */
+      if (fresh) { j.value = fresh; j.early = !sure; } else if (r.ok && sure && j.early) { j.value = null; j.early = false; }
+      if (fresh && fresh.now && fresh.next && sure) { finish(j); return; }
+      /* Sıradaki program gelmese de ad bekletilmez; ekranlar peek() ile okur. */
+      if (fresh && sure) { active.value = fresh; active.until = fresh.now && fresh.now.end ? fresh.now.end : ms() + KEEP; }
       if (fresh) { tell(j); }
       if (!(j.value && j.value.now) && !j.asked && (j.n >= 3 || j.n >= j.times.length)) {
         j.asked = true;

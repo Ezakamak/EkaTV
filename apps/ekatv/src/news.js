@@ -14,11 +14,11 @@ EKA.news = (function () {
   var PART = { Range: 'bytes=0-11999' };
   /* ways: denenecek yollar; ilk 12 KB'ı vermeyen sunucudan bütünü istenir. BBC metni kesilmeden yazılmak zorunda. */
   var SOURCES = [
-    /* BBC HTTP'den de veriyor: yolda değiştirilmiş bir adres karekoda dönüşmesin. */
+    /* site: karekod yalnız kaynağın kendi adresine çizilir. BBC HTTP'den de veriyor, adres yolda değiştirilebilir. */
     { id: 'bbc', name: 'BBC News Türkçe', every: 30 * MIN, site: /^https?:\/\/(www\.)?bbc\.(com|co\.uk)\//, ways: [{ url: 'http://feeds.bbci.co.uk/turkce/rss.xml' }, { url: 'https://feeds.bbci.co.uk/turkce/rss.xml' }] },
-    { id: 'euronews', name: 'Euronews', every: HOUR, ways: [{ url: 'https://tr.euronews.com/rss', headers: PART }, { url: 'https://tr.euronews.com/rss' }] },
+    { id: 'euronews', name: 'Euronews', every: HOUR, site: /^https?:\/\/([a-z]+\.)?euronews\.com\//, ways: [{ url: 'https://tr.euronews.com/rss', headers: PART }, { url: 'https://tr.euronews.com/rss' }] },
     /* Türkiye saatini "GMT" diye yazıyor. */
-    { id: 'cnnturk', name: 'CNN Türk', every: HOUR, summary: 400, shift: -3 * HOUR, skip: /canli izle|hangi kanalda|ne zaman|saat kacta|kac gun/,
+    { id: 'cnnturk', name: 'CNN Türk', every: HOUR, site: /^https?:\/\/(www\.)?cnnturk\.com\//, summary: 400, shift: -3 * HOUR, skip: /canli izle|hangi kanalda|ne zaman|saat kacta|\bkac gun\b/,
       ways: [{ url: 'https://www.cnnturk.com/feed/rss/turkiye/news', headers: PART }, { url: 'https://www.cnnturk.com/feed/rss/turkiye/news' }] }
   ];
   var saved = { day: '', used: 0, src: {} };    // src[id]: { time, list, tag, way }
@@ -34,7 +34,7 @@ EKA.news = (function () {
   function on() { return EKA.data.setting('news') === true; }
   function init() {
     var v = EKA.cache.get('news');
-    if (v && v.src) { saved = v; }
+    saved = v && v.src ? v : { day: '', used: 0, src: {} };
     for (var i = 0; i < SOURCES.length; i += 1) {
       var id = SOURCES[i].id;
       if (!saved.src[id] || !saved.src[id].list) { saved.src[id] = { time: 0, list: [], tag: '', way: 0 }; }

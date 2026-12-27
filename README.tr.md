@@ -4,8 +4,8 @@ Samsung'un desteğini bıraktığı 2011–2015 Orsay televizyonlar için açık
 [English](README.md)
 
 **Durum: başlangıç aşaması.** Teşhis uygulaması gerçek bir UE46F8000'de uydu kanallarını okudu, canlı yayını arayüzün
-arkasında gösterdi ve kanal değiştirdi. Ana uygulama da aynı televizyonda çalışıyor; ses için Smart Hub'ın ilk ekranına sabitlenip oradan açılmalı. GitHub'da
-henüz sürüm yok; aşağıdaki kurulum komutu sürüm yayınlanınca çalışır.
+arkasında gösterdi ve kanal değiştirdi. Ana uygulamanın 0.5.x sürümü de aynı televizyonda çalıştı; ses için Smart Hub'ın ilk ekranına sabitlenip oradan açılmalı. 0.6 ile gelen yeni ana ekran
+televizyonda daha doğrulanmadı. GitHub'da henüz sürüm yok; aşağıdaki kurulum komutu sürüm yayınlanınca çalışır.
 
 | Parça | Durum |
 |---|---|

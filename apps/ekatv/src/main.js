@@ -93,9 +93,9 @@ EKA.main = (function () {
     for (var i = 0; i < moved.length; i += 1) { if (EKA.store.get(moved[i]) !== null) { EKA.store.set(moved[i], undefined); } }
     EKA.journal = new EKA.Journal(EKA.store);
     EKA.data.init();
-    recall('weather', EKA.weather.init);
-    recall('news', EKA.news.init);
-    recall('matches', EKA.matches.init);
+    recall('weather', function () { EKA.weather.init(); EKA.weather.day(); });
+    recall('news', function () { EKA.news.init(); EKA.news.list(); });
+    recall('matches', function () { EKA.matches.init(); EKA.matches.list(); });
     EKA.matches.onEvent = EKA.live.score;
     EKA.festive.apply();
     EKA.reminders.init();

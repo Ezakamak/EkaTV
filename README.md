@@ -3,8 +3,8 @@
 An open source TV interface project for 2011–2015 Samsung Orsay TVs that Samsung no longer supports. [Türkçe](README.tr.md)
 
 **Status: early.** On a real UE46F8000 the diagnostics app read the satellite channel list, showed live TV under a
-transparent page and changed channels. The main app runs on that TV too, with sound when it is opened from the first Smart Hub screen. There is
-no GitHub release yet, so the install command below does not work until one is published.
+transparent page and changed channels. Main app 0.5.x ran on that TV too, with sound when it is opened from the first Smart Hub screen; the new home screen of 0.6 is not
+confirmed on a TV yet. There is no GitHub release yet, so the install command below does not work until one is published.
 
 | Part | Status |
 |---|---|
