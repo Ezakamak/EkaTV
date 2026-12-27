@@ -1,5 +1,4 @@
 import AudioToolbox
-import CoreMedia
 import EkaRemoteCore
 
 /// Uygulamaların sesini kodlar. Ses kesilse de akışta boşluk bırakmaz, araya sessizlik koyar: televizyon sesi beklerken görüntüyü de durdurur.
@@ -129,33 +128,4 @@ private final class AACEncoder {
         list.pointee.mBuffers = AudioBuffer(mNumberChannels: 2, mDataByteSize: UInt32(AACEncoder.samples * 4), mData: UnsafeMutableRawPointer(me.chunk))
         return noErr
     }
-}
-
-/// iOS'un verdiği sesi çift kanal, sıralı örneklere getirir. ReplayKit sesi 44,1 kHz ve ters bayt sıralı (big-endian) verir.
-func stereo(_ sample: CMSampleBuffer) -> (samples: [Int16], rate: Double)? {
-    guard let format = CMSampleBufferGetFormatDescription(sample), let about = CMAudioFormatDescriptionGetStreamBasicDescription(format)?.pointee,
-          about.mFormatID == kAudioFormatLinearPCM, about.mSampleRate > 0, about.mChannelsPerFrame > 0 else { return nil }
-    let frames = CMSampleBufferGetNumSamples(sample), channels = Int(about.mChannelsPerFrame)
-    let isFloat = about.mFormatFlags & kAudioFormatFlagIsFloat != 0, isBig = about.mFormatFlags & kAudioFormatFlagIsBigEndian != 0
-    let isSplit = about.mFormatFlags & kAudioFormatFlagIsNonInterleaved != 0, bits = about.mBitsPerChannel
-    guard frames > 0, isFloat && bits == 32 || !isFloat && bits == 16 else { return nil }
-    var block: CMBlockBuffer?
-    let list = AudioBufferList.allocate(maximumBuffers: channels)
-    defer { free(list.unsafeMutablePointer) }
-    guard CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(sample, bufferListSizeNeededOut: nil, bufferListOut: list.unsafeMutablePointer,
-                                                                  bufferListSize: AudioBufferList.sizeInBytes(maximumBuffers: channels), blockBufferAllocator: nil, blockBufferMemoryAllocator: nil,
-                                                                  flags: 0, blockBufferOut: &block) == noErr else { return nil }
-    func value(_ frame: Int, _ channel: Int) -> Int16 {
-        let part = isSplit ? min(channel, list.count - 1) : 0, at = isSplit ? frame : frame * channels + channel
-        guard let data = list[part].mData, (at + 1) * Int(bits / 8) <= Int(list[part].mDataByteSize) else { return 0 }
-        if isFloat { return Int16(max(-1, min(1, data.loadUnaligned(fromByteOffset: at * 4, as: Float.self))) * 32767) }
-        let raw = data.loadUnaligned(fromByteOffset: at * 2, as: Int16.self)
-        return isBig ? raw.byteSwapped : raw
-    }
-    var out = [Int16](repeating: 0, count: frames * 2)
-    for index in 0..<frames {
-        out[index * 2] = value(index, 0)
-        out[index * 2 + 1] = value(index, min(1, channels - 1))
-    }
-    return (out, about.mSampleRate)
 }

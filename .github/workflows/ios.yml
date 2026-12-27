@@ -11,6 +11,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  cekirdek:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Çekirdek sınamaları
+        run: swift test
+        working-directory: apps/ios-remote/Core
+
   sinama:
     runs-on: macos-26
     timeout-minutes: 60

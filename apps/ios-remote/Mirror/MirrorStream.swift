@@ -32,7 +32,7 @@ final class MirrorStream {
     private let wantedSound: () -> SoundKind
     private var stretch: TimeStretch?
     /// Yalnız ReplayKit'in ses kuyruğu kullanır.
-    private var resampler = Resampler(to: SoundEncoder.rate)
+    private var resampler = Resampler(to: SoundEncoder.rate), isMute = false
     /// Günlük için: gelen ses parçası, en yüksek düzey ve en büyük gecikme.
     private var parts = 0, peak = 0, late = 0.0
 
@@ -82,8 +82,12 @@ final class MirrorStream {
 
     func take(sound sample: CMSampleBuffer) {
         let at = CMSampleBufferGetPresentationTimeStamp(sample).seconds
-        guard let sound = stereo(sample) else { return }
-        take(resampler.convert(sound.samples, from: sound.rate), at: at)
+        do {
+            let sound = try SampleSound.stereo(sample)
+            take(resampler.convert(sound.samples, from: sound.rate), at: at)
+        } catch {
+            if !isMute { isMute = true; note("ses okunamadı: \(error)") }
+        }
     }
     func take(_ samples: [Int16], at given: Double) {
         // Saati bizimkine uymayan ses şimdi gelmiş sayılır.

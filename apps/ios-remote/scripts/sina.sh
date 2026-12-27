@@ -15,7 +15,7 @@ if [ "$1" = hazirla ]; then
 fi
 
 mkdir -p build/logs/ekran
-if [ "$1" != arayuz ]; then (cd Core && swift test 2>&1 | tail -5); fi
+if [ "$1" = hepsi ]; then (cd Core && swift test 2>&1 | tail -5); fi
 python3 scripts/sahte_tv.py build/logs/tuslar.txt 55000 6 8099 > build/logs/liste.txt 2>&1 & TV=$!
 python3 scripts/sahte_oynatici.py build/logs/yansit.ts > build/logs/oynatici.txt 2>&1 & OYNATICI=$!
 trap 'kill $TV $OYNATICI' EXIT
