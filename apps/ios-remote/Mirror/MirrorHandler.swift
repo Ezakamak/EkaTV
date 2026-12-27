@@ -13,7 +13,7 @@ final class MirrorHandler: RPBroadcastSampleHandler {
         Handoff.phase = .opening
         log.add("yansıtma başladı")
         do {
-            let stream = try MirrorStream(host: target.host, player: target.player, note: log.add) { [weak self] in self?.ended($0) }
+            let stream = try MirrorStream(host: target.host, player: target.player, sound: { Handoff.sound }, note: log.add) { [weak self] in self?.ended($0) }
             stream.onPlaying = { Handoff.phase = .playing }
             stream.target = Handoff.delay
             stream.onTarget = { Handoff.delay = $0 }

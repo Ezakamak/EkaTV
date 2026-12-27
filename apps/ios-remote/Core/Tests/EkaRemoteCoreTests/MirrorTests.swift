@@ -26,7 +26,7 @@ final class MirrorTests: XCTestCase {
     }
 
     func testEverySizeSurvivesPackets() {
-        var stream = TransportStream(hasSound: true)
+        var stream = TransportStream(sound: .mp2)
         for size in Array(1...600) + [65_000, 200_001] {
             let unit = (0..<size).map { UInt8(truncatingIfNeeded: $0 * 7) }
             let got = payload(stream.picture(unit, time: 8_589_934_591, clock: 4_294_967_297, isKey: size % 2 == 0), of: 0x100)
@@ -89,6 +89,10 @@ final class MirrorTests: XCTestCase {
         XCTAssertLessThan(zip(left, left.dropFirst()).map { abs(Int($0) - Int($1)) }.max()!, 900, "çıtırtı")
         XCTAssertGreaterThan(left.dropFirst(2000).prefix(20_000).max()!, 8000)
         XCTAssertLessThan(stretch.waiting, 6000)
+        let joined = (out.suffix(2) + stretch.finish()).enumerated().filter { $0.offset % 2 == 0 }.map { Int($0.element) }
+        XCTAssertGreaterThan(joined.count, 700)
+        XCTAssertLessThan(zip(joined, joined.dropFirst()).map { abs($0 - $1) }.max()!, 900, "bitişte çıt")
+        XCTAssertEqual(stretch.waiting, 0)
     }
 
     func testResamplingLosesNothingBetweenPieces() {
@@ -103,6 +107,19 @@ final class MirrorTests: XCTestCase {
         let left = stride(from: 0, to: out.count, by: 2).map { Int(out[$0]) }
         XCTAssertLessThan(zip(left, left.dropFirst()).map { abs($0 - $1) }.max()!, 530, "parça sınırında sıçrama")
         XCTAssertEqual(resampler.convert([1, 2, 3, 4], from: 48_000), [1, 2, 3, 4])
+    }
+
+    func testLayerTwoFrames() {
+        let encoder = MP2Encoder()
+        for frame in 0..<20 {
+            let packet = encoder.encode((0..<MP2Encoder.samples).flatMap { i -> [Int16] in
+                let value = Int16(9000 * sin(Double(frame * MP2Encoder.samples + i) * 440 * 2 * .pi / 48_000))
+                return [value, value]
+            })
+            XCTAssertEqual(packet.count, 768)
+            XCTAssertEqual(Array(packet.prefix(4)), [0xFF, 0xFD, 0xC4, 0x04])
+        }
+        XCTAssertEqual(MP2Encoder().encode([Int16](repeating: 0, count: 2304)).count, 768)
     }
 
     func testFilesAndRanges() {

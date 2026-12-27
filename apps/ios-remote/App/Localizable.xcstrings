@@ -1101,18 +1101,18 @@
         }
       }
     },
-    "Görüntü bir iki saniye geriden gelir. İlk saniyelerde ses çıkmaz." : {
+    "Görüntü bir iki saniye geriden gelir." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The picture runs a second or two behind. There’s no sound for the first few seconds."
+            "value" : "The picture runs a second or two behind."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Görüntü bir iki saniye geriden gelir. İlk saniyelerde ses çıkmaz."
+            "value" : "Görüntü bir iki saniye geriden gelir."
           }
         }
       }
@@ -2499,6 +2499,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Televizyondan al"
+          }
+        }
+      }
+    },
+    "Televizyondan ses gelmiyor mu? Öbür ses biçimini dene" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No sound from the TV? Try the other sound format"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Televizyondan ses gelmiyor mu? Öbür ses biçimini dene"
           }
         }
       }

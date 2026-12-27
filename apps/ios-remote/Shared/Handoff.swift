@@ -1,3 +1,4 @@
+import EkaRemoteCore
 import Foundation
 import Security
 
@@ -19,6 +20,10 @@ enum Handoff {
     static var delay: Double {
         get { read("gecikme").flatMap { Double(String(decoding: $0, as: UTF8.self)) } ?? 1.6 }
         set { write("gecikme", Data(String(newValue).utf8)) }
+    }
+    static var sound: SoundKind {
+        get { read("ses").flatMap { SoundKind(rawValue: String(decoding: $0, as: UTF8.self)) } ?? .mp2 }
+        set { write("ses", Data(newValue.rawValue.utf8)) }
     }
     static var log: String {
         get { read("gunluk").map { String(decoding: $0, as: UTF8.self) } ?? "" }

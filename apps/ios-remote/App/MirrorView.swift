@@ -26,6 +26,14 @@ struct MirrorView: View {
                     .padding(.top, 28)
                     Text(title).font(.system(size: 27, weight: .bold)).padding(.top, 30).accessibilityAddTraits(.isHeader)
                     Text(text).foregroundStyle(Color(hex: 0xC3C9D2)).lineSpacing(3).padding(.top, 8)
+                    if phase == .playing {
+                        Button { Handoff.sound = Handoff.sound == .mp2 ? .aac : .mp2 } label: {
+                            Text("Televizyondan ses gelmiyor mu? Öbür ses biçimini dene").font(.system(size: 17, weight: .semibold)).multilineTextAlignment(.leading).frame(minHeight: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Color.amber)
+                        .padding(.top, 14)
+                    }
                     if needsControlCenter && !isLive { Text("Pencere açılmazsa: Denetim Merkezi’nde Ekran Kaydı düğmesine basılı tut, EkaTV’yi seç, yayını başlat.").foregroundStyle(Color.amber).lineSpacing(3).padding(.top, 14) }
                     if isReady && !isLive { points.padding(.top, 22) }
                     if isConnected && model.mirror == .searching || phase == .opening { ProgressView().tint(.amber).padding(.top, 24) }
@@ -82,7 +90,7 @@ struct MirrorView: View {
     private var points: some View {
         VStack(alignment: .leading, spacing: 14) {
             point("tv", "Yansıtırken kanal durur.")
-            point("clock", "Görüntü bir iki saniye geriden gelir. İlk saniyelerde ses çıkmaz.")
+            point("clock", "Görüntü bir iki saniye geriden gelir.")
             point("lock", "Telefon kilitlenirse ya da arama gelirse yansıtma durur.")
             point("eye.slash", "Bazı film uygulamaları görüntüsünü gizler, televizyonda siyah çıkar.")
         }

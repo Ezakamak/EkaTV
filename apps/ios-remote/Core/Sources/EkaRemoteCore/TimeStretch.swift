@@ -7,6 +7,8 @@ public struct TimeStretch {
     private var input: [Int16] = [], place = 0.0
     /// Son parçanın, sıradakiyle kaynaşacak ikinci yarısı.
     private var tail: [Int16] = []
+    /// Kuyruğun girişte bittiği yer.
+    private var end = 0
     private static let fade = (0..<step).map { Float($0) / Float(step) }
 
     public init() {}
@@ -29,12 +31,20 @@ public struct TimeStretch {
                 }
             }
             tail = Array(input[((start + Self.step) * 2)..<((start + 2 * Self.step) * 2)])
+            end = start + 2 * Self.step
             place += Double(Self.step) / rate
             let used = max(0, Int(place) - Self.reach)
             input.removeFirst(min(used * 2, input.count))
             place -= Double(used)
+            end -= used
         }
         return out
+    }
+
+    /// Kısaltma bitti: bekleyen ses olduğu gibi, kopmadan verilir.
+    public mutating func finish() -> [Int16] {
+        defer { self = TimeStretch() }
+        return tail + input.dropFirst(end * 2)
     }
 
     private func best(around at: Int) -> Int {

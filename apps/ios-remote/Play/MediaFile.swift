@@ -30,7 +30,10 @@ struct MediaFile {
         }
     }
 
-    private static func place(_ type: String) -> URL { folder.appending(path: UUID().uuidString + "." + type) }
+    private static func place(_ type: String) -> URL {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder.appending(path: UUID().uuidString + "." + type)
+    }
 
     static func prepare(_ item: PhotosPickerItem, progress: @escaping @MainActor (Double) -> Void) async throws -> MediaFile {
         if item.supportedContentTypes.contains(where: { $0.conforms(to: .movie) }) {

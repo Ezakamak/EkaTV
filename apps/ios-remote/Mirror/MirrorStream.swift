@@ -14,7 +14,8 @@ final class MirrorStream {
     private static let lead = 0.25
 
     private let queue = DispatchQueue(label: "ekatv.yansit", qos: .userInteractive)
-    private let host: String, screen: ScreenEncoder, sound: SoundEncoder?
+    private let host: String, screen: ScreenEncoder
+    private var sound: SoundEncoder?
     private let note: (String) -> Void, onEnd: (End) -> Void
     /// Televizyon oynatmaya başladı.
     var onPlaying: (() -> Void)?
@@ -28,6 +29,7 @@ final class MirrorStream {
     private var frames: DispatchSourceTimer?, silence: DispatchSourceTimer?
     private var talk: Task<Void, Never>?
     private var ended = false
+    private let wantedSound: () -> SoundKind
     private var stretch: TimeStretch?
     /// Yalnız ReplayKit'in ses kuyruğu kullanır.
     private var resampler = Resampler(to: SoundEncoder.rate)
@@ -37,16 +39,25 @@ final class MirrorStream {
     /// Örnek zamanlarıyla aynı saat.
     static func now() -> Double { CMClockGetTime(CMClockGetHostTimeClock()).seconds }
 
-    init(host: String, player: TelevisionPlayer?, note: @escaping (String) -> Void, onEnd: @escaping (End) -> Void) throws {
+    /// wantedSound: kullanıcının seçtiği ses biçimi; yansıtma sürerken de sorulur.
+    init(host: String, player: TelevisionPlayer?, sound wantedSound: @escaping () -> SoundKind = { .mp2 }, note: @escaping (String) -> Void, onEnd: @escaping (End) -> Void) throws {
         self.host = host
         self.player = player
+        self.wantedSound = wantedSound
         self.note = note
         self.onEnd = onEnd
         screen = try ScreenEncoder()
-        sound = SoundEncoder()
-        stream = TransportStream(hasSound: sound != nil)
+        stream = TransportStream(sound: nil)
         screen.onUnit = { [weak self] unit in self?.queue.async { self?.send(unit) } }
+        use(wantedSound())
+    }
+
+    /// Ses biçimini değiştirir; televizyonun görmesi için akış yeniden açılmalıdır.
+    private func use(_ kind: SoundKind) {
+        sound = SoundEncoder(kind)
         sound?.onPacket = { [weak self] packet, place in self?.send(packet, at: place) }
+        stream = TransportStream(sound: sound?.kind)
+        note("ses biçimi: \(sound?.kind.rawValue ?? "yok")")
     }
 
     func start() throws {
@@ -90,8 +101,9 @@ final class MirrorStream {
             // Saat yavaşken televizyon her şeyi hızlı alır; ses tizleşmeden aynı oranda kısaltılır.
             if stretch == nil { stretch = TimeStretch() }
             let behind = Double(stretch?.waiting ?? 0) * clock.rate
-            if let short = stretch?.add(samples, rate: clock.rate), !short.isEmpty { sound.add(short, at: Int64(place - behind), now: Self.now()) }
-            if clock.rate == 1 { stretch = nil }
+            var short = stretch?.add(samples, rate: clock.rate) ?? []
+            if clock.rate == 1 { short += stretch?.finish() ?? []; stretch = nil }
+            if !short.isEmpty { sound.add(short, at: Int64(place - behind), now: Self.now()) }
         }
     }
 
@@ -245,6 +257,11 @@ final class MirrorStream {
             }) }
             if heard - stateAt > 1 {
                 stateAt = heard
+                let wanted = wantedSound()
+                if queue.sync(execute: { sound?.kind != wanted }) {
+                    queue.sync { use(wanted) }
+                    return true
+                }
                 if let state = await player.state() {
                     alive = heard
                     if state == "STOPPED" || state == "NO_MEDIA_PRESENT" { note("televizyon durdurdu"); end(.closedByTV); return false }

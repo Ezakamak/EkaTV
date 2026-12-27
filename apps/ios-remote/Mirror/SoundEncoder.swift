@@ -2,40 +2,35 @@ import AudioToolbox
 import CoreMedia
 import EkaRemoteCore
 
-/// Uygulamaların sesini AAC'ye çevirir. Ses kesilse de akışta boşluk bırakmaz, araya sessizlik koyar: televizyon sesi beklerken görüntüyü de durdurur.
+/// Uygulamaların sesini kodlar. Ses kesilse de akışta boşluk bırakmaz, araya sessizlik koyar: televizyon sesi beklerken görüntüyü de durdurur.
 /// Bütün çağrılar aynı kuyruktadır.
 final class SoundEncoder {
     static let rate = 48000
-    /// ADTS başlıklı paket ve akışın başından beri geçen örnek sayısı.
+    let kind: SoundKind
+    /// Kodlanmış paket ve akışın başından beri geçen örnek sayısı.
     var onPacket: (([UInt8], Int64) -> Void)?
 
-    private static let size = 1024
-    private let converter: AudioConverterRef
-    private let chunk = UnsafeMutablePointer<Int16>.allocate(capacity: SoundEncoder.size * 2)
-    private var chunkReady = false
+    private let encode: ([Int16]) -> [UInt8]?
+    /// Bir paketteki örnek ve kodlayıcının geciktirdiği örnek; paketin zamanı bu kadar geriye yazılır.
+    private let size: Int, lead: Int64
     private var waiting: [Int16] = []
     private var written: Int64 = 0, packets: Int64 = 0, origin: Int64?
     private var lastReal = 0.0, hold = 0.15
-    /// Kodlayıcının başa eklediği örnekler; paketin zamanı bu kadar geriye yazılır.
-    private var lead: Int64 = 2112
 
-    init?() {
-        var source = AudioStreamBasicDescription(mSampleRate: Double(Self.rate), mFormatID: kAudioFormatLinearPCM, mFormatFlags: kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked,
-                                                 mBytesPerPacket: 4, mFramesPerPacket: 1, mBytesPerFrame: 4, mChannelsPerFrame: 2, mBitsPerChannel: 16, mReserved: 0)
-        var target = AudioStreamBasicDescription(mSampleRate: Double(Self.rate), mFormatID: kAudioFormatMPEG4AAC, mFormatFlags: 0, mBytesPerPacket: 0,
-                                                 mFramesPerPacket: UInt32(Self.size), mBytesPerFrame: 0, mChannelsPerFrame: 2, mBitsPerChannel: 0, mReserved: 0)
-        var made: AudioConverterRef?
-        guard AudioConverterNew(&source, &target, &made) == noErr, let ready = made else { return nil }
-        converter = ready
-        var bitrate: UInt32 = 128_000
-        AudioConverterSetProperty(ready, kAudioConverterEncodeBitRate, 4, &bitrate)
-        var prime = AudioConverterPrimeInfo(), size = UInt32(MemoryLayout<AudioConverterPrimeInfo>.size)
-        if AudioConverterGetProperty(ready, kAudioConverterPrimeInfo, &size, &prime) == noErr, prime.leadingFrames > 0 { lead = Int64(prime.leadingFrames) }
-    }
-
-    deinit {
-        AudioConverterDispose(converter)
-        chunk.deallocate()
+    init?(_ kind: SoundKind) {
+        self.kind = kind
+        switch kind {
+        case .mp2:
+            let encoder = MP2Encoder()
+            encode = encoder.encode
+            size = MP2Encoder.samples
+            lead = Int64(MP2Encoder.lead)
+        case .aac:
+            guard let encoder = AACEncoder() else { return nil }
+            encode = encoder.encode
+            size = AACEncoder.samples
+            lead = encoder.lead
+        }
     }
 
     /// place: bu sesin akıştaki yeri (örnek). Küçük kaymalar yutulur, büyüğü sessizlikle ya da atarak düzeltilir.
@@ -56,7 +51,7 @@ final class SoundEncoder {
     func fill(to place: Int64, now: Double) {
         guard now - lastReal > hold else { return }
         begin(at: place)
-        if place - written > Int64(Self.size) { silence(place - written); drain() }
+        if place - written > Int64(size) { silence(place - written); drain() }
     }
 
     private func begin(at place: Int64) {
@@ -72,16 +67,47 @@ final class SoundEncoder {
 
     private func drain() {
         var used = 0
-        while waiting.count - used >= Self.size * 2 {
-            for i in 0..<(Self.size * 2) { chunk[i] = waiting[used + i] }
-            used += Self.size * 2
-            chunkReady = true
-            encode()
+        while waiting.count - used >= size * 2 {
+            let packet = encode(Array(waiting[used..<(used + size * 2)])), place = (origin ?? 0) + packets * Int64(size) - lead
+            used += size * 2
+            packets += 1
+            if let packet, place >= 0 { onPacket?(packet, place) }
         }
         waiting.removeFirst(used)
     }
+}
 
-    private func encode() {
+/// iPhone'un kendi AAC kodlayıcısı; paketler ADTS başlıklıdır.
+private final class AACEncoder {
+    static let samples = 1024
+    private(set) var lead: Int64 = 2112
+    private let converter: AudioConverterRef
+    private let chunk = UnsafeMutablePointer<Int16>.allocate(capacity: AACEncoder.samples * 2)
+    private var chunkReady = false
+
+    init?() {
+        let rate = Double(SoundEncoder.rate)
+        var source = AudioStreamBasicDescription(mSampleRate: rate, mFormatID: kAudioFormatLinearPCM, mFormatFlags: kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked,
+                                                 mBytesPerPacket: 4, mFramesPerPacket: 1, mBytesPerFrame: 4, mChannelsPerFrame: 2, mBitsPerChannel: 16, mReserved: 0)
+        var target = AudioStreamBasicDescription(mSampleRate: rate, mFormatID: kAudioFormatMPEG4AAC, mFormatFlags: 0, mBytesPerPacket: 0,
+                                                 mFramesPerPacket: UInt32(Self.samples), mBytesPerFrame: 0, mChannelsPerFrame: 2, mBitsPerChannel: 0, mReserved: 0)
+        var made: AudioConverterRef?
+        guard AudioConverterNew(&source, &target, &made) == noErr, let ready = made else { return nil }
+        converter = ready
+        var bitrate: UInt32 = 128_000
+        AudioConverterSetProperty(ready, kAudioConverterEncodeBitRate, 4, &bitrate)
+        var prime = AudioConverterPrimeInfo(), size = UInt32(MemoryLayout<AudioConverterPrimeInfo>.size)
+        if AudioConverterGetProperty(ready, kAudioConverterPrimeInfo, &size, &prime) == noErr, prime.leadingFrames > 0 { lead = Int64(prime.leadingFrames) }
+    }
+
+    deinit {
+        AudioConverterDispose(converter)
+        chunk.deallocate()
+    }
+
+    func encode(_ pcm: [Int16]) -> [UInt8]? {
+        for i in 0..<(Self.samples * 2) { chunk[i] = pcm[i] }
+        chunkReady = true
         var out = [UInt8](repeating: 0, count: 2048), count: UInt32 = 1, made = 0
         var about = AudioStreamPacketDescription()
         let code = out.withUnsafeMutableBytes { bytes in
@@ -90,19 +116,17 @@ final class SoundEncoder {
             made = Int(list.mBuffers.mDataByteSize)
             return code
         }
-        guard code == noErr || code == Self.empty, count > 0, made > 0 else { return }
-        let place = (origin ?? 0) + packets * Int64(Self.size) - lead
-        packets += 1
-        if place >= 0 { onPacket?(ADTS.framed(Array(out[0..<made]), rate: Self.rate, channels: 2), place) }
+        guard code == noErr || code == Self.empty, count > 0, made > 0 else { return nil }
+        return ADTS.framed(Array(out[0..<made]), rate: SoundEncoder.rate, channels: 2)
     }
 
     private static let empty: OSStatus = 1
     private static let supply: AudioConverterComplexInputDataProc = { _, count, list, _, user in
-        let me = Unmanaged<SoundEncoder>.fromOpaque(user!).takeUnretainedValue()
-        guard me.chunkReady else { count.pointee = 0; return SoundEncoder.empty }
+        let me = Unmanaged<AACEncoder>.fromOpaque(user!).takeUnretainedValue()
+        guard me.chunkReady else { count.pointee = 0; return AACEncoder.empty }
         me.chunkReady = false
-        count.pointee = UInt32(SoundEncoder.size)
-        list.pointee.mBuffers = AudioBuffer(mNumberChannels: 2, mDataByteSize: UInt32(SoundEncoder.size * 4), mData: UnsafeMutableRawPointer(me.chunk))
+        count.pointee = UInt32(AACEncoder.samples)
+        list.pointee.mBuffers = AudioBuffer(mNumberChannels: 2, mDataByteSize: UInt32(AACEncoder.samples * 4), mData: UnsafeMutableRawPointer(me.chunk))
         return noErr
     }
 }

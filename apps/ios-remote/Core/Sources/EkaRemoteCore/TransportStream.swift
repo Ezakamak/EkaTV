@@ -1,19 +1,25 @@
 import Foundation
 
-/// H.264 görüntüyü ve AAC sesi televizyonun açabildiği MPEG-TS akışına yerleştirir. Zamanlar 90 kHz, saat (PCR) görüntü kanalında.
+/// Akıştaki sesin biçimi. MP2 uydu yayınlarının sesidir; televizyon onu kesin tanır.
+public enum SoundKind: String, CaseIterable, Sendable {
+    case mp2, aac
+    var streamType: UInt8 { self == .mp2 ? 0x03 : 0x0F }
+}
+
+/// H.264 görüntüyü ve sesi televizyonun açabildiği MPEG-TS akışına yerleştirir. Zamanlar 90 kHz, saat (PCR) görüntü kanalında.
 public struct TransportStream {
     public static let packetSize = 188
     private static let programID: UInt16 = 0x1000, pictureID: UInt16 = 0x0100, soundID: UInt16 = 0x0101
 
-    private let hasSound: Bool
+    private let sound: SoundKind?
     private var counters: [UInt16: UInt8] = [:]
 
-    public init(hasSound: Bool) { self.hasSound = hasSound }
+    public init(sound: SoundKind?) { self.sound = sound }
 
     /// Program tabloları. Televizyon akışa ancak bunları görünce başlar; anahtar karelerden önce yinelenir.
     public mutating func tables() -> [UInt8] {
         var streams: [UInt8] = [0x1B] + pid(Self.pictureID) + [0xF0, 0]
-        if hasSound { streams += [0x0F] + pid(Self.soundID) + [0xF0, 0] }
+        if let sound { streams += [sound.streamType] + pid(Self.soundID) + [0xF0, 0] }
         return table(0, id: 0, [0, 1] + pid(Self.programID)) + table(Self.programID, id: 2, pid(Self.pictureID) + [0xF0, 0] + streams)
     }
 
@@ -25,7 +31,7 @@ public struct TransportStream {
         return packets(Self.pictureID, [0, 0, 1, 0xE0, 0, 0] + stamp(time) + unit, field: field)
     }
 
-    /// frames: ADTS başlıklı bir ya da birkaç AAC paketi.
+    /// frames: ADTS başlıklı AAC ya da MP2 paketi.
     public mutating func sound(_ frames: [UInt8], time: UInt64) -> [UInt8] {
         let size = frames.count + 8
         return packets(Self.soundID, [0, 0, 1, 0xC0, UInt8(size >> 8), UInt8(size & 0xFF)] + stamp(time) + frames, field: [])
