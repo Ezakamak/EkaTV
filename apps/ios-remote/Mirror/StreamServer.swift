@@ -74,6 +74,17 @@ final class StreamServer {
         for viewer in viewers.values where !viewer.waitsKey && viewer.pending <= Self.limit { send(bytes, to: viewer) }
     }
 
+    /// Gönderilmeyi bekleyen verinin son sorudan beri en büyüğü; ağın yetişip yetişmediğini gösterir.
+    private var backlog = 0
+    func takeBacklog() -> Int { defer { backlog = 0 }; return backlog }
+
+    /// Televizyon akışı baştan açacak: eskiler bırakılır.
+    func restart() {
+        wasAsked = false
+        viewers.values.forEach { $0.connection.stateUpdateHandler = nil; $0.connection.cancel() }
+        viewers = [:]
+    }
+
     func close() {
         listener.stateUpdateHandler = nil
         listener.newConnectionHandler = nil
@@ -84,6 +95,7 @@ final class StreamServer {
 
     private func send(_ bytes: Data, to viewer: Viewer) {
         viewer.pending += bytes.count
+        backlog = max(backlog, viewer.pending)
         viewer.connection.send(content: bytes, completion: .contentProcessed { [weak self, weak viewer] error in
             guard let viewer else { return }
             viewer.pending -= bytes.count

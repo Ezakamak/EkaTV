@@ -144,16 +144,16 @@ final class MirrorTests: XCTestCase {
         return (clock.time(at: now) - position, stalls, control.target)
     }
 
-    func testDelayMeltsToOneSecond() {
+    func testDelayMeltsToTheTarget() {
         for step in [0.0, 1.0] {
             let end = settle(step: step)
-            XCTAssertLessThan(end.delay, 1.5, "adım \(step)")
-            XCTAssertGreaterThan(end.delay, 0.7, "adım \(step)")
+            XCTAssertLessThan(end.delay, 2.3, "adım \(step)")
+            XCTAssertGreaterThan(end.delay, 1.35, "adım \(step)")
             XCTAssertEqual(end.stalls, 0)
         }
-        // Bir saniyeye dayanamayan televizyonda hedef yükselir, takılma sürüp gitmez.
-        let weak = settle(step: 0, breaks: 1.2)
+        // Hedefe dayanamayan televizyonda hedef yükselir, takılma sürüp gitmez.
+        let weak = settle(step: 0, breaks: 1.8)
         XCTAssertLessThan(weak.stalls, 6)
-        XCTAssertGreaterThan(weak.target, 1)
+        XCTAssertGreaterThan(weak.target, 1.6)
     }
 }

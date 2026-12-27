@@ -36,7 +36,7 @@ final class MirrorTests: XCTestCase {
         XCTAssertNil(ended, text)
         XCTAssertTrue(text.contains("oynuyor, yol 1"), text)
         let delays = text.matches(of: #/gecikme (\d+\.\d)/#).compactMap { Double($0.1) }
-        XCTAssertLessThan(delays.last ?? 99, 1.8, text)
+        XCTAssertLessThan(delays.last ?? 99, 2.2, text)
     }
 
     @MainActor

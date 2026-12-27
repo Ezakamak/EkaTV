@@ -19,7 +19,7 @@ final class MirrorStream {
     /// Televizyon oynatmaya başladı.
     var onPlaying: (() -> Void)?
     /// Denenecek gecikme; televizyon takılınca yükselir ve bildirilir.
-    var target = 1.2, onTarget: ((Double) -> Void)?
+    var target = 1.6, onTarget: ((Double) -> Void)?
     private var player: TelevisionPlayer?
     private var server: StreamServer?
     private var stream: TransportStream
@@ -168,10 +168,12 @@ final class MirrorStream {
         note("oynatıcı: kapı \(player.renderer.port) \(player.renderer.control)")
         for (index, form) in Renderer.Form.all.enumerated() {
             queue.sync { server?.form = form }
-            if await open(form, on: player, port: port) {
+            while await open(form, on: player, port: port) {
                 note("oynuyor, yol \(index + 1)")
                 onPlaying?()
-                return await follow(player)
+                guard await follow(player) else { return }
+                // Donan ya da çok geride kalan oynatıcı kendini toplamıyor; akış baştan açılınca birkaç saniyede düzelir.
+                queue.sync { server?.restart(); clock.change(rate: 1, at: Self.now()) }
             }
             if Task.isCancelled { return }
             await player.ask(.stop, timeout: 2)
@@ -218,7 +220,8 @@ final class MirrorStream {
         return false
     }
 
-    private func follow(_ player: TelevisionPlayer) async {
+    /// Yansıtma sürdükçe izler. true: akış yeniden açılmalı.
+    private func follow(_ player: TelevisionPlayer) async -> Bool {
         var control = LatencyControl(target: target), alive = Self.now(), stateAt = 0.0, reported = 0.0, memoryAt = 0.0
         while !Task.isCancelled {
             let asked = Self.now(), position = await player.position(), heard = Self.now()
@@ -230,22 +233,27 @@ final class MirrorStream {
                     if control.rate != clock.rate { clock.change(rate: control.rate, at: Self.now()) }
                 }
                 if control.target != target { target = control.target; onTarget?(target) }
-                if let delay = control.delay, heard - reported > 5 { reported = heard; note(String(format: "gecikme %.1f sn, hız %.2f, hedef %.2f", delay, control.rate, control.target)) }
+                if control.frozen > 5 || (control.delay ?? 0) > control.target + 4 {
+                    note(String(format: "televizyon takıldı (%.0f sn donuk, %.1f sn geride), akış yeniden açılıyor", control.frozen, control.delay ?? 0))
+                    return true
+                }
+                if let delay = control.delay, heard - reported > 5 { reported = heard; note(String(format: "gecikme %.1f sn, hız %.2f, hedef %.2f, donuk %.0f", delay, control.rate, control.target, control.frozen)) }
             }
             if heard - memoryAt > 10 { memoryAt = heard; note("boş bellek \(os_proc_available_memory() >> 20) MB, " + queue.sync {
                 defer { parts = 0; peak = 0; late = 0 }
-                return "ses \(parts) parça, düzey \(peak), \(Int(late * 1000)) ms geç"
+                return "ses \(parts) parça, düzey \(peak), \(Int(late * 1000)) ms geç, bekleyen en çok \((server?.takeBacklog() ?? 0) >> 10) KB"
             }) }
             if heard - stateAt > 1 {
                 stateAt = heard
                 if let state = await player.state() {
                     alive = heard
-                    if state == "STOPPED" || state == "NO_MEDIA_PRESENT" { note("televizyon durdurdu"); return end(.closedByTV) }
+                    if state == "STOPPED" || state == "NO_MEDIA_PRESENT" { note("televizyon durdurdu"); end(.closedByTV); return false }
                 }
             }
-            if heard - alive > 15 { note("televizyonla bağlantı koptu"); return end(.failed("televizyonla bağlantı koptu")) }
+            if heard - alive > 15 { note("televizyonla bağlantı koptu"); end(.failed("televizyonla bağlantı koptu")); return false }
             await pause(control.rate == 1 && control.delay != nil ? 0.5 : 0.2)
         }
+        return false
     }
 
     private func pause(_ seconds: Double) async { try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9)) }
