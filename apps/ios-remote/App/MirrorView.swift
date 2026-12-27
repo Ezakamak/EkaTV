@@ -33,7 +33,7 @@ struct MirrorView: View {
         .background(Color.ground.ignoresSafeArea())
         .foregroundStyle(Color.ink)
         .task(id: isConnected) { if isConnected { await model.prepareMirror() } }
-        .task {
+        .task(id: isCaptured) {
             while !Task.isCancelled {
                 phase = isCaptured ? Handoff.phase : .off
                 try? await Task.sleep(for: .seconds(0.5))
@@ -72,7 +72,7 @@ struct MirrorView: View {
 
     private var points: some View {
         VStack(alignment: .leading, spacing: 14) {
-            point("tv", "Kanal durur, yansıtma bitince geri gelir.")
+            point("tv", "Yansıtırken kanal durur.")
             point("clock", "Görüntü bir iki saniye geriden gelir. İlk saniyelerde ses çıkmaz.")
             point("lock", "Telefon kilitlenirse ya da arama gelirse yansıtma durur.")
             point("eye.slash", "Bazı film uygulamaları görüntüsünü gizler, televizyonda siyah çıkar.")

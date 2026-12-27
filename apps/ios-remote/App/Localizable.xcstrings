@@ -1056,22 +1056,6 @@
         }
       }
     },
-    "Kanal durur, yansıtma bitince geri gelir." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The channel you’re watching stops and comes back when mirroring ends."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kanal durur, yansıtma bitince geri gelir."
-          }
-        }
-      }
-    },
     "Kanal ekle" : {
       "localizations" : {
         "en" : {
@@ -2419,6 +2403,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yansıtmayı durdur"
+          }
+        }
+      }
+    },
+    "Yansıtırken kanal durur." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The channel stops while you’re mirroring."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yansıtırken kanal durur."
           }
         }
       }

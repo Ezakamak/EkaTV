@@ -57,7 +57,7 @@ enum LocalHTTP {
         private var isWhole: Bool {
             guard let answer = parsed else { return false }
             let text = answer.body.trimmingCharacters(in: .whitespacesAndNewlines)
-            return text.hasSuffix("</root>") || text.hasSuffix(":Envelope>") || answer.length.map { answer.body.utf8.count >= $0 } == true
+            return text.hasSuffix("</root>") || text.hasSuffix("</scpd>") || text.hasSuffix(":Envelope>") || answer.length.map { answer.body.utf8.count >= $0 } == true
         }
 
         private var parsed: (status: Int, body: String, length: Int?)? {

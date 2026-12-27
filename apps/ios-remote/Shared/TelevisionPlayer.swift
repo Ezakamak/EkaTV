@@ -12,7 +12,7 @@ struct TelevisionPlayer: Codable, Equatable, Sendable {
             func next() {
                 guard let place = places.next() else { return }
                 group.addTask {
-                    guard let answer = await LocalHTTP.send("GET", to: host, port: place.port, path: place.path, timeout: 2), answer.status == 200,
+                    guard let answer = await LocalHTTP.send("GET", to: host, port: place.port, path: place.path, timeout: 4), answer.status == 200,
                           let renderer = Renderer(description: answer.body, port: place.port) else { return nil }
                     return TelevisionPlayer(host: host, renderer: renderer)
                 }

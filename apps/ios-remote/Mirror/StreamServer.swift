@@ -35,7 +35,7 @@ final class StreamServer {
         listener.stateUpdateHandler = { [weak self] state in
             switch state {
             case .ready: self?.opened(self?.listener.port?.rawValue)
-            case .failed, .waiting, .cancelled: self?.opened(nil)
+            case .failed, .cancelled: self?.opened(nil)
             default: break
             }
         }
@@ -48,6 +48,8 @@ final class StreamServer {
         onReady = nil
     }
 
+    /// Televizyon akışı en az bir kez istedi.
+    private(set) var wasAsked = false
     var hasViewer: Bool { !viewers.isEmpty }
     /// Son bağlanan televizyona giden ilk karenin akış zamanı.
     var firstTime: Double? { viewers.values.compactMap(\.first).max() }
@@ -128,6 +130,7 @@ final class StreamServer {
             connection.send(content: Data("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8), completion: .contentProcessed { _ in connection.cancel() })
             return
         }
+        wasAsked = true
         let head = "\(form.http) 200 OK\r\nContent-Type: \(form.mime)\r\ncontentFeatures.dlna.org: \(form.features)\r\ntransferMode.dlna.org: Streaming\r\n"
             + (form.length.map { "Content-Length: \($0)\r\n" } ?? "")
             + "Cache-Control: no-cache\r\nConnection: close\r\nServer: iOS UPnP/1.0 EkaTV/1.0\r\n\r\n"

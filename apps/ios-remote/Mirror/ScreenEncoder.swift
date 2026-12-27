@@ -17,7 +17,6 @@ final class ScreenEncoder {
     private let pool: CVPixelBufferPool
     private var turned: CVPixelBuffer?
     private var latest: CVPixelBuffer?
-    private var taken = 0.0
     private var sps: [UInt8] = [], pps: [UInt8] = []
 
     init() throws {
@@ -63,10 +62,8 @@ final class ScreenEncoder {
 
     /// iOS'un verdiği kare. Telefon yan tutulunca kare yine dik gelir, yönü ayrıca yazar.
     func take(_ sample: CMSampleBuffer, orientation: CGImagePropertyOrientation) {
-        // iOS saniyede 60 kare verebilir; akış 30'dur, fazlası boşuna çizilmesin.
-        let time = CMSampleBufferGetPresentationTimeStamp(sample).seconds
-        guard time - taken > 0.025, let screen = CMSampleBufferGetImageBuffer(sample) else { return }
-        taken = time
+        // Hiçbir kare atlanmaz: ekran durunca iOS yeni kare vermez, atlanan son kare televizyonda eksik kalırdı.
+        guard let screen = CMSampleBufferGetImageBuffer(sample) else { return }
         take(screen, orientation: orientation)
     }
 

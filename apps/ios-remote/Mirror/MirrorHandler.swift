@@ -1,3 +1,4 @@
+import CoreMedia
 import EkaRemoteCore
 import ReplayKit
 
@@ -5,6 +6,7 @@ import ReplayKit
 final class MirrorHandler: RPBroadcastSampleHandler {
     private var stream: MirrorStream?
     private let log = MirrorLog()
+    private var picture = "", sound = ""
 
     override func broadcastStarted(withSetupInfo setupInfo: [String: NSObject]?) {
         guard let target = Handoff.target else { return fail(String(localized: "Önce EkaTV’de televizyona bağlan.")) }
@@ -25,8 +27,18 @@ final class MirrorHandler: RPBroadcastSampleHandler {
         switch type {
         case .video:
             let value = CMGetAttachment(sample, key: RPVideoSampleOrientationKey as CFString, attachmentModeOut: nil) as? NSNumber
-            stream?.take(sample, orientation: value.flatMap { CGImagePropertyOrientation(rawValue: $0.uint32Value) } ?? .up)
-        case .audioApp: stream?.take(sound: sample)
+            let orientation = value.flatMap { CGImagePropertyOrientation(rawValue: $0.uint32Value) } ?? .up
+            if let image = CMSampleBufferGetImageBuffer(sample) {
+                let now = "\(CVPixelBufferGetWidth(image))x\(CVPixelBufferGetHeight(image)), yön \(orientation.rawValue)"
+                if now != picture { picture = now; log.add("ekran \(now)") }
+            }
+            stream?.take(sample, orientation: orientation)
+        case .audioApp:
+            if sound.isEmpty, let format = CMSampleBufferGetFormatDescription(sample), let about = CMAudioFormatDescriptionGetStreamBasicDescription(format)?.pointee {
+                sound = "\(Int(about.mSampleRate)) Hz, \(about.mChannelsPerFrame) kanal, \(about.mBitsPerChannel) bit, işaret \(about.mFormatFlags), parça \(CMSampleBufferGetNumSamples(sample))"
+                log.add("ses \(sound)")
+            }
+            stream?.take(sound: sample)
         default: break
         }
     }
@@ -35,7 +47,7 @@ final class MirrorHandler: RPBroadcastSampleHandler {
         Handoff.phase = .off
         log.add("yansıtma bitti")
         stream?.stop()
-        log.save()
+        log.finish()
     }
 
     private func ended(_ reason: MirrorStream.End) {
@@ -49,7 +61,7 @@ final class MirrorHandler: RPBroadcastSampleHandler {
 
     private func fail(_ reason: String) {
         Handoff.phase = .off
-        log.save()
+        log.finish()
         finishBroadcastWithError(NSError(domain: "EkaTV", code: 1, userInfo: [NSLocalizedFailureReasonErrorKey: reason]))
     }
 }
@@ -57,15 +69,16 @@ final class MirrorHandler: RPBroadcastSampleHandler {
 /// Eklentinin günlüğü; uygulamadaki bağlantı kaydına eklenir. Televizyonun adından ve adresinden başka kişisel bilgi yazılmaz.
 final class MirrorLog {
     private let queue = DispatchQueue(label: "ekatv.gunluk")
-    private var lines: [String] = [], saved = 0.0
+    private var lines: [String] = []
 
     func add(_ text: String) {
         let time = Date().formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).second(.twoDigits))
         queue.async { [self] in
             lines = (lines + ["\(time)  \(text)"]).suffix(80)
-            let now = MirrorStream.now()
-            if now - saved > 1 { saved = now; Handoff.log = lines.joined(separator: "\n") }
+            // iOS eklentiyi her an kapatabilir; satır bekletilmez.
+            Handoff.log = lines.joined(separator: "\n")
         }
     }
-    func save() { queue.sync { Handoff.log = lines.joined(separator: "\n") } }
+    /// Yazılmayı bekleyen satır kalmasın.
+    func finish() { queue.sync {} }
 }

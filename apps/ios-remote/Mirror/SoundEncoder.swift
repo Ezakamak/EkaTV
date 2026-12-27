@@ -15,7 +15,7 @@ final class SoundEncoder {
     private var chunkReady = false
     private var waiting: [Int16] = []
     private var written: Int64 = 0, packets: Int64 = 0, origin: Int64?
-    private var lastReal = 0.0
+    private var lastReal = 0.0, hold = 0.15
     /// Kodlayıcının başa eklediği örnekler; paketin zamanı bu kadar geriye yazılır.
     private var lead: Int64 = 2112
 
@@ -41,6 +41,8 @@ final class SoundEncoder {
     /// place: bu sesin akıştaki yeri (örnek). Küçük kaymalar yutulur, büyüğü sessizlikle ya da atarak düzeltilir.
     func add(_ samples: [Int16], at place: Int64, now: Double) {
         lastReal = now
+        // ReplayKit sesi yarım saniyelik parçalarla da verebilir; iki parçanın arasına sessizlik girmesin.
+        hold = max(hold, min(1, Double(samples.count / 2) / Double(Self.rate) + 0.15))
         begin(at: place)
         let gap = place - written, tolerance = Int64(Self.rate / 10)
         if gap > tolerance { silence(gap) }
@@ -52,7 +54,7 @@ final class SoundEncoder {
 
     /// Ses gelmiyorsa akışı place'e kadar sessizlikle doldurur.
     func fill(to place: Int64, now: Double) {
-        guard now - lastReal > 0.15 else { return }
+        guard now - lastReal > hold else { return }
         begin(at: place)
         if place - written > Int64(Self.size) { silence(place - written); drain() }
     }
