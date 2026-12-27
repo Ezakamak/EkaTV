@@ -8,8 +8,8 @@ Tried only in the simulator.
 - When the TV cannot be reached, the app says which models it works with
 - Channel numbers above 999 no longer show a thousands separator
 - Channel numbers and the TV address can be typed with Arabic, Persian or Indic digits
-- Screen mirroring through the TV's own media player; nothing has to be installed on the TV. Not tried on a real TV yet
-- Photos, videos and music from the phone play on the TV; formats a 2013 set cannot open are converted first. Not tried on a real TV yet
+- Screen mirroring through the TV's own media player; nothing has to be installed on the TV. Picture and sound confirmed on a UE46F8000, about two seconds behind
+- Photos, videos and music from the phone play on the TV; formats a 2013 set cannot open are converted first. Photos and videos confirmed on a UE46F8000
 
 ## 0.6.2 — 2026-12-27
 

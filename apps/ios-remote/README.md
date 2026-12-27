@@ -3,7 +3,7 @@
 2010–2013 model Samsung akıllı televizyonlar için yerel iPhone uygulaması. Televizyona ek uygulama gerekmez;
 Samsung'un eski kumanda protokolünü (TCP 55000) konuşur. 2014 ve 2015 modelleri şifreli başka bir yöntem kullanır, desteklenmez.
 
-Bağlantı ve tuşlar gerçek bir UE46F8000 üzerinde doğrulandı; televizyondan kanal listesi alma gerçek televizyonda henüz denenmedi. Benzeticide, belgelenmiş yanıtları taklit eden `scripts/sahte_tv.py` ile sınanır.
+Bağlantı, tuşlar, ekran yansıtma (görüntü ve ses) ile fotoğraf ve video oynatma gerçek bir UE46F8000 üzerinde doğrulandı; televizyondan kanal listesi alma gerçek televizyonda henüz denenmedi. Benzeticide, belgelenmiş yanıtları taklit eden `scripts/sahte_tv.py` ile sınanır.
 
 - **Televizyonsuz dene:** Televizyon olmadan bütün ekranları gezmek için sanal televizyon. Ekranda "Deneme modu" yazar, ağa hiçbir şey göndermez.
 - Türkçe ve İngilizcedir. Telefonun dili ikisi de değilse İngilizce açılır.
