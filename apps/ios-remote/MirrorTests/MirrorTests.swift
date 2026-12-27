@@ -39,6 +39,14 @@ final class MirrorTests: XCTestCase {
         XCTAssertLessThan(delays.last ?? 99, 1.6, text)
     }
 
+    @MainActor
+    func testSystemBroadcastButtonIsFound() throws {
+        let button = try XCTUnwrap(BroadcastPicker.button(in: BroadcastPicker.shared.view), "iOS'un yayın düğmesi bulunamadı")
+        let actions = button.allTargets.flatMap { button.actions(forTarget: $0, forControlEvent: .touchUpInside) ?? [] }
+        print("yansıt: düğme \(type(of: button)) \(button.frame) \(button.allControlEvents) \(actions)")
+        XCTAssertFalse(button.allControlEvents.isEmpty)
+    }
+
     func testLandscapeFillsTheScreen() throws {
         let encoder = try ScreenEncoder()
         let guarded = NSLock()

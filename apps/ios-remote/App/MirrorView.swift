@@ -9,6 +9,8 @@ struct MirrorView: View {
     @Environment(\.isSceneCaptured) private var isCaptured
     /// Eklentinin bildirdiği durum. Ekran kaydı gibi başka çekimler yansıtma sayılmaz.
     @State private var phase = Handoff.Phase.off
+    /// iOS'un yayın penceresi açılmadı; Denetim Merkezi'nden başlatılır.
+    @State private var needsControlCenter = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -24,6 +26,7 @@ struct MirrorView: View {
                     .padding(.top, 28)
                     Text(title).font(.system(size: 27, weight: .bold)).padding(.top, 30).accessibilityAddTraits(.isHeader)
                     Text(text).foregroundStyle(Color(hex: 0xC3C9D2)).lineSpacing(3).padding(.top, 8)
+                    if needsControlCenter && !isLive { Text("Pencere açılmazsa: Denetim Merkezi’nde Ekran Kaydı düğmesine basılı tut, EkaTV’yi seç, yayını başlat.").foregroundStyle(Color.amber).lineSpacing(3).padding(.top, 14) }
                     if isReady && !isLive { points.padding(.top, 22) }
                     if isConnected && model.mirror == .searching || phase == .opening { ProgressView().tint(.amber).padding(.top, 24) }
                 }
@@ -96,14 +99,22 @@ struct MirrorView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Pencere açılmaz ya da boş gelirse birkaç saniye sonra öteki yol yazılır.
+    private func open() {
+        let opened = BroadcastPicker.shared.open()
+        Task {
+            if opened { try? await Task.sleep(for: .seconds(6)) }
+            needsControlCenter = !isLive
+        }
+    }
+
     @ViewBuilder private var button: some View {
         if isLive || isReady {
             let label: LocalizedStringKey = isLive ? "Yansıtmayı durdur" : "Yansıtmayı başlat"
-            Button {} label: { Text(label).font(.system(size: 18, weight: .semibold)) }
+            Button { open() } label: { Text(label).font(.system(size: 18, weight: .semibold)) }
                 .buttonStyle(PadStyle.amber)
                 .foregroundStyle(Color.onAmber)
-                .accessibilityHidden(true)
-                .overlay { BroadcastButton().opacity(0.02).accessibilityLabel(Text(label)) }
+                .background { BroadcastPicker.Holder().opacity(0.02).allowsHitTesting(false).accessibilityHidden(true) }
                 .frame(height: 56)
         } else if isConnected && model.mirror == .missing {
             Button { Task { await model.prepareMirror() } } label: { Text("Yeniden dene").font(.system(size: 18, weight: .semibold)) }
@@ -112,21 +123,6 @@ struct MirrorView: View {
                 .frame(height: 56)
         }
     }
-}
-
-/// Yayın penceresini yalnız iOS'un kendi düğmesi açabilir; bizim düğmenin üstünde saydam durur ve dokunuşu o alır.
-private struct BroadcastButton: UIViewRepresentable {
-    func makeUIView(context: Context) -> RPSystemBroadcastPickerView {
-        let view = RPSystemBroadcastPickerView(frame: CGRect(x: 0, y: 0, width: 320, height: 56))
-        view.preferredExtension = "net.ekatech.ekatv.yansit"
-        view.showsMicrophoneButton = false
-        for case let button as UIButton in view.subviews {
-            button.frame = view.bounds
-            button.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        }
-        return view
-    }
-    func updateUIView(_ view: RPSystemBroadcastPickerView, context: Context) {}
 }
 
 /// Ekranında verileni gösteren televizyon çizimi.

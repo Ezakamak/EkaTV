@@ -1738,6 +1738,22 @@
         }
       }
     },
+    "Pencere açılmazsa: Denetim Merkezi’nde Ekran Kaydı düğmesine basılı tut, EkaTV’yi seç, yayını başlat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If no window opens: in Control Center, touch and hold the Screen Recording button, choose EkaTV, and start the broadcast."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pencere açılmazsa: Denetim Merkezi’nde Ekran Kaydı düğmesine basılı tut, EkaTV’yi seç, yayını başlat."
+          }
+        }
+      }
+    },
     "Pencere çıkmadı, yeniden dene" : {
       "localizations" : {
         "en" : {
