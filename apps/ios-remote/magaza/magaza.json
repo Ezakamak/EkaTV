@@ -7,7 +7,7 @@
   },
   "info": {
     "name": "EkaTV Kumanda",
-    "subtitle": "Eski akıllı TV'ler için",
+    "subtitle": "Bazı eski TV modelleri için",
     "privacyPolicyUrl": "https://ekatech.net/ekatv/privacy"
   },
   "version": {
@@ -16,10 +16,58 @@
     "releaseType": "MANUAL"
   },
   "text": {
-    "description": "EkaTV Kumanda, iPhone'unu 2010–2013 model Samsung akıllı televizyonunun kumandasına çevirir. Asıl kumandayı aramadan sesi kısar, kanal değiştirir, menüde gezersin.\n\nNELER YAPARSIN\n• Parmağını ekranda kaydır, televizyonun menüsünde gez; dokun, seç. İstersen klasik ok tuşlarına geç.\n• Sesi aç, kıs, sustur; kanalları sırayla değiştir.\n• Kanallarını numarası ve adıyla ekle, listeden dokunup aç. İlk üçü kumandada kısayol olarak durur.\n• Rakamlar, renkli tuşlar, Rehber, Bilgi, Kaynak ve Araçlar tek sayfada.\n• Televizyonu telefondan kapat. Yanlışlıkla basma diye önce sorar.\n• Televizyonun yanında değil misin? “Televizyonsuz dene” ile bütün ekranları sanal bir televizyonda gez.\n\nNASIL BAĞLANIR\n1. Televizyon açık ve iPhone'unla aynı ağda olsun. iPhone'un Kişisel Erişim Noktası da olur.\n2. Uygulamayı aç, yerel ağ iznini ver. Televizyonunu kendisi arar; bulamazsa adresini elle yazarsın.\n3. Televizyonda bir pencere çıkar. Televizyonun kendi kumandasıyla izin ver; bunu bir kez yaparsın.\n\nBİLMEN GEREKENLER\n• İlk izni vermek için televizyonun kendi kumandası gerekir.\n• Şimdiye kadar tek bir televizyonda denendi: 2013 model UE46F8000. Aynı yılların başka modellerinde çalışmayabilir.\n• 2014 ve sonrası Samsung'larda ve başka marka televizyonlarda çalışmaz.\n• Kapalı televizyonu açamaz.\n• Televizyonda o an hangi kanalın açık olduğunu ve sesin kaçta olduğunu gösteremez.\n\nGİZLİLİK\nHesap, reklam ve izleme yok. Uygulama internete bilgi göndermez, yalnızca evindeki televizyonla konuşur. Kanal listen telefonunda kalır.\n\nEkaTV Kumanda bağımsız bir uygulamadır; Samsung ile bağlantısı yoktur.",
-    "keywords": "televizyon,uzaktan,remote,control,kanal,ses,smart,uydu,dokunmatik,wifi,rehber,kontrol,yedek,rakam",
-    "promotionalText": "Kumandayı arama, telefonun elinde. iPhone'un, 2010–2013 model Samsung akıllı televizyonunun kumandası olsun.",
+    "description": "EkaTV Kumanda, iPhone’unu 2010–2013 model Samsung akıllı televizyonunun kumandasına çevirir. Televizyonun başka markaysa ya da 2014 ve sonrası bir modelse işine yaramaz.\n\nTelevizyona bir şey kurman gerekmez. Telefon, tuşları ev ağın üzerinden gönderir.\n\nNELER YAPARSIN\n• Parmağını ekranda kaydır, televizyonun menüsünde gez; dokun, seç. İstersen ok tuşlarına geç.\n• Sesi aç, kıs, sustur; kanalları sırayla değiştir.\n• Kanallarını numarası ve adıyla ekle, listeden dokunup aç. İlk üçü kumandada kısayol olarak durur.\n• Rakamlar, renkli tuşlar, Rehber, Bilgi, Kaynak ve Araçlar tek sayfada.\n• Televizyonu telefondan kapat. Yanlışlıkla basma diye önce sorar.\n• Televizyonun yanında değil misin? “Televizyonsuz dene” ile bütün ekranları telefondaki sanal televizyonda gez.\n\nNASIL BAĞLANIR\n1. Televizyonu aç. iPhone’unla aynı ağda olsun: evdeki Wi-Fi ya da iPhone’un Kişisel Erişim Noktası.\n2. Uygulamayı aç, yerel ağ iznini ver. Televizyonunu kendisi arar; bulamazsa adresini elle yazarsın.\n3. Televizyonda bir pencere çıkar. Televizyonun kendi kumandasıyla izin ver. Bunu bir kez yaparsın.\n\nBAŞTAN SÖYLEYELİM\n• İlk izni vermek için televizyonun kendi kumandası gerekir.\n• Televizyonu kapatır ama açamaz. Bu televizyonlar kapalıyken ağdan komut almaz.\n• Hangi kanalın açık olduğunu ve sesin kaçta olduğunu bilemez.\n• Şimdiye kadar tek bir televizyonda denendi: 2013 model UE46F8000. Aynı yılların başka modellerinde çalışmayabilir, bazı tuşlar da işe yaramayabilir.\n• “Televizyondan al” düğmesi yalnızca televizyonunda da EkaTV kuruluysa işe yarar. Değilse kanalları elle eklersin.\n\nHESAP YOK, REKLAM YOK, TAKİP YOK\nUygulama internete bağlanmaz. Yalnızca kendi ağında televizyonunu arar ve onunla konuşur. Kanalların ve televizyonunun adresi telefonunda durur.\n\nEkaTV bağımsız bir projedir. Samsung’un resmî uygulaması değildir, onunla bağlantısı yoktur. Kodları herkese açıktır: github.com/Ezakamak/EkaTV",
+    "keywords": "televizyon,uzaktan,akıllı,smart,remote,kontrol,kanal,telefon,dokunmatik,yedek,sanal,wifi,cep,ses",
+    "promotionalText": "2010–2013 model Samsung akıllı televizyonunu telefonundan yönet. Başka markalarda ve daha yeni modellerde çalışmaz. Önce “Televizyonsuz dene” ile bakabilirsin.",
     "supportUrl": "https://ekatech.net/ekatv/support",
     "marketingUrl": "https://ekatech.net"
+  },
+  "review": {
+    "demoAccountRequired": false,
+    "notes": "NO TV, LOGIN OR PURCHASE IS NEEDED TO REVIEW THIS APP. The built-in practice mode \"Televizyonsuz dene\" opens every screen with a virtual TV on the phone.\n\nABOUT\nA remote control for Samsung smart TVs from 2010-2013. The iPhone sends key presses to the TV over the local network. It is for people in Türkiye who still use such a TV. Interface: Turkish only. Designed for iPhone. Free: no ads, purchases, accounts or servers. Offered only in Türkiye. Tested on the iPhone simulator with iOS 26 (automated UI tests) and on a real iPhone with the TV named below.\n\nTEST WITHOUT A TV\n1. Open the app. On first launch the connection page opens by itself: \"Televizyon aranıyor\" (searching for the TV).\n2. If iOS asks for local network access, tap Allow or Don't Allow: this test works with both.\n3. Tap \"Televizyonsuz dene\" (try without a TV), the amber text near the bottom. It is visible at once, while the search runs, and after the search ends (within about 10 seconds) with \"Televizyona ulaşılamıyor\" (cannot reach the TV).\n4. The remote opens. Top left: \"Sanal televizyon / Deneme modu\" (virtual TV / practice mode). The blue strip is the virtual TV: channel \"1 Haber\", volume 12.\n5. \"Ses\" + and - change the volume, \"Kanal\" up and down the channel, the crossed-out speaker mutes.\n6. Large surface: tap = OK, swipe = arrow keys; the strip names the key. \"Oklar\" switches to arrow buttons, \"Yüzey\" back.\n7. \"123\" opens the number page. Type 5, tap \"Git\" (go), close with X. The strip shows \"5 Sinema\".\n8. \"Kanallar\" opens the channel list. Tap a row to switch; \"Kanal ekle\" adds a channel; swipe right for \"Başa al\" (move to top), left for \"Sil\" (delete).\n9. Red power button, then \"Kapat\" (turn off): the strip goes dark. Tap the name at the top left, then \"Yeniden aç\" (turn on again) or \"Televizyonumu bul\" (leave practice mode and search for a real TV).\nIf you closed the connection page, tap the name at the top left to reopen it.\n\nOTHER LABELS\nListe = channel list, Rehber = guide, Bilgi = info, Kaynak = source, Araçlar = tools, Çık = exit, Yeniden dene = try again, Adresi elle yaz = type the address, Kaydet = save, Vazgeç = cancel\n\nWITH A REAL TV\nA real connection needs a real Samsung smart TV from 2010-2013, switched on and on the same network. The TV asks once for approval, given with its own remote. Connection and keys were confirmed on one TV, a UE46F8000 (2013). The app cannot turn a TV on.\n\nLOCAL NETWORK\nNeeded to find the TV (TCP port 55000 in the phone's own subnet), to send keys and to receive the channel list. The app connects only to private addresses, never to the internet. These older TVs are reached over IPv4: on an IPv6-only network the search ends at once, and practice mode still works. \"Gizlilik\" (privacy) and \"Destek\" (support) open in Safari.\nPort 80 is opened only after a real TV was paired and the user taps \"Televizyondan al\" (get from TV) in \"Kanallar\". It accepts one text list of channel numbers and names, only from that TV, sent by our separate open-source TV app. It closes when the list arrives or the user cancels, and is never open in the background or in practice mode.\n\nDATA\nNothing is collected. The TV's address, its name and the channel list are stored only on the phone. The TV receives the keys, the phone's local address, a random ID and the name \"EkaTV Kumanda\". \"Bağlantı kaydı\" (connection log) stays in memory unless the user shares it.\n\nIndependent project, not affiliated with or endorsed by Samsung. The brand is named only to say which TVs work; no Samsung logo, artwork or SDK is included. Source code: https://github.com/Ezakamak/EkaTV"
+  },
+  "ageRating": {
+    "advertising": false,
+    "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+    "contests": "NONE",
+    "datingAndRelationships": false,
+    "gambling": false,
+    "gamblingSimulated": "NONE",
+    "gunsOrOtherWeapons": "NONE",
+    "healthOrWellnessTopics": false,
+    "lootBox": false,
+    "medicalOrTreatmentInformation": "NONE",
+    "messagingAndChat": false,
+    "parentalControls": false,
+    "profanityOrCrudeHumor": "NONE",
+    "ageAssurance": false,
+    "sexualContentGraphicAndNudity": "NONE",
+    "sexualContentOrNudity": "NONE",
+    "sharedLocation": false,
+    "socialMedia": false,
+    "socialMediaAgeRestricted": false,
+    "horrorOrFearThemes": "NONE",
+    "matureOrSuggestiveThemes": "NONE",
+    "unrestrictedWebAccess": false,
+    "userGeneratedContent": false,
+    "violenceCartoonOrFantasy": "NONE",
+    "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+    "violenceRealistic": "NONE",
+    "ageRatingOverrideV2": "NONE",
+    "koreaAgeRatingOverride": "NONE"
+  },
+  "price": {
+    "baseTerritory": "TUR",
+    "customerPrice": "0"
+  },
+  "availability": {
+    "territories": [
+      "TUR"
+    ],
+    "availableInNewTerritories": false
+  },
+  "screenshots": {
+    "displayType": "APP_IPHONE_67",
+    "folder": "ekran"
   }
 }

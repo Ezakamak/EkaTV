@@ -24,7 +24,8 @@ New home screen. Tried only in the simulator, not yet on a TV.
 
 ## iPhone remote 1.0 — unreleased
 
-- First version for the App Store; the pipeline can upload it to App Store Connect
+- First version for the App Store; the pipeline can upload it to App Store Connect and fill in the store page from `apps/ios-remote/magaza`
+- Supported years corrected to 2010–2013: 2014 and 2015 sets use an encrypted protocol with a PIN
 - Practice mode: every screen works against a virtual TV on the phone, marked "Deneme modu"; nothing goes to the network
 - The TV can be given a name; "Salon TV" is gone
 - Links to the privacy and support pages on ekatech.net
@@ -54,7 +55,7 @@ New home screen. Tried only in the simulator, not yet on a TV.
 
 Not yet tried on a real TV.
 
-- Native iPhone remote for 2010–2015 Samsung sets over the legacy protocol (TCP 55000): touch surface, arrow ring, digits, colour keys, hand-entered channels
+- Native iPhone remote for 2010–2013 Samsung sets over the legacy protocol (TCP 55000): touch surface, arrow ring, digits, colour keys, hand-entered channels
 - Finds the TV on the local network and walks through the approval shown on the TV
 - "Sent" is shown only after the TV acknowledges the key
 - Manual Azure pipeline: simulator tests against a fake TV, then a signed ad hoc IPA

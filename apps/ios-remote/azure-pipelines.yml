@@ -7,6 +7,7 @@ parameters:
   - { name: sinama, displayName: Benzeticide sınama, type: boolean, default: true }
   - { name: paket, displayName: "Paket (telefon: ad hoc IPA, magaza: App Store Connect'e yükle)", type: string, default: telefon, values: [yok, telefon, magaza] }
   - { name: sayfa, displayName: App Store sayfasını doldur, type: boolean, default: false }
+  - { name: derleme, displayName: Sürüme bağlanacak derleme numarası, type: string, default: yok }
   - { name: profilYenile, displayName: Ad hoc profili yenile (yeni aygıt kaydedince), type: boolean, default: false }
 
 variables:
@@ -161,7 +162,7 @@ stages:
                   - task: PublishBuildArtifacts@1
                     inputs: { PathtoPublish: "$(DIR)/build/out", ArtifactName: "ekatv-kumanda-ipa" }
 
-  - ${{ if eq(parameters.sayfa, true) }}:
+  - ${{ if or(eq(parameters.sayfa, true), ne(parameters.derleme, 'yok')) }}:
       - stage: sayfa
         displayName: App Store sayfası
         dependsOn: []
@@ -170,7 +171,7 @@ stages:
           - group: ios-signing
         jobs:
           - job: sayfa
-            timeoutInMinutes: 20
+            timeoutInMinutes: 50
             steps:
               - checkout: self
                 fetchDepth: 1
@@ -178,8 +179,12 @@ stages:
                   set -euo pipefail
                   python3 -m venv /tmp/v
                   /tmp/v/bin/pip install --disable-pip-version-check -q pyjwt cryptography requests
-                  /tmp/v/bin/python scripts/magaza.py doldur
-                displayName: Alanları doldur
+                  sonuc=0
+                  if [ "${{ parameters.sayfa }}" = "True" ]; then /tmp/v/bin/python scripts/magaza.py doldur || sonuc=1; fi
+                  if [ "${{ parameters.derleme }}" != "yok" ]; then /tmp/v/bin/python scripts/magaza.py derleme "${{ parameters.derleme }}" || sonuc=1; fi
+                  /tmp/v/bin/python scripts/magaza.py durum || sonuc=1
+                  exit $sonuc
+                displayName: Alanları doldur, durumu göster
                 workingDirectory: $(DIR)
                 env:
                   APP_STORE_CONNECT_ISSUER_ID: $(ASC_ISSUER_ID)
