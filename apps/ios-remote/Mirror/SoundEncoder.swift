@@ -5,7 +5,7 @@ import EkaRemoteCore
 /// Uygulamaların sesini AAC'ye çevirir. Ses kesilse de akışta boşluk bırakmaz, araya sessizlik koyar: televizyon sesi beklerken görüntüyü de durdurur.
 /// Bütün çağrılar aynı kuyruktadır.
 final class SoundEncoder {
-    static let rate = 44100
+    static let rate = 48000
     /// ADTS başlıklı paket ve akışın başından beri geçen örnek sayısı.
     var onPacket: (([UInt8], Int64) -> Void)?
 
@@ -107,8 +107,8 @@ final class SoundEncoder {
     }
 }
 
-/// iOS'un verdiği sesi 44,1 kHz çift kanala getirir. ReplayKit sesi çoğunlukla ters bayt sıralı (big-endian) verir.
-func stereo(_ sample: CMSampleBuffer) -> [Int16]? {
+/// iOS'un verdiği sesi çift kanal, sıralı örneklere getirir. ReplayKit sesi 44,1 kHz ve ters bayt sıralı (big-endian) verir.
+func stereo(_ sample: CMSampleBuffer) -> (samples: [Int16], rate: Double)? {
     guard let format = CMSampleBufferGetFormatDescription(sample), let about = CMAudioFormatDescriptionGetStreamBasicDescription(format)?.pointee,
           about.mFormatID == kAudioFormatLinearPCM, about.mSampleRate > 0, about.mChannelsPerFrame > 0 else { return nil }
     let frames = CMSampleBufferGetNumSamples(sample), channels = Int(about.mChannelsPerFrame)
@@ -128,14 +128,10 @@ func stereo(_ sample: CMSampleBuffer) -> [Int16]? {
         let raw = data.loadUnaligned(fromByteOffset: at * 2, as: Int16.self)
         return isBig ? raw.byteSwapped : raw
     }
-    let step = about.mSampleRate / Double(SoundEncoder.rate), count = Int(Double(frames) / step)
-    var out = [Int16](repeating: 0, count: count * 2)
-    for index in 0..<count {
-        let place = Double(index) * step, a = min(Int(place), frames - 1), b = min(a + 1, frames - 1), part = place - Double(a)
-        for side in 0..<2 {
-            let channel = min(side, channels - 1)
-            out[index * 2 + side] = part == 0 ? value(a, channel) : Int16(Double(value(a, channel)) * (1 - part) + Double(value(b, channel)) * part)
-        }
+    var out = [Int16](repeating: 0, count: frames * 2)
+    for index in 0..<frames {
+        out[index * 2] = value(index, 0)
+        out[index * 2 + 1] = value(index, min(1, channels - 1))
     }
-    return out
+    return (out, about.mSampleRate)
 }

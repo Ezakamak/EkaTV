@@ -15,6 +15,11 @@ enum Handoff {
         get { read("durum").flatMap { Phase(rawValue: String(decoding: $0, as: UTF8.self)) } ?? .off }
         set { write("durum", Data(newValue.rawValue.utf8)) }
     }
+    /// Televizyonun takılmadan dayandığı gecikme, saniye. Her yansıtmada biraz daha düşüğü denenir.
+    static var delay: Double {
+        get { read("gecikme").flatMap { Double(String(decoding: $0, as: UTF8.self)) } ?? 1.2 }
+        set { write("gecikme", Data(String(newValue).utf8)) }
+    }
     static var log: String {
         get { read("gunluk").map { String(decoding: $0, as: UTF8.self) } ?? "" }
         set { write("gunluk", Data(newValue.utf8)) }

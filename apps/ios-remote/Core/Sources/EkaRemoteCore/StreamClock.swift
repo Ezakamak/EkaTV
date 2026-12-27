@@ -23,14 +23,15 @@ public struct LatencyControl {
 
     public private(set) var delay: Double?
     public private(set) var rate = 1.0
-    public private(set) var target = 1.0
+    public private(set) var target: Double
     private var gaveUp = false
     private var samples: [Double] = []
     private var last: (position: Double, seen: Double)?
     private var moved = 0.0
     private var precise = false
 
-    public init() {}
+    /// target: televizyonun takılmadan dayandığı bilinen gecikme.
+    public init(target: Double = 1.2) { self.target = target }
 
     /// position: televizyonun söylediği yer. first: televizyona giden ilk karenin akış zamanı. clock: sorunun ortasındaki saat.
     public mutating func add(position: Double, first: Double, now: Double, clock: StreamClock) {

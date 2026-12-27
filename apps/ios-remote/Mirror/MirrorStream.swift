@@ -18,6 +18,8 @@ final class MirrorStream {
     private let note: (String) -> Void, onEnd: (End) -> Void
     /// Televizyon oynatmaya başladı.
     var onPlaying: (() -> Void)?
+    /// Denenecek gecikme; televizyon takılınca yükselir ve bildirilir.
+    var target = 1.2, onTarget: ((Double) -> Void)?
     private var player: TelevisionPlayer?
     private var server: StreamServer?
     private var stream: TransportStream
@@ -26,6 +28,11 @@ final class MirrorStream {
     private var frames: DispatchSourceTimer?, silence: DispatchSourceTimer?
     private var talk: Task<Void, Never>?
     private var ended = false
+    private var stretch: TimeStretch?
+    /// Yalnız ReplayKit'in ses kuyruğu kullanır.
+    private var resampler = Resampler(to: SoundEncoder.rate)
+    /// Günlük için: gelen ses parçası, en yüksek düzey ve en büyük gecikme.
+    private var parts = 0, peak = 0, late = 0.0
 
     /// Örnek zamanlarıyla aynı saat.
     static func now() -> Double { CMClockGetTime(CMClockGetHostTimeClock()).seconds }
@@ -64,16 +71,27 @@ final class MirrorStream {
 
     func take(sound sample: CMSampleBuffer) {
         let at = CMSampleBufferGetPresentationTimeStamp(sample).seconds
-        guard let samples = stereo(sample) else { return }
-        take(samples, at: at)
+        guard let sound = stereo(sample) else { return }
+        take(resampler.convert(sound.samples, from: sound.rate), at: at)
     }
     func take(_ samples: [Int16], at given: Double) {
         // Saati bizimkine uymayan ses şimdi gelmiş sayılır.
         let now = Self.now(), time = abs(now - given) < 2 ? given : now - Double(samples.count / 2) / Double(SoundEncoder.rate)
         queue.async { [self] in
-            // Saat yavaşken ses de incelirdi; o birkaç saniye sessiz geçilir.
-            guard clock.rate == 1, server?.hasViewer == true else { return }
-            sound?.add(samples, at: Int64(clock.time(at: time) * Double(SoundEncoder.rate)), now: Self.now())
+            guard server?.hasViewer == true, let sound else { return }
+            let rate = Double(SoundEncoder.rate), place = clock.time(at: time) * rate
+            parts += 1
+            peak = max(peak, samples.map { Int(abs(Int32($0))) }.max() ?? 0)
+            late = max(late, Self.now() - time)
+            if clock.rate == 1, stretch == nil {
+                sound.add(samples, at: Int64(place), now: Self.now())
+                return
+            }
+            // Saat yavaşken televizyon her şeyi hızlı alır; ses tizleşmeden aynı oranda kısaltılır.
+            if stretch == nil { stretch = TimeStretch() }
+            let behind = Double(stretch?.waiting ?? 0) * clock.rate
+            if let short = stretch?.add(samples, rate: clock.rate), !short.isEmpty { sound.add(short, at: Int64(place - behind), now: Self.now()) }
+            if clock.rate == 1 { stretch = nil }
         }
     }
 
@@ -201,7 +219,7 @@ final class MirrorStream {
     }
 
     private func follow(_ player: TelevisionPlayer) async {
-        var control = LatencyControl(), alive = Self.now(), stateAt = 0.0, reported = 0.0, memoryAt = 0.0
+        var control = LatencyControl(target: target), alive = Self.now(), stateAt = 0.0, reported = 0.0, memoryAt = 0.0
         while !Task.isCancelled {
             let asked = Self.now(), position = await player.position(), heard = Self.now()
             if let position {
@@ -211,9 +229,13 @@ final class MirrorStream {
                     control.add(position: position, first: first, now: (asked + heard) / 2, clock: clock)
                     if control.rate != clock.rate { clock.change(rate: control.rate, at: Self.now()) }
                 }
+                if control.target != target { target = control.target; onTarget?(target) }
                 if let delay = control.delay, heard - reported > 5 { reported = heard; note(String(format: "gecikme %.1f sn, hız %.2f, hedef %.2f", delay, control.rate, control.target)) }
             }
-            if heard - memoryAt > 10 { memoryAt = heard; note("boş bellek \(os_proc_available_memory() >> 20) MB") }
+            if heard - memoryAt > 10 { memoryAt = heard; note("boş bellek \(os_proc_available_memory() >> 20) MB, " + queue.sync {
+                defer { parts = 0; peak = 0; late = 0 }
+                return "ses \(parts) parça, düzey \(peak), \(Int(late * 1000)) ms geç"
+            }) }
             if heard - stateAt > 1 {
                 stateAt = heard
                 if let state = await player.state() {

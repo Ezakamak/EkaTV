@@ -71,6 +71,40 @@ final class MirrorTests: XCTestCase {
         XCTAssertFalse(body.contains("&quot;"), "bazı televizyonlar tırnağın kaçışını kabul etmez")
     }
 
+    func testSoundShortensWithoutRisingPitch() {
+        var stretch = TimeStretch(), out: [Int16] = []
+        let count = 48_000 * 4
+        var index = 0
+        while index < count {
+            out += stretch.add((0..<1024).flatMap { i -> [Int16] in
+                let value = Int16(9000 * sin(Double(index + i) * 440 * 2 * .pi / 48_000))
+                return [value, value]
+            }, rate: 0.85)
+            index += 1024
+        }
+        XCTAssertEqual(Double(out.count / 2), Double(count) * 0.85, accuracy: 3000)
+        let left = stride(from: 0, to: out.count, by: 2).map { out[$0] }
+        let crossings = zip(left, left.dropFirst()).filter { $0 < 0 && $1 >= 0 }.count
+        XCTAssertEqual(Double(crossings) / (Double(left.count) / 48_000), 440, accuracy: 6)
+        XCTAssertLessThan(zip(left, left.dropFirst()).map { abs(Int($0) - Int($1)) }.max()!, 900, "çıtırtı")
+        XCTAssertGreaterThan(left.dropFirst(2000).prefix(20_000).max()!, 8000)
+        XCTAssertLessThan(stretch.waiting, 6000)
+    }
+
+    func testResamplingLosesNothingBetweenPieces() {
+        var resampler = Resampler(to: 48_000), out: [Int16] = []
+        for piece in 0..<430 {
+            out += resampler.convert((0..<1024).flatMap { i -> [Int16] in
+                let value = Int16(9000 * sin(Double(piece * 1024 + i) * 440 * 2 * .pi / 44_100))
+                return [value, 0]
+            }, from: 44_100)
+        }
+        XCTAssertEqual(Double(out.count / 2), Double(430 * 1024) * 48_000 / 44_100, accuracy: 3)
+        let left = stride(from: 0, to: out.count, by: 2).map { Int(out[$0]) }
+        XCTAssertLessThan(zip(left, left.dropFirst()).map { abs($0 - $1) }.max()!, 530, "parça sınırında sıçrama")
+        XCTAssertEqual(resampler.convert([1, 2, 3, 4], from: 48_000), [1, 2, 3, 4])
+    }
+
     func testFilesAndRanges() {
         let form = Renderer.Form.file(.photo, mime: "image/jpeg", size: 1000)
         XCTAssertEqual(form.features.components(separatedBy: "FLAGS=")[1].count, 32)
