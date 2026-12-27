@@ -24,11 +24,27 @@ final class SampleSoundTests: XCTestCase {
         return try XCTUnwrap(made)
     }
 
-    private let wanted = (0..<1024).flatMap { [Int16($0 * 20 - 9000), Int16(9000 - $0 * 7)] }
+    private let wanted: [Int16] = {
+        var out: [Int16] = []
+        for index in 0..<1024 {
+            out.append(Int16(index * 20 - 9000))
+            out.append(Int16(9000 - index * 7))
+        }
+        return out
+    }()
+
+    private func bytes(_ samples: [Int16], big: Bool) -> [UInt8] {
+        var out: [UInt8] = []
+        for sample in samples {
+            let raw = UInt16(bitPattern: sample), high = UInt8(raw >> 8), low = UInt8(raw & 0xFF)
+            out += big ? [high, low] : [low, high]
+        }
+        return out
+    }
 
     func testReplayKitSound() throws {
-        let bytes = wanted.flatMap { [UInt8(truncatingIfNeeded: $0 >> 8), UInt8(truncatingIfNeeded: $0)] }
-        for pieces in [[bytes], [Array(bytes[..<1001]), Array(bytes[1001...])]] {
+        let whole = bytes(wanted, big: true), halves: [[UInt8]] = [Array(whole[..<1001]), Array(whole[1001...])]
+        for pieces in [[whole], halves] {
             let sample = try sample(flags: 14, bits: 16, channels: 2, frames: 1024, pieces: pieces)
             let read = try SampleSound.stereo(sample)
             XCTAssertEqual(read.samples, wanted)
@@ -46,14 +62,23 @@ final class SampleSoundTests: XCTestCase {
     }
 
     func testOtherLayouts() throws {
-        let little = wanted.flatMap { [UInt8(truncatingIfNeeded: $0), UInt8(truncatingIfNeeded: $0 >> 8)] }
+        let little = bytes(wanted, big: false)
         XCTAssertEqual(try SampleSound.stereo(sample(flags: 12, bits: 16, channels: 2, frames: 1024, pieces: [little])).samples, wanted)
-        let mono = (0..<512).map { Int16($0 * 30 - 7000) }
-        XCTAssertEqual(try SampleSound.stereo(sample(flags: 14, bits: 16, channels: 1, frames: 512, pieces: [mono.flatMap { [UInt8(truncatingIfNeeded: $0 >> 8), UInt8(truncatingIfNeeded: $0)] }])).samples, mono.flatMap { [$0, $0] })
+        let mono: [Int16] = (0..<512).map { (index: Int) -> Int16 in Int16(index * 30 - 7000) }
+        var doubled: [Int16] = []
+        for value in mono { doubled += [value, value] }
+        XCTAssertEqual(try SampleSound.stereo(sample(flags: 14, bits: 16, channels: 1, frames: 512, pieces: [bytes(mono, big: true)])).samples, doubled)
         // Kanalları ayrı duran kayan noktalı ses.
-        let planes = [0, 1].map { side in (0..<1024).flatMap { withUnsafeBytes(of: Float(wanted[$0 * 2 + side]) / 32767, Array.init) } }
-        let read = try SampleSound.stereo(sample(flags: 9 | kAudioFormatFlagIsNonInterleaved, bits: 32, channels: 2, frames: 1024, pieces: [planes[0] + planes[1]])).samples
-        XCTAssertLessThanOrEqual(zip(read, wanted).map { abs(Int($0) - Int($1)) }.max()!, 1)
+        var planes: [UInt8] = []
+        for side in 0..<2 {
+            for frame in 0..<1024 {
+                let value = Float(wanted[frame * 2 + side]) / 32767
+                withUnsafeBytes(of: value) { planes += Array($0) }
+            }
+        }
+        let read = try SampleSound.stereo(sample(flags: 9 | kAudioFormatFlagIsNonInterleaved, bits: 32, channels: 2, frames: 1024, pieces: [planes])).samples
+        XCTAssertEqual(read.count, wanted.count)
+        for (one, other) in zip(read, wanted) { XCTAssertLessThanOrEqual(abs(Int(one) - Int(other)), 1) }
     }
 }
 #endif
