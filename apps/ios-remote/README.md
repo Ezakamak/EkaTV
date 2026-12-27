@@ -18,11 +18,13 @@ Bağlantı ve tuşlar gerçek bir UE46F8000 üzerinde doğrulandı; televizyonda
 | Klasör | İçerik |
 |---|---|
 | `Core/` | Paket düzeni, ağ taraması, kanal listesi, kaydırma; saf Swift, Linux'ta da sınanır |
-| `App/` | SwiftUI ekranları ve bağlantı |
-| `UITests/` | Sahte televizyonla uçtan uca sınama |
+| `App/` | SwiftUI ekranları, bağlantı ve iki dilin metinleri (`Localizable.xcstrings`) |
+| `UITests/` | Sahte televizyonla uçtan uca sınama; App Store görsellerinin ham ekranları |
+| `magaza/` | App Store sayfasının metinleri ve görselleri; `scripts/magaza.py` doldurur |
 
 ```
 cd Core && swift test                      # Mac ya da Linux
+python3 scripts/ceviri_denetle.py          # eksik ya da kullanılmayan çeviri var mı
 brew install xcodegen && xcodegen generate # Mac: EkaTVRemote.xcodeproj
 ```
 

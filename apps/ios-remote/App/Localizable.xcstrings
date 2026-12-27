@@ -526,7 +526,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The TV seems to have denied this phone. In the TV’s menu, find the list of wireless remotes or devices, allow EkaTV Kumanda, then try again."
+            "value" : "It looks like this phone is blocked on the TV. In the TV’s menu, find the list of wireless remotes or devices, allow EkaTV Kumanda, then try again."
           }
         },
         "tr" : {
@@ -558,7 +558,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This app works with Samsung TVs from 2010 to 2013. If yours is one of them, check these:"
+            "value" : "This app is for Samsung smart TVs from 2010 to 2013. If yours is one, check these:"
           }
         },
         "tr" : {
@@ -591,7 +591,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The EkaTV app must be installed on the TV, and the TV must be connected to this iPhone’s hotspot. On the TV, open EkaTV > Ayarlar > Kanal adlarını gönder (its menus are in Turkish). Without EkaTV on the TV, add your channels by hand."
+            "value" : "This needs the EkaTV app on the TV, and the TV has to be connected to this iPhone’s hotspot. On the TV, open EkaTV > Ayarlar > Kanal adlarını gönder (the TV app is in Turkish). If you don’t have it, add your channels by hand."
           }
         },
         "tr" : {
@@ -607,7 +607,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Practice"
+            "value" : "Demo"
           }
         },
         "tr" : {
@@ -623,7 +623,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Practice mode"
+            "value" : "Demo mode"
           }
         },
         "tr" : {
@@ -639,7 +639,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No mirroring in practice mode"
+            "value" : "No mirroring in demo mode"
           }
         },
         "tr" : {
@@ -655,7 +655,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "There’s no TV in practice mode. The sample channels are already here."
+            "value" : "There’s no TV in demo mode. The sample channels are already here."
           }
         },
         "tr" : {
@@ -769,7 +769,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A message appeared on the TV. Choose Allow with the TV’s own remote. You only need to do this once."
+            "value" : "A message appeared on the TV. Use the TV’s own remote to choose Allow. You only need to do this once."
           }
         },
         "tr" : {
@@ -1223,7 +1223,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Off. To turn it on, tap the name above."
+            "value" : "Off. Tap the name above to turn it on."
           }
         },
         "tr" : {
@@ -1339,7 +1339,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your shortcuts stayed the same. To move a channel to the top, swipe it right."
+            "value" : "Your shortcuts haven’t changed. To move a channel to the top, swipe right on it."
           }
         },
         "tr" : {
@@ -1423,7 +1423,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No."
+            "value" : "Ch. #"
           }
         },
         "tr" : {
@@ -1439,7 +1439,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add channels by number and name. If your TV has EkaTV installed, you can get them all from the TV instead. The first three become shortcuts on the remote."
+            "value" : "Add channels by number and name. If your TV has the EkaTV app, you can get them all from the TV instead. The first three become shortcuts on the remote."
           }
         },
         "tr" : {
@@ -2591,7 +2591,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "practice mode started"
+            "value" : "demo mode started"
           }
         },
         "tr" : {
@@ -2607,7 +2607,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "practice mode ended"
+            "value" : "demo mode ended"
           }
         },
         "tr" : {
@@ -2719,7 +2719,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If iPhone asks for local network access, tap Allow. The TV must be turned on and connected to the same network."
+            "value" : "If your iPhone asks for local network access, allow it. The TV must be on and connected to the same network."
           }
         },
         "tr" : {

@@ -35,7 +35,7 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
         # Türkçesi App/InfoPlist.xcstrings içinde.
-        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "EkaTV uses this to find your TV, send it button presses, and get its channel list. Nothing is sent anywhere else."
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "EkaTV uses your local network to find your TV, send it button presses, get its channel list, and show your screen on it when you start mirroring. Nothing is sent anywhere else."
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         ENABLE_USER_SCRIPT_SANDBOXING: YES
   # Ekran yayını eklentisi: uygulama arkadayken de çalışır, belleği 50 MB ile sınırlıdır.
@@ -55,7 +55,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: Mirror/Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: EkaTV
-        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "EkaTV uses this to find your TV, send it button presses, and get its channel list. Nothing is sent anywhere else."
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "EkaTV uses your local network to find your TV, send it button presses, get its channel list, and show your screen on it when you start mirroring. Nothing is sent anywhere else."
         ENABLE_USER_SCRIPT_SANDBOXING: YES
   EkaTVMirrorTests:
     type: bundle.unit-test

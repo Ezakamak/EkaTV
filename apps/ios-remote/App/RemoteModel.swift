@@ -167,9 +167,10 @@ final class RemoteModel {
         }
     }
 
-    /// Elle yazılan adres; ev ağı dışındaki adres kabul edilmez.
+    /// Elle yazılan adres; ev ağı dışındaki adres kabul edilmez. Sayı klavyesi bazı dillerde nokta yerine virgül koyar; U+066B Arapçanınkidir.
     func useAddress(_ text: String) -> Bool {
-        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines).westernDigits
+            .replacingOccurrences(of: "[,\u{66B}]", with: ".", options: .regularExpression)
         guard let value = Subnet.parse(text), Subnet.isPrivate(value) else { return false }
         connect(to: Subnet.text(value), thenSearch: false)
         return true

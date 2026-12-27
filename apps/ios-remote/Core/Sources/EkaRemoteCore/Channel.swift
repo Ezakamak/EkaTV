@@ -60,9 +60,9 @@ public struct ChannelList: Codable, Equatable, Sendable {
         return query.isEmpty ? channels : channels.filter { Self.fold("\($0.number) \(name($0))").contains(query) }
     }
 
-    /// "İ/I/ı/i" ayrımı ve aksan aramayı bozmasın.
+    /// "İ/I/ı/i" ayrımı, aksan ve başka dilin rakamları aramayı bozmasın.
     static func fold(_ text: String) -> String {
-        text.replacingOccurrences(of: "ı", with: "i")
+        text.westernDigits.replacingOccurrences(of: "ı", with: "i")
             .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US"))
             .replacingOccurrences(of: "ı", with: "i")
     }

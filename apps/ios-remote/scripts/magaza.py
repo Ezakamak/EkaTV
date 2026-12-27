@@ -58,7 +58,7 @@ PAGE = {
 }
 
 # Apple'ın uzunluk sınırları: karakter ve UTF-8 bayt.
-LIMITS = {'name': 30, 'subtitle': 30, 'promotionalText': 170, 'description': 4000}
+LIMITS = {'name': 30, 'subtitle': 30, 'promotionalText': 170, 'description': 4000, 'whatsNew': 4000}
 BYTE_LIMITS = {'keywords': 100, 'notes': 4000}
 REQUIRED = {'platform', 'versionString', 'locale', 'name'}
 
@@ -606,17 +606,19 @@ def set_order(api, texts, kind, group, ids, locale):
 
 
 def fill_primary(api, app, plan, complete):
-    """Ana dil: sayfanın kendi dilinde yazılmadığı ülkeler bunu görür. Apple görüntüsü eksik dili ana dil yapmadığı için en son yazılır."""
-    wanted = plan['primaryLocale']
-    if attributes(app).get('primaryLocale') == wanted:
+    """Ana dil: sayfanın kendi dilinde yazılmadığı ülkeler bunu görür. Apple görüntüsü eksik dili ana dil yapmadığı için en son yazılır.
+    Yeni ana dilin önceki bir sürümle onaylanmış olması da gerekir; o zamana kadar geri çevrilmesi hata sayılmaz."""
+    current, wanted = attributes(app).get('primaryLocale'), plan['primaryLocale']
+    if current == wanted:
         return
     if not complete:
         return say('Not: %s sayfası eksik kaldığı için ana dil değiştirilmedi.' % wanted)
     try:
         save(api, 'apps', app, {'primaryLocale': wanted})
     except Refusal as refusal:
-        raise Problem('%s. Apple yeni ana dilin önce bir sürümle onaylanmasını isteyebiliyor; o zaman onaydan sonraki sürümde yeniden çalıştır'
-                      % refusal) from None
+        if refusal.status != 409:
+            raise
+        say('Not: ana dil şimdilik %s kaldı. Apple %s dilini önce bir sürümle onaylıyor; sonraki sürümde yeniden denenir. %s' % (current, wanted, refusal))
 
 
 APP_PARTS = (('İçerik hakları', fill_rights), ('Kategoriler', fill_categories), ('Yaş sınırı', fill_age),
@@ -647,7 +649,7 @@ def fill(api, plan):
     complete = [locale for locale in plan['locales'] if fill_page(api, app, version, plan, locale)]
     attempt(api, 'Ana dil', fill_primary, app, plan, plan['primaryLocale'] in complete)
     if not api.changes and not api.problems:
-        say('Değişecek bir şey yok, sayfa dosyalarla aynı.')
+        say('Değişecek bir şey yok.')
 
 
 # --- derleme ---
@@ -821,7 +823,7 @@ def show_todo(api, app, version, plan):
     page = 'Apps > %s > ' % attributes(app).get('name')
     review = attributes(review_detail(api, version, CONTACT))
     empty = [label for name, label in CONTACT.items() if not review.get(name)]
-    if empty:
+    if version and empty:
         say('  - İnceleme için iletişim bilgin (boş: %s): %s%s > App Review Information. Bunlar boşken Apple inceleme notunu da almıyor;'
             ' doldurunca sayfayı bir kez daha doldur.' % (', '.join(empty), page, plan['version']['versionString']))
     say('  - Gizlilik soruları: %sApp Privacy > Get Started. Uygulama veri toplamadığı için "No, we do not collect data from this app"'
@@ -833,8 +835,10 @@ def show_todo(api, app, version, plan):
 def status(api, plan):
     app = find_app(api)
     name = plan['version']['versionString']
-    version, _ = find_version(api, app, name)
+    version, others = find_version(api, app, name)
     say('%s (%s), ana dil: %s' % (attributes(app).get('name'), BUNDLE_ID, attributes(app).get('primaryLocale')))
+    for other in others:
+        say('Öteki sürüm %s: %s' % (attributes(other).get('versionString'), attributes(other).get('appVersionState')))
     for title, part in (('Uygulama bilgisi', show_info), ('Sürüm ' + name, show_version), ('Fiyat ve ülkeler', show_sales),
                         ('Yüklenen derlemeler', show_builds), ('TestFlight', show_testflight), ('Senin dolduracakların', show_todo)):
         say('\n' + title)

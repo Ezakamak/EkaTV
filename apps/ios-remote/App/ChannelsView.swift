@@ -58,7 +58,7 @@ struct ChannelsView: View {
         .sensoryFeedback(.impact(weight: .light), trigger: taps)
     }
 
-    private var draft: Channel? { Int(number).flatMap { Channel(number: $0, name: name) } }
+    private var draft: Channel? { Int(number.westernDigits).flatMap { Channel(number: $0, name: name) } }
 
     private var empty: some View {
         VStack(spacing: 8) {

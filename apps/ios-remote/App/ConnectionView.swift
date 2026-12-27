@@ -16,7 +16,7 @@ struct ConnectionView: View {
             PageHeader(title: model.practice == nil ? model.name : String(localized: "Sanal televizyon"), close: { dismiss() }, edit: model.practice == nil ? startRenaming : nil)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Television(status: model.status, practice: model.practice, height: model.status == .unreachable ? 104 : 204).padding(.top, model.status == .unreachable ? 14 : 28)
+                    Television(status: model.status, practice: model.practice, height: model.status == .unreachable ? 64 : 204).padding(.top, model.status == .unreachable ? 14 : 28)
                     Text(title).font(.system(size: 27, weight: .bold)).padding(.top, model.status == .unreachable ? 20 : 30).accessibilityAddTraits(.isHeader)
                     Text(text).foregroundStyle(Color(hex: 0xC3C9D2)).lineSpacing(3).padding(.top, 8)
                     if model.status == .unreachable { checks.padding(.top, 18) }
@@ -41,7 +41,7 @@ struct ConnectionView: View {
         .foregroundStyle(Color.ink)
         .alert("Televizyonun adresi", isPresented: $asksAddress) {
             TextField("172.20.10.2", text: $typed).keyboardType(.decimalPad)
-            Button("Bağlan") { badAddress = !model.useAddress(typed.replacingOccurrences(of: ",", with: ".")) }
+            Button("Bağlan") { badAddress = !model.useAddress(typed) }
             Button("Vazgeç", role: .cancel) {}
         } message: {
             Text("Televizyonda Ağ Durumu ekranında yazar.")

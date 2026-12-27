@@ -81,6 +81,7 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(list.matching("işi").map(\.number), [24])
         XCTAssertEqual(list.matching("sov").map(\.number), [31])
         XCTAssertEqual(list.matching("7").map(\.number), [7])
+        XCTAssertEqual(list.matching("٧").map(\.number), [7])
         // Ekranda başka adla görünen kanal o adla aranır.
         XCTAssertEqual(list.matching("unnamed") { $0.number == 7 ? "Unnamed channel" : $0.name }.map(\.number), [7])
         XCTAssertEqual(list.matching("tv8") { $0.number == 7 ? "Unnamed channel" : $0.name }, [])
@@ -88,6 +89,12 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(ChannelList.self, from: JSONEncoder().encode(list)), list)
         XCTAssertNil(Channel(number: 5, name: "  "))
         XCTAssertNil(Channel(number: 0, name: "A"))
+    }
+
+    func testDigitsOfOtherLanguages() {
+        XCTAssertEqual("١٧٢٫٢٠".westernDigits, "172٫20")
+        XCTAssertEqual("۱۲३ TV8".westernDigits, "123 TV8")
+        XCTAssertEqual("万 ½ ç".westernDigits, "万 ½ ç")
     }
 
     func testReport() throws {

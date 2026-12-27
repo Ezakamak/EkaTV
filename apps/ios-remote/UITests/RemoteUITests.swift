@@ -216,7 +216,7 @@ final class RemoteUITests: XCTestCase {
         wait(screen, contains: "Channel 2, Sports, volume 12")
         try assertEnglish("en-3-remote")
         app.buttons["Mirror the screen"].tap()
-        XCTAssertTrue(app.staticTexts["No mirroring in practice mode"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["No mirroring in demo mode"].waitForExistence(timeout: 5))
         try assertEnglish("en-10-mirror")
         app.buttons["Back to remote"].tap()
         app.buttons["Arrows"].tap()

@@ -7,7 +7,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "EkaTV uses this to find your TV, send it button presses, and get its channel list. Nothing is sent anywhere else."
+            "value" : "EkaTV uses your local network to find your TV, send it button presses, get its channel list, and show your screen on it when you start mirroring. Nothing is sent anywhere else."
           }
         },
         "tr" : {
