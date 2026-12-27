@@ -56,7 +56,7 @@ final class StreamServer {
         var late = false
         let bytes = Data(bytes)
         for viewer in viewers.values {
-            if viewer.pending > Self.limit { viewer.waitsKey = true; late = true; continue }
+            if viewer.pending > Self.limit { viewer.waitsKey = true; continue }
             if viewer.waitsKey {
                 guard isKey else { late = true; continue }
                 viewer.waitsKey = false
@@ -129,6 +129,7 @@ final class StreamServer {
             return
         }
         let head = "\(form.http) 200 OK\r\nContent-Type: \(form.mime)\r\ncontentFeatures.dlna.org: \(form.features)\r\ntransferMode.dlna.org: Streaming\r\n"
+            + (form.length.map { "Content-Length: \($0)\r\n" } ?? "")
             + "Cache-Control: no-cache\r\nConnection: close\r\nServer: iOS UPnP/1.0 EkaTV/1.0\r\n\r\n"
         if words[0] == "HEAD" {
             connection.send(content: Data(head.utf8), completion: .contentProcessed { _ in connection.cancel() })

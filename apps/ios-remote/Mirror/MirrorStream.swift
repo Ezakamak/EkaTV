@@ -2,6 +2,7 @@ import CoreMedia
 import EkaRemoteCore
 import Foundation
 import ImageIO
+import os
 
 /// Ekranı ve sesi alır, canlı akışa çevirir, televizyona açtırır ve gecikmeyi bir saniyeye indirir.
 final class MirrorStream {
@@ -15,6 +16,8 @@ final class MirrorStream {
     private let queue = DispatchQueue(label: "ekatv.yansit", qos: .userInteractive)
     private let host: String, screen: ScreenEncoder, sound: SoundEncoder?
     private let note: (String) -> Void, onEnd: (End) -> Void
+    /// Televizyon oynatmaya başladı.
+    var onPlaying: (() -> Void)?
     private var player: TelevisionPlayer?
     private var server: StreamServer?
     private var stream: TransportStream
@@ -145,6 +148,7 @@ final class MirrorStream {
             queue.sync { server?.form = form }
             if await open(form, on: player, port: port) {
                 note("oynuyor, yol \(index + 1)")
+                onPlaying?()
                 return await follow(player)
             }
             if Task.isCancelled { return }
@@ -166,8 +170,10 @@ final class MirrorStream {
                 await pause(0.3)
                 let play = await player.ask(.play, timeout: 10)
                 note("aç: \(Self.summary(answer)), oynat: \(Self.summary(play))")
-                opened = answer?.status == 200 && play?.status == 200
-                if !opened { await pause(2); continue }
+                // Bazı modeller Play'e hata deyip yine de oynatır; karar durumdan verilir.
+                opened = answer?.status == 200
+                if !opened || play?.status != 200 { await pause(2) }
+                if !opened { continue }
             }
             let state = await player.state(), position = await player.position()
             if let position, position > 0 { return true }
@@ -188,7 +194,7 @@ final class MirrorStream {
                     control.add(position: position, first: first, now: (asked + heard) / 2, clock: clock)
                     if control.rate != clock.rate { clock.change(rate: control.rate, at: Self.now()) }
                 }
-                if let delay = control.delay, heard - reported > 5 { reported = heard; note(String(format: "gecikme %.1f sn, hız %.2f, hedef %.2f", delay, control.rate, control.target)) }
+                if let delay = control.delay, heard - reported > 5 { reported = heard; note(String(format: "gecikme %.1f sn, hız %.2f, hedef %.2f, boş bellek %d MB", delay, control.rate, control.target, os_proc_available_memory() >> 20)) }
             } else { silent += 1 }
             if silent > 20 { note("televizyonla bağlantı koptu"); return end(.failed("televizyonla bağlantı koptu")) }
             if let state = await player.state(), state == "STOPPED" || state == "NO_MEDIA_PRESENT" { note("televizyon durdurdu"); return end(.closedByTV) }

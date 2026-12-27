@@ -796,18 +796,18 @@
         }
       }
     },
-    "Ekranın yayında" : {
+    "Ekranın televizyonda" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your screen is live"
+            "value" : "Your screen is on the TV"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ekranın yayında"
+            "value" : "Ekranın televizyonda"
           }
         }
       }
@@ -1830,6 +1830,22 @@
         }
       }
     },
+    "Telefon kilitlenirse ya da arama gelirse yansıtma durur." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mirroring stops if the phone locks or a call comes in."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefon kilitlenirse ya da arama gelirse yansıtma durur."
+          }
+        }
+      }
+    },
     "Televizyon" : {
       "comment" : "Ad verilmemiş televizyonun adı.",
       "localizations" : {
@@ -1959,6 +1975,22 @@
         }
       }
     },
+    "Televizyon izin sorarsa kendi kumandasıyla izin ver." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the TV asks, use its own remote to choose Allow."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Televizyon izin sorarsa kendi kumandasıyla izin ver."
+          }
+        }
+      }
+    },
     "Televizyon izin vermedi" : {
       "localizations" : {
         "en" : {
@@ -2035,6 +2067,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Televizyonda Ağ Durumu ekranında yazar."
+          }
+        }
+      }
+    },
+    "Televizyonda açılıyor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening on the TV…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Televizyonda açılıyor"
           }
         }
       }

@@ -7,16 +7,18 @@ public struct Renderer: Equatable, Codable, Sendable {
     /// Akışın televizyona nasıl tanıtıldığı. Modeller farklı davrandığı için sırayla denenir.
     public struct Form: Equatable, Sendable {
         public let mime: String, features: String, http: String
+        /// Canlı akışın boyu yoktur; bazı televizyonlar yazılmazsa açmaz, onlara çok büyük bir boy söylenir.
+        public let length: Int?
         public static let all = [
-            Form(mime: "video/mpeg", features: "DLNA.ORG_OP=00;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000", http: "HTTP/1.0"),
-            Form(mime: "video/mp2t", features: "DLNA.ORG_OP=00;DLNA.ORG_CI=1;DLNA.ORG_FLAGS=01700000000000000000000000000000", http: "HTTP/1.1"),
-            Form(mime: "video/mpeg", features: "DLNA.ORG_PN=AVC_TS_MP_HD_AAC_MULT5_ISO;DLNA.ORG_OP=00;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=8D100000000000000000000000000000", http: "HTTP/1.0")
+            Form(mime: "video/mpeg", features: "DLNA.ORG_OP=00;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000", http: "HTTP/1.0", length: nil),
+            Form(mime: "video/mpeg", features: "DLNA.ORG_OP=00;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000", http: "HTTP/1.1", length: 17_179_869_184),
+            Form(mime: "video/mpeg", features: "DLNA.ORG_PN=AVC_TS_MP_HD_AAC_MULT5_ISO;DLNA.ORG_OP=00;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=8D100000000000000000000000000000", http: "HTTP/1.0", length: nil)
         ]
     }
 
-    /// Oynatıcının tanıtım dosyasının bilinen yerleri: 2012-2014 modeller 7676 numaralı kapıda, eskiler 52235'te, yeniler 9197'de.
+    /// Oynatıcının tanıtım dosyasının bilinen yerleri: F serisinde 7676 numaralı kapıda smp_16, komşu modellerde yakın numaralar; eskiler 52235'te.
     public static let places: [(port: UInt16, path: String)] =
-        [(52235, "/dmr/SamsungMRDesc.xml"), (9197, "/dmr")] + (1...40).map { (7676, "/smp_\($0)_") }
+        ([16, 15, 14, 17] + Array(1...13) + Array(18...40)).map { (7676, "/smp_\($0)_") } + [(52235, "/dmr/SamsungMRDesc.xml"), (9197, "/dmr")]
 
     private static let service = "urn:schemas-upnp-org:service:AVTransport:1"
     public let port: UInt16
@@ -72,7 +74,7 @@ public struct Renderer: Equatable, Codable, Sendable {
 
     private static func escaped(_ text: String) -> String {
         text.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
-            .replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\"", with: "&quot;")
+            .replacingOccurrences(of: ">", with: "&gt;")
     }
 }
 

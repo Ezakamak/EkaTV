@@ -17,7 +17,8 @@ struct TelevisionPlayer: Codable, Equatable, Sendable {
                     return TelevisionPlayer(host: host, renderer: renderer)
                 }
             }
-            for _ in 0..<6 { next() }
+            // Televizyonun servisi istekleri sırayla yanıtlar; çok istek onu boğar.
+            for _ in 0..<2 { next() }
             while let found = await group.next() {
                 if let found { group.cancelAll(); return found }
                 next()

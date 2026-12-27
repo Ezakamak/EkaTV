@@ -9,6 +9,12 @@ enum Handoff {
         get { read("televizyon").flatMap { try? JSONDecoder().decode(Target.self, from: $0) } }
         set { write("televizyon", newValue.flatMap { try? JSONEncoder().encode($0) }) }
     }
+    /// Yansıtmanın durumu; "oynuyor" yalnızca televizyon oynattığını söyleyince yazılır.
+    enum Phase: String { case off, opening, playing }
+    static var phase: Phase {
+        get { read("durum").flatMap { Phase(rawValue: String(decoding: $0, as: UTF8.self)) } ?? .off }
+        set { write("durum", Data(newValue.rawValue.utf8)) }
+    }
     static var log: String {
         get { read("gunluk").map { String(decoding: $0, as: UTF8.self) } ?? "" }
         set { write("gunluk", Data(newValue.utf8)) }

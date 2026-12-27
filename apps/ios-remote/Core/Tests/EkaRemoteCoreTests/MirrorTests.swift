@@ -68,6 +68,7 @@ final class MirrorTests: XCTestCase {
         XCTAssertEqual(Renderer.value("CurrentTransportState", in: "<u:X><CurrentTransportState>PLAYING</CurrentTransportState></u:X>"), "PLAYING")
         XCTAssertEqual(Renderer.value("RelTime", in: "<RelTime>0:01:02.500</RelTime>").flatMap(Renderer.seconds), 62.5)
         XCTAssertNil(Renderer.seconds("NOT_IMPLEMENTED"))
+        XCTAssertFalse(body.contains("&quot;"), "bazı televizyonlar tırnağın kaçışını kabul etmez")
     }
 
     /// Dört saniye biriktirip başlayan, kendi hızında oynatan televizyon. step: söylediği yerin adımı (0: kesintisiz, 1: tam saniye).

@@ -17,6 +17,7 @@ final class ScreenEncoder {
     private let pool: CVPixelBufferPool
     private var turned: CVPixelBuffer?
     private var latest: CVPixelBuffer?
+    private var taken = 0.0
     private var sps: [UInt8] = [], pps: [UInt8] = []
 
     init() throws {
@@ -43,7 +44,7 @@ final class ScreenEncoder {
             kVTCompressionPropertyKey_H264EntropyMode: kVTH264EntropyMode_CABAC,
             kVTCompressionPropertyKey_AllowFrameReordering: false,
             kVTCompressionPropertyKey_ExpectedFrameRate: Self.fps,
-            kVTCompressionPropertyKey_MaxKeyFrameInterval: Self.fps * 2,
+            kVTCompressionPropertyKey_MaxKeyFrameInterval: Self.fps,
             kVTCompressionPropertyKey_AverageBitRate: Self.bitrate,
             kVTCompressionPropertyKey_DataRateLimits: [Self.bitrate * 4 / 3 / 8, 1],
             kVTCompressionPropertyKey_ColorPrimaries: kCVImageBufferColorPrimaries_ITU_R_709_2,
@@ -61,7 +62,10 @@ final class ScreenEncoder {
 
     /// iOS'un verdiği kare. Telefon yan tutulunca kare yine dik gelir, yönü ayrıca yazar.
     func take(_ sample: CMSampleBuffer, orientation: CGImagePropertyOrientation) {
-        guard let screen = CMSampleBufferGetImageBuffer(sample) else { return }
+        // iOS saniyede 60 kare verebilir; akış 30'dur, fazlası boşuna çizilmesin.
+        let time = CMSampleBufferGetPresentationTimeStamp(sample).seconds
+        guard time - taken > 0.025, let screen = CMSampleBufferGetImageBuffer(sample) else { return }
+        taken = time
         take(screen, orientation: orientation)
     }
 

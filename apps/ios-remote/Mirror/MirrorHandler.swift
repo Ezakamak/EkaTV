@@ -8,9 +8,11 @@ final class MirrorHandler: RPBroadcastSampleHandler {
 
     override func broadcastStarted(withSetupInfo setupInfo: [String: NSObject]?) {
         guard let target = Handoff.target else { return fail(String(localized: "Önce EkaTV’de televizyona bağlan.")) }
+        Handoff.phase = .opening
         log.add("yansıtma başladı")
         do {
             let stream = try MirrorStream(host: target.host, player: target.player, note: log.add) { [weak self] in self?.ended($0) }
+            stream.onPlaying = { Handoff.phase = .playing }
             try stream.start()
             self.stream = stream
         } catch {
@@ -30,6 +32,7 @@ final class MirrorHandler: RPBroadcastSampleHandler {
     }
 
     override func broadcastFinished() {
+        Handoff.phase = .off
         log.add("yansıtma bitti")
         stream?.stop()
         log.save()
@@ -45,6 +48,7 @@ final class MirrorHandler: RPBroadcastSampleHandler {
     }
 
     private func fail(_ reason: String) {
+        Handoff.phase = .off
         log.save()
         finishBroadcastWithError(NSError(domain: "EkaTV", code: 1, userInfo: [NSLocalizedFailureReasonErrorKey: reason]))
     }

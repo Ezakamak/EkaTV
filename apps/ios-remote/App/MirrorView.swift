@@ -6,18 +6,20 @@ import SwiftUI
 struct MirrorView: View {
     @Environment(RemoteModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.isSceneCaptured) private var isLive
+    @Environment(\.isSceneCaptured) private var isCaptured
+    /// Eklentinin bildirdiği durum. Ekran kaydı gibi başka çekimler yansıtma sayılmaz.
+    @State private var phase = Handoff.Phase.off
 
     var body: some View {
         VStack(spacing: 0) {
             PageHeader(title: String(localized: "Ekranı yansıt")) { dismiss() }
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    MirrorPicture(isLive: isLive).padding(.top, 28)
+                    MirrorPicture(isLive: phase == .playing).padding(.top, 28)
                     Text(title).font(.system(size: 27, weight: .bold)).padding(.top, 30).accessibilityAddTraits(.isHeader)
                     Text(text).foregroundStyle(Color(hex: 0xC3C9D2)).lineSpacing(3).padding(.top, 8)
                     if isReady && !isLive { points.padding(.top, 22) }
-                    if isConnected && model.mirror == .searching { ProgressView().tint(.amber).padding(.top, 24) }
+                    if isConnected && model.mirror == .searching || phase == .opening { ProgressView().tint(.amber).padding(.top, 24) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -31,13 +33,22 @@ struct MirrorView: View {
         .background(Color.ground.ignoresSafeArea())
         .foregroundStyle(Color.ink)
         .task(id: isConnected) { if isConnected { await model.prepareMirror() } }
+        .task {
+            while !Task.isCancelled {
+                phase = isCaptured ? Handoff.phase : .off
+                try? await Task.sleep(for: .seconds(0.5))
+            }
+        }
     }
+
+    private var isLive: Bool { phase != .off }
 
     private var isConnected: Bool { model.practice == nil && model.status == .connected }
     private var isReady: Bool { isConnected && model.mirror == .ready }
 
     private var title: LocalizedStringKey {
-        if isLive { return "Ekranın yayında" }
+        if phase == .playing { return "Ekranın televizyonda" }
+        if isLive { return "Televizyonda açılıyor" }
         if model.practice != nil { return "Deneme modunda ekran yansıtılmaz" }
         guard isConnected else { return "Televizyon bağlı değil" }
         switch model.mirror {
@@ -48,6 +59,7 @@ struct MirrorView: View {
     }
 
     private var text: LocalizedStringKey {
+        if phase == .opening { return "Televizyon izin sorarsa kendi kumandasıyla izin ver." }
         if isLive { return "İstediğin uygulamayı aç, televizyonda görünür. Durdurmak için aşağıdaki düğmeye bas." }
         if model.practice != nil { return "Bunun için gerçek bir televizyon gerekir." }
         guard isConnected else { return "Önce televizyona bağlan." }
@@ -62,6 +74,7 @@ struct MirrorView: View {
         VStack(alignment: .leading, spacing: 14) {
             point("tv", "Kanal durur, yansıtma bitince geri gelir.")
             point("clock", "Görüntü bir iki saniye geriden gelir. İlk saniyelerde ses çıkmaz.")
+            point("lock", "Telefon kilitlenirse ya da arama gelirse yansıtma durur.")
             point("eye.slash", "Bazı film uygulamaları görüntüsünü gizler, televizyonda siyah çıkar.")
         }
         .padding(18)
