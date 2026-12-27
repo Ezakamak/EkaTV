@@ -25,5 +25,5 @@ cd Core && swift test                      # Mac ya da Linux
 brew install xcodegen && xcodegen generate # Mac: EkaTVRemote.xcodeproj
 ```
 
-`azure-pipelines.yml` elle çalıştırılır: önce sınar, sonra ad hoc IPA üretir. İmza bilgileri Azure'daki
+`azure-pipelines.yml` elle çalıştırılır: önce sınar, sonra telefona kurulacak (ad hoc) IPA'yı üretir ya da App Store Connect'e yükler. İmza bilgileri Azure'daki
 `ios-signing` değişken grubundadır (`ASC_ISSUER_ID`, `ASC_KEY_ID`, `ASC_PRIVATE_KEY`, `CERTIFICATE_PRIVATE_KEY`); depoda durmaz.

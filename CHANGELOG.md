@@ -8,8 +8,9 @@
 
 - New app icon on the TV, made from `design/tv-icon.png`
 
-## iPhone remote 0.3.0 — unreleased
+## iPhone remote 1.0 — unreleased
 
+- First version for the App Store; the pipeline can upload it to App Store Connect
 - Practice mode: every screen works against a virtual TV on the phone, marked "Deneme modu"; nothing goes to the network
 - The TV can be given a name; "Salon TV" is gone
 - Links to the privacy and support pages on ekatech.net

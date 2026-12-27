@@ -1,11 +1,11 @@
-# EkaTV iPhone kumandası: benzeticide sınama ve ad hoc IPA. Yalnızca elle çalıştırılır.
-# İmza bilgileri "ios-signing" değişken grubundan gelir; App Store Connect'e yükleme yapılmaz.
+# EkaTV iPhone kumandası: benzeticide sınama, telefona kurulacak (ad hoc) IPA ya da App Store Connect'e yükleme.
+# Yalnızca elle çalıştırılır. İmza bilgileri "ios-signing" değişken grubundan gelir. İncelemeye gönderme yapılmaz.
 trigger: none
 pr: none
 
 parameters:
   - { name: sinama, displayName: Benzeticide sınama, type: boolean, default: true }
-  - { name: ipa, displayName: Ad hoc IPA, type: boolean, default: true }
+  - { name: paket, displayName: "Paket (telefon: ad hoc IPA, magaza: App Store Connect'e yükle)", type: string, default: telefon, values: [yok, telefon, magaza] }
   - { name: profilYenile, displayName: Ad hoc profili yenile (yeni aygıt kaydedince), type: boolean, default: false }
 
 variables:
@@ -64,13 +64,17 @@ stages:
                 condition: always()
                 inputs: { PathtoPublish: "$(DIR)/build/logs", ArtifactName: "sinama-$(System.JobAttempt)" }
 
-  - ${{ if eq(parameters.ipa, true) }}:
-      - stage: ipa
-        displayName: Ad hoc IPA
+  - ${{ if ne(parameters.paket, 'yok') }}:
+      - stage: paket
+        displayName: Paket (${{ parameters.paket }})
         variables:
           - group: ios-signing
+          - ${{ if eq(parameters.paket, 'magaza') }}:
+              - { name: PROFIL, value: IOS_APP_STORE }
+          - ${{ else }}:
+              - { name: PROFIL, value: IOS_APP_ADHOC }
         jobs:
-          - job: ipa
+          - job: paket
             timeoutInMinutes: 40
             steps:
               - checkout: self
@@ -95,14 +99,14 @@ stages:
                   set -euo pipefail
                   umask 077
                   printf '%s\n' "$CERTIFICATE_PRIVATE_KEY" > /tmp/dist_cert_key
-                  python3 scripts/imza.py hazirlik
+                  python3 scripts/imza.py hazirlik ${{ parameters.paket }}
                   if [ "${{ parameters.profilYenile }}" = "True" ]; then python3 scripts/imza.py profil-sil; fi
                   keychain initialize
-                  app-store-connect fetch-signing-files net.ekatech.ekatv --platform IOS --type IOS_APP_ADHOC \
+                  app-store-connect fetch-signing-files net.ekatech.ekatv --platform IOS --type $(PROFIL) \
                     --strict-match-identifier --certificate-key=@file:/tmp/dist_cert_key --create --no-color
                   keychain add-certificates
                   xcode-project use-profiles --no-color
-                displayName: App ID, ad hoc profil, sertifika
+                displayName: App ID, profil, sertifika
                 workingDirectory: $(DIR)
                 env:
                   APP_STORE_CONNECT_ISSUER_ID: $(ASC_ISSUER_ID)
@@ -121,7 +125,7 @@ stages:
                 workingDirectory: $(DIR)
               - script: |
                   set -euo pipefail
-                  python3 scripts/imza.py dogrula build/out/*.ipa
+                  python3 scripts/imza.py dogrula ${{ parameters.paket }} build/out/*.ipa
                   (cd build/out && shasum -a 256 *.ipa | tee SHA256SUMS)
                 displayName: IPA'yı doğrula
                 workingDirectory: $(DIR)
@@ -129,10 +133,21 @@ stages:
                   APP_STORE_CONNECT_ISSUER_ID: $(ASC_ISSUER_ID)
                   APP_STORE_CONNECT_KEY_IDENTIFIER: $(ASC_KEY_ID)
                   APP_STORE_CONNECT_PRIVATE_KEY: $(ASC_PRIVATE_KEY)
+              - ${{ if eq(parameters.paket, 'magaza') }}:
+                  - script: |
+                      set -euo pipefail
+                      app-store-connect publish --path "build/out/*.ipa" --enable-package-validation --no-color
+                    displayName: App Store Connect'e yükle
+                    workingDirectory: $(DIR)
+                    env:
+                      APP_STORE_CONNECT_ISSUER_ID: $(ASC_ISSUER_ID)
+                      APP_STORE_CONNECT_KEY_IDENTIFIER: $(ASC_KEY_ID)
+                      APP_STORE_CONNECT_PRIVATE_KEY: $(ASC_PRIVATE_KEY)
               - script: |
                   keychain use-login --no-color || true
                   rm -rf "$HOME/Library/codemagic-cli-tools/keychains" /tmp/dist_cert_key
                 displayName: İmza bilgilerini sil
                 condition: always()
-              - task: PublishBuildArtifacts@1
-                inputs: { PathtoPublish: "$(DIR)/build/out", ArtifactName: "ekatv-kumanda-ipa" }
+              - ${{ if eq(parameters.paket, 'telefon') }}:
+                  - task: PublishBuildArtifacts@1
+                    inputs: { PathtoPublish: "$(DIR)/build/out", ArtifactName: "ekatv-kumanda-ipa" }

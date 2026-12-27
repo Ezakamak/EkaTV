@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Ad hoc imza yardımcısı (azure-pipelines.yml). Codemagic CLI araçlarını kullanır.
+"""İmza yardımcısı (azure-pipelines.yml). Codemagic CLI araçlarını kullanır. TÜR: telefon (ad hoc) ya da magaza.
 
-    imza.py hazirlik       kayıtlı aygıt ve anahtara uyan dağıtım sertifikası var mı; App ID yoksa kaydeder
-    imza.py profil-sil     bu uygulamanın ad hoc profillerini siler (yeni aygıt eklenince)
-    imza.py dogrula <ipa>  imzayı, kimliği ve profildeki aygıtları denetler
+    imza.py hazirlik TÜR       kayıtlı aygıt ya da mağaza kaydı ve anahtara uyan sertifika var mı; App ID yoksa kaydeder
+    imza.py profil-sil         bu uygulamanın ad hoc profillerini siler (yeni aygıt eklenince)
+    imza.py dogrula TÜR <ipa>  imzayı, kimliği ve profili denetler
 
 Sertifika oluşturmaz, başka uygulamanın kimliğine ya da profiline dokunmaz, UDID ve anahtar yazdırmaz.
 """
@@ -45,18 +45,23 @@ def app_ids():
     return asc('bundle-ids', 'list', '--bundle-id-identifier', BUNDLE_ID, '--strict-match-identifier', '--platform', 'IOS')
 
 
-def prepare():
+def prepare(kind):
     from cryptography import x509
     from cryptography.hazmat.primitives import serialization as s
-    models = sorted(attr(d, 'model') or '?' for d in phones())
-    print('Kayıtlı iPhone: %d (%s)' % (len(models), ', '.join(models)))
-    if not models:
-        fail('Hesapta etkin iPhone kayıtlı değil; ad hoc yapı hiçbir yere kurulamaz.')
+    if kind == 'magaza':
+        if not asc('apps', 'list', '--bundle-id-identifier', BUNDLE_ID, '--strict-match-identifier'):
+            fail("App Store Connect'te bu kimlikle uygulama kaydı yok; önce orada uygulamayı aç.")
+        print('App Store Connect kaydı bulundu')
+    else:
+        models = sorted(attr(d, 'model') or '?' for d in phones())
+        print('Kayıtlı iPhone: %d (%s)' % (len(models), ', '.join(models)))
+        if not models:
+            fail('Hesapta etkin iPhone kayıtlı değil; ad hoc yapı hiçbir yere kurulamaz.')
     with open(KEY_FILE, 'rb') as src:
         key = s.load_pem_private_key(src.read(), password=None)
     public = lambda k: k.public_bytes(s.Encoding.DER, s.PublicFormat.SubjectPublicKeyInfo)
-    for kind in ('DISTRIBUTION', 'IOS_DISTRIBUTION'):
-        for item in asc('certificates', 'list', '--type', kind):
+    for name in ('DISTRIBUTION', 'IOS_DISTRIBUTION'):
+        for item in asc('certificates', 'list', '--type', name):
             content = attr(item, 'certificateContent')
             if content and public(x509.load_der_x509_certificate(base64.b64decode(content)).public_key()) == public(key.public_key()):
                 print('Dağıtım sertifikası bulundu, bitiş %s' % attr(item, 'expirationDate')[:10])
@@ -81,7 +86,7 @@ def delete_profiles():
                 print('Ad hoc profil silindi')
 
 
-def verify(path):
+def verify(kind, path):
     with tempfile.TemporaryDirectory() as work:
         subprocess.run(['ditto', '-xk', path, work], check=True)
         payload = os.path.join(work, 'Payload')
@@ -96,27 +101,29 @@ def verify(path):
         with open(binary, 'rb') as src:
             test_code = b'EKATV_TEST_HOST' in src.read()
     listed = set(profile.get('ProvisionedDevices', []))
-    missing = [d for d in phones() if attr(d, 'udid') not in listed]
+    store = kind == 'magaza'
+    missing = [] if store else [d for d in phones() if attr(d, 'udid') not in listed]
     print('%s %s (%s), en az iOS %s, %s, profil bitişi %s, %d aygıt' % (
         info['CFBundleIdentifier'], info['CFBundleShortVersionString'], info['CFBundleVersion'], info['MinimumOSVersion'],
         ' '.join(archs), profile.get('ExpirationDate'), len(listed)))
     for bad, message in ((info['CFBundleIdentifier'] != BUNDLE_ID, 'Kimlik yanlış'), ('arm64' not in archs, 'arm64 yok'),
-                         (signed.returncode, 'İmza geçersiz: ' + signed.stderr.strip()), (not listed, 'Ad hoc profil değil'),
+                         (signed.returncode, 'İmza geçersiz: ' + signed.stderr.strip()),
+                         (store == bool(listed), 'Profil türü yanlış'),
                          (profile.get('Entitlements', {}).get('get-task-allow'), 'Geliştirme profiliyle imzalanmış'),
                          (test_code, 'Sınama kodu Release yapıya girmiş'),
                          (missing, '%d kayıtlı iPhone profilde yok; hattı profilYenile ile çalıştır' % len(missing))):
         if bad:
             fail(message)
-    print('İmza, kimlik ve aygıt listesi doğru; kayıtlı bütün iPhone\'lar profilde.')
+    print('İmza ve kimlik doğru, mağaza profili.' if store else 'İmza, kimlik ve aygıt listesi doğru; kayıtlı bütün iPhone\'lar profilde.')
 
 
 if __name__ == '__main__':
     command = sys.argv[1:]
-    if command == ['hazirlik']:
-        prepare()
+    if command in (['hazirlik', 'telefon'], ['hazirlik', 'magaza']):
+        prepare(command[1])
     elif command == ['profil-sil']:
         delete_profiles()
-    elif command[:1] == ['dogrula'] and len(command) == 2:
-        verify(command[1])
+    elif command[:1] == ['dogrula'] and command[1:2] in (['telefon'], ['magaza']) and len(command) == 3:
+        verify(command[1], command[2])
     else:
         raise SystemExit(__doc__)
