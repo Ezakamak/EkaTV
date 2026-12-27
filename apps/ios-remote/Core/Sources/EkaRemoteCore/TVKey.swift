@@ -1,4 +1,4 @@
-/// Eski Samsung kumanda protokolünün tuş adları (2010–2015, TCP 55000).
+/// Eski Samsung kumanda protokolünün tuş adları (2010–2013, TCP 55000).
 public enum TVKey: String, CaseIterable, Sendable {
     case up = "KEY_UP", down = "KEY_DOWN", left = "KEY_LEFT", right = "KEY_RIGHT", ok = "KEY_ENTER"
     case back = "KEY_RETURN", exit = "KEY_EXIT", smartHub = "KEY_CONTENTS", powerOff = "KEY_POWEROFF"

@@ -1,7 +1,7 @@
 # EkaTV iPhone kumandası
 
-2010–2015 Samsung televizyonları için yerel iPhone uygulaması. Televizyona ek uygulama gerekmez;
-Samsung'un eski kumanda protokolünü (TCP 55000) konuşur.
+2010–2013 model Samsung akıllı televizyonlar için yerel iPhone uygulaması. Televizyona ek uygulama gerekmez;
+Samsung'un eski kumanda protokolünü (TCP 55000) konuşur. 2014 ve 2015 modelleri şifreli başka bir yöntem kullanır, desteklenmez.
 
 Bağlantı ve tuşlar gerçek bir UE46F8000 üzerinde doğrulandı; televizyondan kanal listesi alma gerçek televizyonda henüz denenmedi. Benzeticide, belgelenmiş yanıtları taklit eden `scripts/sahte_tv.py` ile sınanır.
 

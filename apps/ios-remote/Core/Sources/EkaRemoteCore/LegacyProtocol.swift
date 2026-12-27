@@ -1,6 +1,6 @@
 import Foundation
 
-/// Samsung'un 2010–2015 modellerinde TCP 55000'de konuşulan kumanda protokolü.
+/// Samsung'un 2010–2013 modellerinde TCP 55000'de konuşulan kumanda protokolü.
 ///
 /// Düzen ve yanıt anlamları için kaynaklar: docs/research/02-ticker-lifecycle.md §2.2.
 public enum LegacyProtocol {

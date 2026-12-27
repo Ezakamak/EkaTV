@@ -1,0 +1,25 @@
+{
+  "locale": "tr",
+  "app": {
+    "contentRightsDeclaration": "DOES_NOT_USE_THIRD_PARTY_CONTENT",
+    "primaryCategory": "UTILITIES",
+    "secondaryCategory": "ENTERTAINMENT"
+  },
+  "info": {
+    "name": "EkaTV Kumanda",
+    "subtitle": "Eski akıllı TV'ler için",
+    "privacyPolicyUrl": "https://ekatech.net/ekatv/privacy"
+  },
+  "version": {
+    "versionString": "1.0",
+    "copyright": "2026 EkaTech",
+    "releaseType": "MANUAL"
+  },
+  "text": {
+    "description": "EkaTV Kumanda, iPhone'unu 2010–2013 model Samsung akıllı televizyonunun kumandasına çevirir. Asıl kumandayı aramadan sesi kısar, kanal değiştirir, menüde gezersin.\n\nNELER YAPARSIN\n• Parmağını ekranda kaydır, televizyonun menüsünde gez; dokun, seç. İstersen klasik ok tuşlarına geç.\n• Sesi aç, kıs, sustur; kanalları sırayla değiştir.\n• Kanallarını numarası ve adıyla ekle, listeden dokunup aç. İlk üçü kumandada kısayol olarak durur.\n• Rakamlar, renkli tuşlar, Rehber, Bilgi, Kaynak ve Araçlar tek sayfada.\n• Televizyonu telefondan kapat. Yanlışlıkla basma diye önce sorar.\n• Televizyonun yanında değil misin? “Televizyonsuz dene” ile bütün ekranları sanal bir televizyonda gez.\n\nNASIL BAĞLANIR\n1. Televizyon açık ve iPhone'unla aynı ağda olsun. iPhone'un Kişisel Erişim Noktası da olur.\n2. Uygulamayı aç, yerel ağ iznini ver. Televizyonunu kendisi arar; bulamazsa adresini elle yazarsın.\n3. Televizyonda bir pencere çıkar. Televizyonun kendi kumandasıyla izin ver; bunu bir kez yaparsın.\n\nBİLMEN GEREKENLER\n• İlk izni vermek için televizyonun kendi kumandası gerekir.\n• Şimdiye kadar tek bir televizyonda denendi: 2013 model UE46F8000. Aynı yılların başka modellerinde çalışmayabilir.\n• 2014 ve sonrası Samsung'larda ve başka marka televizyonlarda çalışmaz.\n• Kapalı televizyonu açamaz.\n• Televizyonda o an hangi kanalın açık olduğunu ve sesin kaçta olduğunu gösteremez.\n\nGİZLİLİK\nHesap, reklam ve izleme yok. Uygulama internete bilgi göndermez, yalnızca evindeki televizyonla konuşur. Kanal listen telefonunda kalır.\n\nEkaTV Kumanda bağımsız bir uygulamadır; Samsung ile bağlantısı yoktur.",
+    "keywords": "televizyon,uzaktan,remote,control,kanal,ses,smart,uydu,dokunmatik,wifi,rehber,kontrol,yedek,rakam",
+    "promotionalText": "Kumandayı arama, telefonun elinde. iPhone'un, 2010–2013 model Samsung akıllı televizyonunun kumandası olsun.",
+    "supportUrl": "https://ekatech.net/ekatv/support",
+    "marketingUrl": "https://ekatech.net"
+  }
+}

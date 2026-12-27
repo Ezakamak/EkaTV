@@ -6,6 +6,7 @@ pr: none
 parameters:
   - { name: sinama, displayName: Benzeticide sınama, type: boolean, default: true }
   - { name: paket, displayName: "Paket (telefon: ad hoc IPA, magaza: App Store Connect'e yükle)", type: string, default: telefon, values: [yok, telefon, magaza] }
+  - { name: sayfa, displayName: App Store sayfasını doldur, type: boolean, default: false }
   - { name: profilYenile, displayName: Ad hoc profili yenile (yeni aygıt kaydedince), type: boolean, default: false }
 
 variables:
@@ -153,3 +154,28 @@ stages:
               - ${{ if eq(parameters.paket, 'telefon') }}:
                   - task: PublishBuildArtifacts@1
                     inputs: { PathtoPublish: "$(DIR)/build/out", ArtifactName: "ekatv-kumanda-ipa" }
+
+  - ${{ if eq(parameters.sayfa, true) }}:
+      - stage: sayfa
+        displayName: App Store sayfası
+        dependsOn: []
+        pool: { vmImage: ubuntu-latest }
+        variables:
+          - group: ios-signing
+        jobs:
+          - job: sayfa
+            timeoutInMinutes: 20
+            steps:
+              - checkout: self
+                fetchDepth: 1
+              - script: |
+                  set -euo pipefail
+                  python3 -m venv /tmp/v
+                  /tmp/v/bin/pip install --disable-pip-version-check -q pyjwt cryptography requests
+                  /tmp/v/bin/python scripts/magaza.py doldur
+                displayName: Alanları doldur
+                workingDirectory: $(DIR)
+                env:
+                  APP_STORE_CONNECT_ISSUER_ID: $(ASC_ISSUER_ID)
+                  APP_STORE_CONNECT_KEY_IDENTIFIER: $(ASC_KEY_ID)
+                  APP_STORE_CONNECT_PRIVATE_KEY: $(ASC_PRIVATE_KEY)
