@@ -5,7 +5,7 @@ Samsung'un desteğini bıraktığı 2011–2015 Orsay televizyonlar için açık
 
 **Durum: başlangıç aşaması.** Teşhis uygulaması gerçek bir UE46F8000'de uydu kanallarını okudu, canlı yayını arayüzün
 arkasında gösterdi ve kanal değiştirdi. Ana uygulamanın 0.5.x sürümü de aynı televizyonda çalıştı; ses için Smart Hub'ın ilk ekranına sabitlenip oradan açılmalı. 0.6 ile gelen yeni ana ekran
-televizyonda daha doğrulanmadı. GitHub'da henüz sürüm yok; aşağıdaki kurulum komutu sürüm yayınlanınca çalışır.
+televizyonda daha doğrulanmadı.
 
 | Parça | Durum |
 |---|---|
@@ -19,10 +19,10 @@ televizyonda daha doğrulanmadı. GitHub'da henüz sürüm yok; aşağıdaki kur
 
 ## Kurulum
 
-Sürüm yayınlandığında: iPhone'da a-Shell'i aç ve şu satırı yapıştır:
+iPhone'da a-Shell'i aç ve şu satırı yapıştır:
 
 ```
-python3 -c "import urllib.request as u;exec(u.urlopen('https://github.com/Ezakamak/EkaTV/releases/latest/download/ekatv-install.py').read())"
+python3 -c "import urllib.request as u;exec(u.urlopen('https://indir.ekatech.net/ekatv/kur.py').read())"
 ```
 
 Adım adım anlatım: [INSTALLATION.md](INSTALLATION.md). **Önce oradaki Emby / Media Station X uyarısını oku.**

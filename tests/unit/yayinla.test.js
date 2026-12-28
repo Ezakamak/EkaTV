@@ -13,6 +13,7 @@ function dist(inside) {
   fs.writeFileSync(path.join(dir, 'a.mp3'), 'ses');
   fs.writeFileSync(path.join(dir, 'ekatv-install.py'), 'print()');
   fs.writeFileSync(path.join(dir, 'SHA256SUMS'), '');
+  fs.writeFileSync(path.join(dir, 'widgetlist.xml'), '');
   fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({ version: '1.2.3', packages: [{ file: 'EkaTV_1.zip' }], media: [{ file: 'a.mp3' }] }));
   return dir;
 }
@@ -25,7 +26,7 @@ test('yayın: sürüm dosyaları önce, "son sürüm" adresleri en son konur', (
   assert.ok(objects.slice(0, first).every((o) => /immutable/.test(o.cache)) && objects.slice(first).every((o) => /max-age=300$/.test(o.cache)));
   const all = objects.find((o) => o.key === 'ekatv/EkaTV.zip');
   assert.strictEqual(all.name, 'EkaTV-1.2.3.zip');
-  assert.deepStrictEqual(Object.keys(readZip(all.body)).sort(), ['EkaTV_1.zip', 'SHA256SUMS', 'a.mp3', 'ekatv-install.py', 'manifest.json']);
+  assert.deepStrictEqual(Object.keys(readZip(all.body)).sort(), ['EkaTV_1.zip', 'SHA256SUMS', 'a.mp3', 'ekatv-install.py', 'manifest.json', 'widgetlist.xml']);
 });
 
 test('yayın: kanal logolu kişisel paket reddedilir', () => {

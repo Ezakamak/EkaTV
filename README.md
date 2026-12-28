@@ -4,7 +4,7 @@ An open source TV interface project for 2011–2015 Samsung Orsay TVs that Samsu
 
 **Status: early.** On a real UE46F8000 the diagnostics app read the satellite channel list, showed live TV under a
 transparent page and changed channels. Main app 0.5.x ran on that TV too, with sound when it is opened from the first Smart Hub screen; the new home screen of 0.6 is not
-confirmed on a TV yet. There is no GitHub release yet, so the install command below does not work until one is published.
+confirmed on a TV yet.
 
 | Part | Status |
 |---|---|
@@ -21,7 +21,7 @@ First target: **UE46F8000** (2013), firmware T-FXPDEUC-1136.0, built-in DVB-S2.
 In a-Shell on an iPhone (or any Python 3.11+ allowed to use port 80):
 
 ```
-python3 -c "import urllib.request as u;exec(u.urlopen('https://github.com/Ezakamak/EkaTV/releases/latest/download/ekatv-install.py').read())"
+python3 -c "import urllib.request as u;exec(u.urlopen('https://indir.ekatech.net/ekatv/kur.py').read())"
 ```
 
 Read [INSTALLATION.md](INSTALLATION.md) (Turkish) first: **syncing may remove other sideloaded apps from the TV.**

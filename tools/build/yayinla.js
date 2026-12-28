@@ -25,7 +25,7 @@ function plan(dist) {
     // Kanal logoları markadır; kişisel pakette bulunur, yayınlanmaz.
     if (Object.keys(readZip(read(p.file))).some((n) => n.startsWith('logos/'))) throw new Error(p.file + ' kanal logosu içeriyor. "npm run build" ile yeniden derle.');
   }
-  const names = ['manifest.json', 'ekatv-install.py', 'SHA256SUMS'].concat(kinds.map((k) => k.file)), files = {};
+  const names = ['manifest.json', 'ekatv-install.py', 'widgetlist.xml', 'SHA256SUMS'].concat(kinds.map((k) => k.file)), files = {};
   for (const name of names) files[name] = read(name);
   const fixed = 'ekatv/download/v' + manifest.version + '/', out = [];
   const add = (key, body, cache, name) => out.push({ key, body, cache, name, type: TYPES[key.split('.').pop()] || 'text/plain; charset=utf-8' });

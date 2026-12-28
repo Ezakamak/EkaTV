@@ -14,7 +14,7 @@ Başka kullanıcılar bunu bildiriyor; Samsung'un belgelerinde yazmıyor. Kalsı
 2. a-Shell'i aç, şu satırı yapıştır ve Enter'a bas:
 
 ```
-python3 -c "import urllib.request as u;exec(u.urlopen('https://github.com/Ezakamak/EkaTV/releases/latest/download/ekatv-install.py').read())"
+python3 -c "import urllib.request as u;exec(u.urlopen('https://indir.ekatech.net/ekatv/kur.py').read())"
 ```
 
 3. Ekranda bir IP adresi çıkacak (genellikle `172.20.10.1`). **a-Shell açık ve ekranda kalsın.**
