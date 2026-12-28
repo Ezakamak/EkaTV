@@ -35,6 +35,7 @@ EKA.app = (function () {
     init: function () {
       screens = { live: EKA.live.screen, list: EKA.listScreen, home: EKA.homeScreen, reader: EKA.readerScreen, search: EKA.searchScreen, settings: EKA.settingsScreen };
       EKA.live.init();
+      EKA.buses.init();
       EKA.listScreen.init();
       EKA.homeScreen.init();
       EKA.readerScreen.init();
@@ -115,12 +116,14 @@ EKA.main = (function () {
     /* TV kaynağında açılmadıysak yayını getir; çıkışta eski kaynağa dönülür. */
     if (!O.video.isTv(O.video.source())) { safely('goruntu.setsource', O.video.strategies[1].run); }
     EKA.app.go(EKA.data.setting('start') === 'home' ? 'home' : 'live');
+    EKA.buses.update();
     ticker = setInterval(function () {
       EKA.homeScreen.tick();
       EKA.live.corner();
       EKA.reminders.check(new Date().getTime());
       if (!EKA.homeScreen.visible()) { EKA.matches.update(EKA.app.reading(), EKA.app.changed); }
       EKA.readerScreen.refresh();
+      EKA.buses.update();
     }, 20000);
     O.channel.loadFast(EKA.journal, function (r) {
       if (r.ok) { EKA.data.setChannels(r.channels); }

@@ -3,8 +3,8 @@
  * televizyonun kanal veritabanına hiçbir şey yazılmaz.
  */
 EKA.data = (function () {
-  /* team: '' sorulmadı, 'yok' maç gösterme, 'hepsi' takım seçmeden göster, 'gs'... takım anahtarı (EKA.football.teams). city: '' sorulmadı, 'yok' kapalı. */
-  var DEFAULTS = { start: 'home', banner: 5, nameless: false, zap: 'all', city: '', clock: false, news: true, team: '', goals: true, festive: true, music: false };
+  /* team: '' sorulmadı, 'yok' maç gösterme, 'hepsi' takım seçmeden göster, 'gs'... takım anahtarı (EKA.football.teams). city: '' sorulmadı, 'yok' kapalı. bus: null hiç açılmadı, bkz. buses.js. */
+  var DEFAULTS = { start: 'home', banner: 5, nameless: false, zap: 'all', city: '', clock: false, news: true, team: '', goals: true, festive: true, music: false, bus: null };
   var RECENT_MAX = 12;
   var POPULAR = ['trt1', 'atv', 'kanald', 'showtv', 'startv', 'now', 'tv8', 'trthaber', 'ntv', 'cnnturk', 'haberturk', 'trtspor', 'aspor', 'kanal7', 'teve2', 'beyaztv', 'tv360', 'trtcocuk'];
   var all = [];

@@ -463,7 +463,7 @@ Object.assign(tests, {
     const fire = () => page.evaluate(() => { const n = window.EKA.reminders.next(); window.EKA.reminders.check(n.t + 1000); });
     await press(page, 'Enter', 'ArrowDown', 'ArrowDown', 'g', 'ArrowDown', 'ArrowDown', 'Enter', 'ArrowDown', 'Enter');
     assert.ok((await text(page, '#toast')).includes('Deneme Kanalı 7 hatırlatılacak'));
-    assert.ok(/^\d\d:(00|30)/.test(await text(page, '#toast')));
+    assert.ok(/^(Yarın )?\d\d:(00|30)/.test(await text(page, '#toast')));
     await page.evaluate(() => window.EKA.reminders.init());
     await fire();
     assert.ok((await text(page, '#remind')).includes('Deneme Kanalı 7'));

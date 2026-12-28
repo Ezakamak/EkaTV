@@ -191,8 +191,8 @@ EKA.live = (function () {
     show(node.cclock, on);
   }
   var screen = {
-    open: function () { sync(); banner(target || cur); corner(); },
-    close: function () { hideBanner(); show(node.cclock, false); },
+    open: function () { sync(); banner(target || cur); corner(); EKA.buses.open(); },
+    close: function () { hideBanner(); show(node.cclock, false); EKA.buses.hide(); },
     onKey: function (ev) {
       var n = ev.name;
       if (digitKey(ev)) { return; }

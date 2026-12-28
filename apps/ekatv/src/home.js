@@ -185,6 +185,8 @@ EKA.homeScreen = (function () {
       var e = EKA.matches.empty();
       out.push({ key: 'mac', title: e.name, foot: e.text, sig: e.name + e.text, run: function () { EKA.app.go('settings', 'team'); } });
     }
+    var bus = EKA.buses.card();
+    if (bus) { out.push({ key: 'otobus', title: bus.title, foot: bus.foot, sig: bus.title + bus.foot, run: function () { EKA.app.go('settings', 'bus'); } }); }
     function add(n) {
       out.push({ key: 'h' + n.link + n.title, title: n.title, foot: n.short, sig: n.short, run: function () { EKA.app.go('reader', { page: 'news', id: n.link }); } });
     }

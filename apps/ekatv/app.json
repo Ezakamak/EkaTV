@@ -6,11 +6,11 @@
   "styles": ["packages/ui/base.css", "apps/ekatv/src/app.css", "apps/ekatv/src/home.css", "apps/ekatv/src/reader.css"],
   "scripts": [
     "packages/core/base.js", "packages/core/results.js", "packages/core/keys.js", "packages/core/channels.js", "packages/core/text.js",
-    "packages/core/net.js", "packages/core/groups.js", "packages/core/logos.js", "packages/core/cities.js", "packages/core/qr.js", "packages/core/feed.js", "packages/core/football.js",
+    "packages/core/net.js", "packages/core/groups.js", "packages/core/logos.js", "packages/core/cities.js", "packages/core/qr.js", "packages/core/feed.js", "packages/core/football.js", "packages/core/bus.js",
     "packages/ui/ui.js", "packages/ui/snow.js",
     "packages/platform-orsay/plugins.js", "packages/platform-orsay/keys.js", "packages/platform-orsay/system.js",
     "packages/platform-orsay/channel.js", "packages/platform-orsay/guide.js", "packages/platform-orsay/video.js", "packages/platform-orsay/music.js",
-    "apps/ekatv/src/data.js", "apps/ekatv/src/weather.js", "apps/ekatv/src/news.js", "apps/ekatv/src/matches.js", "apps/ekatv/src/festive.js", "apps/ekatv/src/live.js", "apps/ekatv/src/reminders.js", "apps/ekatv/src/menu.js", "apps/ekatv/src/list.js", "apps/ekatv/src/reader.js", "apps/ekatv/src/home.js",
+    "apps/ekatv/src/data.js", "apps/ekatv/src/weather.js", "apps/ekatv/src/news.js", "apps/ekatv/src/matches.js", "apps/ekatv/src/festive.js", "apps/ekatv/src/live.js", "apps/ekatv/src/buses.js", "apps/ekatv/src/reminders.js", "apps/ekatv/src/menu.js", "apps/ekatv/src/list.js", "apps/ekatv/src/reader.js", "apps/ekatv/src/home.js",
     "apps/ekatv/src/search.js", "apps/ekatv/src/settings.js", "apps/ekatv/src/main.js"
   ]
 }

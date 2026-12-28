@@ -6,7 +6,9 @@ EKA.settingsScreen = (function () {
   var WAIT = 'Gönderiliyor…';
   var sent = '';
   var armed = null;
-  var picking = null;        // açık seçim listesi: 'city' ya da 'team'
+  var picking = null;        // açık seçim listesi: 'city', 'team' ya da 'bus'
+  var stop = '';             // yazılmakta olan durak numarası
+  var found = null;          // durak sorgusunun sonucu: { stop, name, lines, note }
   var direct = false;        // ana ekrandaki karttan gelindi; seçince oraya dönülür
   var home = false;          // ana ekrandan gelindi; Return oraya döner
   var list, node, help;
@@ -54,6 +56,8 @@ EKA.settingsScreen = (function () {
       { id: 'city', title: 'Hava durumu', value: EKA.cities.find(D.setting('city')) ? D.setting('city') : 'Kapalı',
         help: 'Ana ekranda gösterilir. Seçtiğin ilin koordinatı Open-Meteo.com\'a gönderilir, başka bilgi gitmez.' + tried(EKA.weather),
         run: function () { picking = 'city'; } },
+      { id: 'bus', title: 'Ankara otobüsü', value: busName(), help: 'Seçtiğin EGO otobüsü durağına kaç dakikada gelecek, yayının üstünde köşede durur. Yayın kesilmez.' + tried(EKA.buses),
+        run: function () { stop = ''; found = null; picking = 'bus'; } },
       { title: 'Yılbaşı süsleri', value: D.setting('festive') ? 'Açık' : 'Kapalı', help: '10 Aralık ile 5 Ocak arasında ana ekranda çam dalları, kar ve geri sayım.',
         run: function () { D.setSetting('festive', !D.setting('festive')); EKA.store.set('snow', null); EKA.snow.reset(); EKA.festive.apply(); } },
       { title: 'Yılbaşı müziği', value: D.setting('music') ? 'Açık' : 'Kapalı', help: 'Ana ekranda mavi tuşla da açılır. Yayın durur, kış gecesi gelir; bir dakika dokunmazsan yalnız manzara kalır. Açık bırakırsan EkaTV ana ekranla açılınca kendiliğinden başlar.',
@@ -108,13 +112,68 @@ EKA.settingsScreen = (function () {
     return out;
   }
   function choose(name) { EKA.weather.choose(name); done(); }
+
+  /* ---- Otobüs ---- */
+  function busName() { var s = EKA.buses.saved(); return EKA.buses.on() ? s.lines.join(', ') : 'Kapalı'; }
+  function look(code) {
+    found = { stop: code, note: 'Aranıyor…', lines: [] };
+    EKA.buses.lookup(code, function (name, r) {
+      if (!found || found.stop !== code) { return; }
+      found = name ? { stop: code, name: name, lines: r, note: '' } : { stop: code, lines: [], note: r };
+      /* Tek hatlı durakta seçecek bir şey yok. */
+      if (name && r.length === 1) { EKA.buses.choose(code, name, [r[0].code]); }
+      if (picking === 'bus' && node.style.display === 'block') { draw(list.index); }
+    });
+  }
+  function toggleLine(code) {
+    var s = EKA.buses.saved();
+    var lines = s.stop === found.stop ? (s.lines || []).slice(0) : [];
+    var i = lines.indexOf(code);
+    if (i >= 0) { lines.splice(i, 1); } else if (lines.length < EKA.buses.MAX) { lines.push(code); } else { EKA.live.toast('En çok ' + EKA.buses.MAX + ' hat seçilir'); return; }
+    EKA.buses.choose(found.stop, found.name, lines);
+  }
+  function busItems() {
+    var s = EKA.buses.saved();
+    var here = found && found.name ? found : null;
+    var out = [];
+    var VIEWS = { hep: 'Hep köşede', yakin: 'Yaklaşınca' };
+    var TELLS = { az: '10 ve 5 dakika kala', cok: '15, 10, 5, 3 dakika kala', son: '5 dakika kala', yok: 'Kapalı' };
+    function next(all, now) { var keys = []; for (var k in all) { if (all.hasOwnProperty(k)) { keys.push(k); } } return keys[(keys.indexOf(now) + 1) % keys.length]; }
+    out.push({ title: 'Göster', value: EKA.buses.on() ? 'Açık' : 'Kapalı', help: s.stop ? 'Kapalıyken EGO\'ya hiçbir istek gönderilmez.' : 'Önce durak numarasını yaz.',
+      run: function () { if (s.stop && s.lines.length) { EKA.buses.save({ on: !s.on }); EKA.buses.update(); } } });
+    out.push({ id: 'stop', title: 'Durak numarası', value: stop ? stop + '_' : (found ? found.stop : s.stop || 'Yaz'), help: (found && found.note) || (here ? here.name : s.name || '') ||
+      'Kumandanın rakamlarıyla yaz: durak tabelasındaki 5 haneli numara.', run: function () { if (!stop && s.stop) { look(s.stop); } } });
+    for (var i = 0; here && here.lines.length > 1 && i < here.lines.length; i += 1) { out.push(lineItem(here.lines[i], s)); }
+    if (s.stop) {
+      out.push({ title: 'Görünüm', value: VIEWS[s.when], help: 'Yaklaşınca: kutu yalnız araç 15 dakikadan yakınken çıkar.', run: function () { EKA.buses.save({ when: next(VIEWS, s.when) }); } });
+      out.push({ title: 'Haber ver', value: TELLS[s.tell], help: 'Yayının üstünde 12 saniye büyük yazıyla gösterir. Her araç için bir kez.', run: function () { EKA.buses.save({ tell: next(TELLS, s.tell) }); } });
+    }
+    out.push({ title: 'Bilginin kaynağı', value: 'EGO', help: 'Veri EGO Genel Müdürlüğü\'nün otobüs servisinden gelir; EkaTV\'nin EGO ile bağlantısı yoktur. Süreler tahmindir. Yalnız durak ve hat numarası gönderilir; açıkken saatte en çok 2 MB tutar.', run: function () {} });
+    return out;
+  }
+  function lineItem(l, s) {
+    return { title: l.code + '  ' + l.name, value: s.stop === found.stop && s.lines.indexOf(l.code) >= 0 ? 'Seçili' : '', help: 'OK ile seç ya da bırak. En çok ' + EKA.buses.MAX + ' hat.', run: function () { toggleLine(l.code); } };
+  }
+  /* Rakamlar durak numarasıdır; beşinci rakamda aranır. */
+  function typeStop(name) {
+    stop = (stop + name).slice(0, 5);
+    var code = stop;
+    if (code.length === 5) { stop = ''; look(code); }
+    draw(1);
+  }
+
   function done() { if (direct) { direct = false; EKA.app.go('home', { back: true }); } else { picking = null; } }
   function find(all, id) { for (var i = 0; i < all.length; i += 1) { if (all[i].id === id) { return i; } } return 0; }
-  function chosen() { return picking === 'city' ? find(cities(), D.setting('city') || 'İstanbul') : find(teams(), EKA.matches.team()); }
+  var PAGES = {
+    city: { title: 'Hava durumu', items: cities, at: function () { return find(cities(), D.setting('city') || 'İstanbul'); } },
+    team: { title: 'Takımım', items: teams, at: function () { return find(teams(), EKA.matches.team()); } },
+    bus: { title: 'Ankara otobüsü', items: busItems, at: function () { return EKA.buses.saved().stop ? 0 : 1; } }
+  };
+  function chosen() { return PAGES[picking].at(); }
   function count() { ui.setText(document.getElementById('setcount'), list.index + 1 + ' / ' + list.items.length); }
   function draw(i) {
-    ui.setText(document.getElementById('settitle'), picking === 'city' ? 'Hava durumu' : (picking ? 'Takımım' : 'Ayarlar'));
-    list.setItems(picking === 'city' ? cities() : (picking ? teams() : items()), i, picking ? i - 3 : 0);
+    ui.setText(document.getElementById('settitle'), picking ? PAGES[picking].title : 'Ayarlar');
+    list.setItems(picking ? PAGES[picking].items() : items(), i, picking ? i - 3 : 0);
     ui.setText(help, list.items[list.index].help);
     count();
   }
@@ -131,7 +190,7 @@ EKA.settingsScreen = (function () {
         }, move: function (it) { ui.setText(help, it.help); count(); } });
       document.getElementById('setbox').appendChild(list.node);
     },
-    /* arg: 'team' ya da 'city' doğrudan o seçimi açar. */
+    /* arg: 'team', 'city' ya da 'bus' doğrudan o seçimi açar. */
     open: function (arg) {
       armed = null;
       picking = arg || null;
@@ -144,6 +203,8 @@ EKA.settingsScreen = (function () {
     },
     close: function () { node.style.display = 'none'; },
     onKey: function (ev) {
+      if (picking === 'bus' && /^[0-9]$/.test(ev.name || '')) { if (!ev.repeat) { typeStop(ev.name); } return; }
+      if (picking === 'bus' && stop && ev.name === 'RETURN') { stop = ''; draw(1); return; }
       if (ev.name === 'UP' || ev.name === 'DOWN') { if (armed) { armed = null; draw(list.index); } }
       if (list.onKey(ev) || ev.repeat) { return; }
       if (ev.name === 'RETURN' && direct) { done(); return; }
