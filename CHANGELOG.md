@@ -2,7 +2,7 @@
 
 ## iPhone remote 1.1 — unreleased
 
-Tried only in the simulator.
+Mirroring, photos and videos confirmed on a real UE46F8000.
 
 - English added; the app follows the phone's language and opens in English on phones set to any other language
 - When the TV cannot be reached, the app says which models it works with

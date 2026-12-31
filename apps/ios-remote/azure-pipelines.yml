@@ -1,5 +1,5 @@
 # EkaTV iPhone kumandası: benzeticide sınama, telefona kurulacak (ad hoc) IPA ya da App Store Connect'e yükleme.
-# Yalnızca elle çalıştırılır. İmza bilgileri "ios-signing" değişken grubundan gelir. İncelemeye gönderme yapılmaz.
+# Yalnızca elle çalıştırılır. İmza bilgileri "ios-signing" değişken grubundan gelir. İncelemeye yalnız "gonder" seçilirse gönderilir.
 trigger: none
 pr: none
 
@@ -9,6 +9,7 @@ parameters:
   - { name: paket, displayName: "Paket (telefon: ad hoc IPA, magaza: App Store Connect'e yükle)", type: string, default: telefon, values: [yok, telefon, magaza] }
   - { name: sayfa, displayName: App Store sayfası, type: string, default: yok, values: [yok, durum, doldur, deneme] }
   - { name: derleme, displayName: Sürüme bağlanacak derleme numarası, type: string, default: yok }
+  - { name: gonder, displayName: Apple incelemesine gönderilecek derleme numarası, type: string, default: yok }
   - { name: profilYenile, displayName: Ad hoc profili yenile (yeni aygıt kaydedince), type: boolean, default: false }
 
 variables:
@@ -158,7 +159,7 @@ stages:
                   - task: PublishBuildArtifacts@1
                     inputs: { PathtoPublish: "$(DIR)/build/out", ArtifactName: "ekatv-kumanda-ipa" }
 
-  - ${{ if or(ne(parameters.sayfa, 'yok'), ne(parameters.derleme, 'yok')) }}:
+  - ${{ if or(ne(parameters.sayfa, 'yok'), ne(parameters.derleme, 'yok'), ne(parameters.gonder, 'yok')) }}:
       - stage: sayfa
         displayName: App Store sayfası
         dependsOn: []
@@ -178,6 +179,7 @@ stages:
                   sonuc=0
                   case "${{ parameters.sayfa }}" in doldur|deneme) /tmp/v/bin/python scripts/magaza.py "${{ parameters.sayfa }}" || sonuc=1;; esac
                   if [ "${{ parameters.derleme }}" != "yok" ]; then /tmp/v/bin/python scripts/magaza.py derleme "${{ parameters.derleme }}" || sonuc=1; fi
+                  if [ "${{ parameters.gonder }}" != "yok" ] && [ $sonuc = 0 ]; then /tmp/v/bin/python scripts/magaza.py gonder "${{ parameters.gonder }}" || sonuc=1; fi
                   /tmp/v/bin/python scripts/magaza.py durum || sonuc=1
                   exit $sonuc
                 displayName: Alanları doldur, durumu göster

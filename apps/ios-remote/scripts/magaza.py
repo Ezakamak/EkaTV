@@ -5,9 +5,10 @@
     magaza.py doldur [--kuru]  dosyalardan farklı olan alanları yazar; --kuru yalnızca neyin yazılacağını gösterir
     magaza.py derleme <no>     yüklenen derleme işlenene kadar bekler (en çok 30 dakika), sonra sürüme bağlar
     magaza.py deneme           TestFlight'ta iç grup yoksa açar ve yalnız hesabın sahibini ekler
+    magaza.py gonder <no>      sürüme bu derleme bağlıysa sürümü Apple incelemesine gönderir
 
-Yalnızca BUNDLE_ID uygulamasının düzenlenebilir sürümüne yazar. İncelemeye göndermez, yayınlamaz; ekran görüntüsü
-dışında bir şey silmez. İletişim bilgilerine dokunmaz; onları ve anahtarı yazdırmaz.
+Yalnızca BUNDLE_ID uygulamasının düzenlenebilir sürümüne yazar. gonder dışında hiçbir komut incelemeye göndermez;
+hiçbiri yayınlamaz. Ekran görüntüsü dışında bir şey silmez. İletişim bilgilerine dokunmaz; onları ve anahtarı yazdırmaz.
 """
 import hashlib
 import json
@@ -34,12 +35,14 @@ WAITS = (3, 10, 30, 60)
 EDITABLE = ('PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY')
 FINISHED = ('READY_FOR_DISTRIBUTION', 'REPLACED_WITH_NEW_VERSION')
 
-# Gönderilebilen bütün yazma istekleri. İncelemeye gönderme ve yayınlama adresleri bilerek yok.
+# Gönderilebilen bütün yazma istekleri. reviewSubmission olanları yalnız gonder kullanır; yayınlama adresi bilerek yok.
 WRITES = {
     'POST': ('appInfoLocalizations', 'appStoreVersions', 'appStoreVersionLocalizations', 'appStoreReviewDetails',
-             'appPriceSchedules', 'appAvailabilities', 'appScreenshotSets', 'appScreenshots', 'betaGroups', 'betaTesters'),
+             'appPriceSchedules', 'appAvailabilities', 'appScreenshotSets', 'appScreenshots', 'betaGroups', 'betaTesters',
+             'reviewSubmissions', 'reviewSubmissionItems'),
     'PATCH': ('apps', 'appInfos', 'appInfoLocalizations', 'ageRatingDeclarations', 'appStoreVersions',
-              'appStoreVersionLocalizations', 'appStoreReviewDetails', 'territoryAvailabilities', 'appScreenshotSets', 'appScreenshots'),
+              'appStoreVersionLocalizations', 'appStoreReviewDetails', 'territoryAvailabilities', 'appScreenshotSets', 'appScreenshots',
+              'reviewSubmissions'),
     'DELETE': ('appScreenshots',),
 }
 
@@ -688,6 +691,44 @@ def attach_build(api, plan, number):
     api.log(WRITTEN, 'Sürüm %s artık %s numaralı derlemeyi kullanıyor' % (name, number))
 
 
+# --- gonder ---
+
+def open_submission(api, app):
+    """Daha gönderilmemiş inceleme kaydı; yoksa açar. Apple'da süren ya da takılmış bir inceleme varsa durur."""
+    query = {'filter[app]': app['id'], 'filter[platform]': 'IOS', 'fields[reviewSubmissions]': 'state', 'limit': 200}
+    pending = [s for s in api.each('/v1/reviewSubmissions', query) if attributes(s).get('state') not in ('COMPLETE', 'CANCELING')]
+    busy = [attributes(s).get('state') for s in pending if attributes(s).get('state') != 'READY_FOR_REVIEW']
+    if busy:
+        raise Problem('Apple\'da bitmemiş bir inceleme var (%s); yenisi açılmadı' % ', '.join(map(str, busy)))
+    if pending:
+        return pending[0]
+    data = {'type': 'reviewSubmissions', 'attributes': {'platform': 'IOS'}, 'relationships': {'app': ref('apps', app)}}
+    return api.write('POST', '/v1/reviewSubmissions', data)['data']
+
+
+def submit(api, plan, number):
+    name = plan['version']['versionString']
+    app = find_app(api)
+    version = find_version(api, app, name)[0]
+    state = attributes(version).get('appVersionState')
+    # READY_FOR_REVIEW: önceki deneme sürümü incelemeye eklemiş ama gönderememiş.
+    if state not in (*EDITABLE, 'READY_FOR_REVIEW'):
+        raise Problem('Sürüm %s gönderilecek durumda değil (%s)' % (name, state or 'daha açılmamış'))
+    attached = attributes(api.find('/v1/appStoreVersions/%s/build' % version['id'], {'fields[builds]': 'version'})).get('version')
+    if attached != number:
+        raise Problem('Sürüm %s kaydına %s numaralı derleme bağlı, %s değil; gönderilmedi' % (name, attached or 'hiçbir', number))
+    submission = open_submission(api, app)
+    items = list(api.each('/v1/reviewSubmissions/%s/items' % submission['id'], {'include': 'appStoreVersion', 'limit': 200}))
+    if any(related(i, 'appStoreVersion') != version['id'] for i in items):
+        raise Problem('Açık inceleme kaydında başka bir şey daha var; gönderilmedi')
+    if not items:
+        owner = {'reviewSubmission': ref('reviewSubmissions', submission), 'appStoreVersion': ref('appStoreVersions', version)}
+        api.write('POST', '/v1/reviewSubmissionItems', {'type': 'reviewSubmissionItems', 'relationships': owner})
+    data = {'type': 'reviewSubmissions', 'id': submission['id'], 'attributes': {'submitted': True}}
+    answer = api.write('PATCH', '/v1/reviewSubmissions/' + submission['id'], data)
+    say('Sürüm %s (%s) incelemeye gönderildi: %s' % (name, number, attributes(answer.get('data')).get('state')))
+
+
 # --- durum ---
 
 def account_holder(api):
@@ -847,7 +888,7 @@ def status(api, plan):
 
 def main(command):
     known = command in (['durum'], ['doldur'], ['doldur', '--kuru'], ['deneme'])
-    if not known and not (len(command) == 2 and command[0] == 'derleme' and re.fullmatch(r'[0-9.]+', command[1])):
+    if not known and not (len(command) == 2 and command[0] in ('derleme', 'gonder') and re.fullmatch(r'[0-9.]+', command[1])):
         raise SystemExit(__doc__)
     problems = []
     try:
@@ -855,6 +896,8 @@ def main(command):
         problems = api.problems
         if command[0] == 'derleme':
             attach_build(api, plan, command[1])
+        elif command[0] == 'gonder':
+            submit(api, plan, command[1])
         else:
             {'durum': status, 'doldur': fill, 'deneme': open_testing}[command[0]](api, plan)
     except Problem as problem:
