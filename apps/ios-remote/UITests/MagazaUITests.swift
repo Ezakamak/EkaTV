@@ -10,6 +10,7 @@ final class MagazaUITests: XCTestCase {
         let prefix: String
         let allow: String, connected: String, unreachable: String, channels: String, addChannel: String, save: String, back: String
         let arrows: String, digits: String, goHint: String
+        let play: String, playReady: String, mirrorReady: String, previous: String
         let practice: String, tried: String, volumeUp: String, screen: String
         /// İlk üçü kumandada kısayol olur; dokuzuncusu deneme listesine eklenir.
         let shortcuts: [String], ninth: String
@@ -18,6 +19,7 @@ final class MagazaUITests: XCTestCase {
             code: "tr", region: "tr_TR", prefix: "",
             allow: "Televizyonda izin ver", connected: "Bağlı", unreachable: "Ulaşılamıyor", channels: "Kanallar", addChannel: "Kanal ekle", save: "Kaydet", back: "Kumandaya dön",
             arrows: "Oklar", digits: "Rakamlar ve diğer tuşlar", goHint: "Git deyince televizyona gider",
+            play: "Televizyonda oynat", playReady: "Telefonundan bir şey seç", mirrorReady: "Ekranını televizyonda gör", previous: "Geri",
             practice: "Televizyonsuz dene", tried: "denendi", volumeUp: "Ses +", screen: "Kanal 5, Sinema, ses 13",
             shortcuts: ["Haber", "Spor", "Belgesel"], ninth: "Gezi")
 
@@ -25,6 +27,7 @@ final class MagazaUITests: XCTestCase {
             code: "en", region: "en_US", prefix: "en-",
             allow: "Allow access on the TV", connected: "Connected", unreachable: "Can’t connect", channels: "Channels", addChannel: "Add channel", save: "Save", back: "Back to remote",
             arrows: "Arrows", digits: "Numbers and other buttons", goHint: "Tap Go to send it to the TV",
+            play: "Play on TV", playReady: "Pick something from your phone", mirrorReady: "See your screen on the TV", previous: "Back",
             practice: "Try without a TV", tried: "sent to the virtual TV", volumeUp: "Volume up", screen: "Channel 5, Movies, volume 13",
             shortcuts: ["News", "Sports", "Science"], ninth: "Travel")
     }
@@ -81,6 +84,19 @@ final class MagazaUITests: XCTestCase {
         XCTAssertTrue(app.buttons[language.shortcuts[2]].waitForExistence(timeout: 5))
         sleep(1)
         shot(language.prefix + "m1-yuzey")
+
+        // Sahte oynatıcı 7676 numaralı kapıda; yansıtma başlatılmaz.
+        app.buttons[language.play].tap()
+        XCTAssertTrue(app.staticTexts[language.playReady].waitForExistence(timeout: 5))
+        sleep(1)
+        shot(language.prefix + "m7-oynat")
+        app.buttons["yansit"].tap()
+        XCTAssertTrue(app.staticTexts[language.mirrorReady].waitForExistence(timeout: 20))
+        sleep(1)
+        shot(language.prefix + "m8-yansit")
+        app.buttons[language.previous].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts[language.playReady].waitForExistence(timeout: 5))
+        app.buttons[language.back].tap()
 
         app.buttons[language.arrows].tap()
         XCTAssertTrue(app.buttons["sonuc"].waitForExistence(timeout: 5))
