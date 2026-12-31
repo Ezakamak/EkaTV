@@ -1,7 +1,6 @@
 name: iPhone kumandası
 on:
-  push:
-    paths: ['apps/ios-remote/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
 
 permissions:
   contents: read
