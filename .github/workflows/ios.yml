@@ -1,0 +1,52 @@
+name: iPhone kumandası
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cekirdek:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Çekirdek sınamaları
+        run: swift test
+        working-directory: apps/ios-remote/Core
+
+  sinama:
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        parca: [yansitma, arayuz]
+    defaults:
+      run:
+        working-directory: apps/ios-remote
+    steps:
+      - uses: actions/checkout@v5
+      - name: Çeviriler
+        run: python3 scripts/ceviri_denetle.py
+      - name: Xcode ve proje
+        run: scripts/sina.sh hazirla /Applications/Xcode_26.5.app
+      - name: Sınama
+        run: scripts/sina.sh ${{ matrix.parca }}
+      - name: Paketteki diller
+        run: python3 scripts/ceviri_denetle.py build/dd/Build/Products/Debug-iphonesimulator/EkaTV.app
+      - name: Yansıtma akışı
+        if: matrix.parca == 'yansitma'
+        run: tail -5 build/logs/oynatici.txt; python3 scripts/sahte_oynatici.py denetle build/logs/yansit.ts
+      - name: Sahte televizyona ulaşan tuşlar
+        if: matrix.parca == 'arayuz'
+        run: |
+          cat build/logs/tuslar.txt build/logs/liste.txt
+          grep -q 'liste yanıtı: {"ok":true}' build/logs/liste.txt
+          diff build/logs/tuslar.txt UITests/beklenen_tuslar.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sinama-${{ matrix.parca }}
+          path: apps/ios-remote/build/logs
+          retention-days: 7
